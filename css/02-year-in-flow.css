@@ -1,0 +1,16 @@
+/* ===== Year in flow (A1) ===== */
+.flow{padding:0}
+.flow>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;min-height:48px;font-size:1rem}
+.flow>summary::-webkit-details-marker{display:none}
+.flow>summary::before{content:"\25B8";font-size:1.125rem;line-height:1}
+.flow[open]>summary::before{content:"\25BE"}
+.flow>summary .sub{font-weight:400;color:var(--muted);font-size:0.9375rem}
+.flow>summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+.flow[open]>summary{border-bottom:1px solid var(--line)}
+#flowP,#flowB{margin-top:var(--g5)}
+.fl-body{padding:var(--g4) var(--g5) var(--g5)}
+.fl-why{margin-top:var(--g5)}
+.fl-why>h4{margin:0 0 var(--g3);font-size:1rem}
+.fl-why .fl-check{margin-top:0}
+.fl-p{margin:var(--g3) 0 0}
+.fl-lab{display:block;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}

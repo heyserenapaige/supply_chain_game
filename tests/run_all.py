@@ -1,0 +1,12 @@
+"""Runs every check in turn. First it confirms the pieces still rebuild the page that is there.
+    python3 run_all.py            everything (about 5 minutes)       python3 run_all.py --quick   skip the slow baseline comparison"""
+import subprocess,sys,os,time
+HERE=os.path.dirname(os.path.abspath(__file__));SRC=os.path.dirname(HERE)
+steps=[('build matches the page',[sys.executable,os.path.join(SRC,'build.py'),'--check']),('season-end stop and money',[sys.executable,'test_stop.py']),('spacing',[sys.executable,'test_spacing.py']),('layout and readability',[sys.executable,'test_layout.py'])]
+if '--quick' not in sys.argv:steps+= [('unchanged results: Analyst',[sys.executable,'test_baseline.py','A']),('unchanged results: Director',[sys.executable,'test_baseline.py','D'])]
+bad=[]
+for name,cmd in steps:
+    t=time.time();r=subprocess.run(cmd,cwd=HERE,capture_output=True,text=True);last=(r.stdout.strip().splitlines() or [''])[-1]
+    print(f'{"ok  " if r.returncode==0 else "FAIL"}  {name:34s} {time.time()-t:5.0f}s  {last[:90]}')
+    if r.returncode:bad.append(name);print(r.stdout[-900:],r.stderr[-400:])
+print('\nALL CHECKS PASSED' if not bad else '\nFAILED: '+', '.join(bad));sys.exit(1 if bad else 0)

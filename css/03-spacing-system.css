@@ -1,0 +1,12 @@
+/* ===== One spacing system: 24px between boxes, 16px between the small tiles inside a box ===== */
+.room>#flowP,.room>#flowB,.room>#endCard,.room>#conBox,.room>#leverBox{margin-top:var(--g5)}
+.room>.news{margin:0 0 var(--g5)}
+.room>.actions{margin-top:var(--g5)}
+.room>h3[style*="margin-top:4px"]{margin-top:var(--g5)!important}
+.members,.sgrid{gap:var(--g4)}
+.salegrid{gap:var(--g4);margin-top:var(--g3)}
+.hero{gap:var(--g5)}
+.room:has(>#mkt)>.room-help{margin-top:0}
+.endcard .salegrid{margin-top:var(--g4)}
+.endcard .note{margin:var(--g4) 0 0}
+.endcard .actions{margin-top:var(--g4)}   /* the Design room is a grid that already adds the 24px */

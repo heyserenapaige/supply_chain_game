@@ -1,0 +1,31 @@
+/* ===== Design room: committee first, then the options as a grid, then the summary ===== */
+.room:has(>#mkt)>.split{display:flex;flex-direction:row;flex-wrap:wrap;gap:var(--g5);align-items:flex-start}
+.room:has(>#mkt)>.split>*{min-width:0}
+.room:has(>#mkt)>.split #comm,.room:has(>#mkt)>.split #coachD,.room:has(>#mkt)>.split #opts,.room:has(>#mkt)>.split>div:not([id]):not([class])>.actions{flex:1 1 100%}
+.room:has(>#mkt)>.split>div:not([id]):not([class])>.card:not(#comm):not(#coachD){flex:1 1 min(100%,30rem)}
+.room:has(>#mkt)>.split>div:not([id]):not([class]){display:contents}
+.room:has(>#mkt)>.split .card{margin-top:0!important}
+.room:has(>#mkt)>.split #comm{order:1}
+.room:has(>#mkt)>.split #coachD{order:2}
+.room:has(>#mkt)>.split #opts{order:3}
+.room:has(>#mkt)>.split>div:not([id]):not([class])>.card:first-child{order:4}
+.room:has(>#mkt)>.split>div:not([id]):not([class])>.card:not(:first-child):not(#comm):not(#coachD){order:5}
+.room:has(>#mkt)>.split>div:not([id]):not([class])>.actions{order:6;margin-top:0}
+#opts{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--g4);align-items:stretch}
+#opts::before{content:"This year's options";font:600 1.0625rem/1.35 var(--sans);grid-column:1/-1;margin-bottom:-.25rem}
+#opts>.opt{margin:0}
+@media (min-width:700px){#opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){#opts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* committee card in columns */
+#comm .quotes{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--g3)}
+#comm .quotes p{margin:0}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--g5);align-items:start;margin-top:var(--g4)}
+.csec>.sub4:first-child{margin-top:0}
+#comm .tbl th{padding:.4rem .6rem}
+#comm .tbl td{padding:.35rem .6rem}
+@media (min-width:1100px){
+ #comm .quotes{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--g5)}
+ .cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .csec:first-child{grid-row:span 2}
+}
+

@@ -1,0 +1,77 @@
+/* ===== UI refresh: one typeface, one spacing scale, scalable text ===== */
+:root{--sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--serif:var(--sans);
+ --g1:.25rem;--g2:.5rem;--g3:.75rem;--g4:1rem;--g5:1.5rem;--g6:2rem;--g7:3rem}
+html{font-size:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font:1rem/1.6 var(--sans);font-feature-settings:"tnum" 1,"cv05" 1;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+header{padding:1.25rem 1.25rem 0}
+main#view{padding:1rem 1.25rem 3rem;gap:var(--g5)}
+:where(p){margin:0 0 var(--g3)}
+:where(ul,ol){padding-left:1.35rem}
+:where(ul:not([class]),ol:not([class]))>li+li{margin-top:.35rem}
+a{text-underline-offset:.18em}
+.sub{max-width:84ch;margin-top:.375rem;line-height:1.55;font-size:.9375rem}
+.room h2{font:600 1.5rem/1.25 var(--sans);letter-spacing:-.012em;margin:0 0 var(--g2)}
+.card h2{font:600 1.375rem/1.25 var(--sans);letter-spacing:-.01em}
+.card h3,.room h3{font:600 1.0625rem/1.35 var(--sans);letter-spacing:-.004em}
+.card{padding:1.125rem 1.5rem}
+.lead{max-width:66ch;margin-bottom:var(--g4);line-height:1.6}
+.cap{max-width:66ch;margin:var(--g1) 0 var(--g3);line-height:1.55}
+.note{max-width:70ch;line-height:1.55}
+.tag2{line-height:1.5}
+.chips{gap:.45rem;margin-top:.5rem}
+.chip{padding:.15rem .8rem;line-height:1.45;border-radius:.875rem}
+.pill{border-radius:.875rem}
+.tbl th{padding:.55rem .7rem}
+.tbl td{padding:.6rem .7rem}
+.btn{padding:.5rem .8rem;border-radius:.5rem}
+.btn.go{padding:.7rem 1.1rem}
+select.sel{padding:.3rem .5rem;border-radius:.5rem}
+.steps li{padding:.65rem 1.1rem}
+.score{gap:.5rem 1.4rem}
+.room-help{gap:var(--g5);margin-top:var(--g5)}
+:root{--star-off:#78898F}
+sub,sup{font-size:.875em;line-height:0}
+:where(a,p,li,dd,dt,summary,.cap,.note,.lead,.tag2,.sub){overflow-wrap:anywhere}
+.tblwrap,.plot{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.plot{padding-bottom:.25rem}
+.tblwrap:focus-visible,.plot:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-color-scheme:dark){:root{--star-off:#7D9199}}
+.stars i{color:var(--star-off)}
+.big,.hero .big,.card .big{font-size:min(clamp(2.375rem,5.2vw,3.625rem),15vw);overflow-wrap:anywhere}
+
+.tabs{margin:.75rem 0 .75rem}
+@media (min-width:801px){.setgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr)}}
+.startcard>.lead{margin-bottom:.25rem}
+.setrow{gap:.5rem .875rem}
+
+/* Play screen: on wide screens the track choice and the game settings sit side by side, so Start stays on the first screen even with the larger type */
+@media (min-width:1180px){
+ .startcard{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.7fr);column-gap:1.25rem;row-gap:.625rem;align-items:start}
+ .startcard>h2,.startcard>.lead,.startcard>.startbar{grid-column:1/-1}
+ .startcard .trkgrid{grid-template-columns:minmax(0,1fr)}
+ .startcard .setgrid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
+}
+
+.top{gap:.5rem 1rem}
+
+/* Room introductions: wider lines, and in the Design room the introduction and the market report share a row on wide screens */
+.room>.lead{max-width:104ch}
+@media (min-width:1100px){
+ .room:has(>#mkt){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:var(--g5);align-items:start}
+ .room:has(>#mkt)>*{grid-column:1/-1}
+ .room:has(>#mkt)>.lead{grid-column:1;grid-row:2;max-width:none;margin:0}
+ .room:has(>#mkt)>#mkt{grid-column:2;grid-row:2;margin:0}
+}
+
+/* Space between the large boxes: one value (1.5rem) wherever boxes stack or sit side by side */
+.tpanel>*+*{margin-top:var(--g5)}
+.room:not(:has(>#mkt))>:is(.card,.two,.vgrid,.members,.coach,.split,details)+:is(.card,.two,.vgrid,.members,.coach,.split,details){margin-top:var(--g5)}
+.card[style*="margin-top"]{margin-top:var(--g5)!important}
+.split,.two,.vgrid{gap:var(--g5)}
+.actions{margin-top:var(--g4)}
+.about+.about{margin-top:.625rem}
+
+.room>.coach{margin-top:var(--g5)}
+.room [style*="margin-top:14px"]{margin-top:var(--g5)!important}
+@media (max-width:1099px){.room:has(>#mkt)>#mkt+.split{margin-top:var(--g5)}}
+

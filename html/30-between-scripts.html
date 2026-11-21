@@ -1,0 +1,26 @@
+</script>
+<dialog id="a11y" aria-labelledby="a11yT" aria-describedby="a11yD">
+ <div class="a11y-head"><h2 id="a11yT">Accessibility options</h2><button type="button" class="a11y-x" id="a11yX" aria-label="Close accessibility options">&times;</button></div>
+ <div class="a11y-body">
+  <p class="intro" id="a11yD">Change how the game looks so it is easier to read and use. Choices apply at once, are kept on this device only, and never change how the game plays or scores.</p>
+  <fieldset class="opt"><legend>Text size</legend><div class="seg" role="group">
+   <label><input type="radio" name="a_size" value="100"><span>Standard</span></label><label><input type="radio" name="a_size" value="125"><span>Large</span></label><label><input type="radio" name="a_size" value="150"><span>Extra large</span></label></div></fieldset>
+  <fieldset class="opt"><legend>Spacing between letters, words and lines</legend><div class="seg" role="group">
+   <label><input type="radio" name="a_space" value="std"><span>Standard</span></label><label><input type="radio" name="a_space" value="wide"><span>Extra space</span></label></div>
+   <p class="hint">Extra space follows the accessibility standard: lines 1.8 times the text size, letters 0.12, words 0.16 and paragraphs 2 times. Some readers find this easier; research on its effect is mixed, so try it and see.</p></fieldset>
+  <fieldset class="opt"><legend>Font</legend><div class="seg" role="group">
+   <label><input type="radio" name="a_font" value="inter"><span>Inter (built in)</span></label><label><input type="radio" name="a_font" value="system"><span>My device's font</span></label></div>
+   <p class="hint">Special fonts sold for dyslexia have not been shown to help. Choose your device's font if you have set one you prefer.</p></fieldset>
+  <fieldset class="opt"><legend>Contrast</legend><div class="seg" role="group">
+   <label><input type="radio" name="a_contrast" value="std"><span>Standard</span></label><label><input type="radio" name="a_contrast" value="high"><span>High contrast</span></label></div></fieldset>
+  <fieldset class="opt"><legend>Colour scheme</legend><div class="seg" role="group">
+   <label><input type="radio" name="a_theme" value="auto"><span>Match my device</span></label><label><input type="radio" name="a_theme" value="light"><span>Light</span></label><label><input type="radio" name="a_theme" value="dark"><span>Dark</span></label></div></fieldset>
+  <fieldset class="opt"><legend>Motion</legend><div class="seg" role="group">
+   <label><input type="radio" name="a_motion" value="auto"><span>Match my device</span></label><label><input type="radio" name="a_motion" value="reduce"><span>Always reduce</span></label></div>
+   <p class="hint" id="a11yMo"></p></fieldset>
+  <fieldset class="opt"><legend>Buttons and controls</legend><div class="seg" role="group">
+   <label><input type="radio" name="a_target" value="std"><span>Standard</span></label><label><input type="radio" name="a_target" value="big"><span>Bigger</span></label></div></fieldset>
+ </div>
+ <div class="a11y-foot"><p class="a11y-msg" id="a11yMsg" role="status">Saved on this device only.</p><div><button type="button" class="btn" id="a11yReset">Reset to standard</button> <button type="button" class="btn go" id="a11yDone">Done</button></div></div>
+</dialog>
+<script>
