@@ -1,0 +1,40 @@
+/* ===== What it was worth card (A2) ===== */
+.room>#worthB{margin:var(--g5) 0}   /* 24px above and below, like every other box in the room */
+.worth{padding:0;min-width:0}
+.worth>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;min-height:48px;font-size:16px}
+.worth>summary::-webkit-details-marker{display:none}
+.worth>summary::before{content:"\25B8";font-size:18px;line-height:1}
+.worth[open]>summary::before{content:"\25BE"}
+.worth>summary .sub{font-weight:400;color:var(--muted);font-size:14px}
+.worth>summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+.worth[open]>summary{border-bottom:1px solid var(--line)}
+.wo-body{padding:var(--g4) var(--g5) var(--g5)}
+.wo-body h4{margin:0 0 var(--g1);font-size:1rem}
+.wo-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--sunk);margin:var(--g3) 0 var(--g4)}
+.wo-seg button{font:inherit;font-size:.875rem;font-weight:600;border:0;background:transparent;color:var(--muted);padding:var(--g2) var(--g4);cursor:pointer;min-height:40px}
+.wo-seg button[aria-pressed="true"]{background:var(--blue);color:var(--on-blue)}
+.wo-seg button[aria-pressed="true"]::before{content:"\2713\00a0"}
+.wo-seg button:focus-visible{outline:3px solid var(--ink);outline-offset:-4px}
+.wo-verdict{border-left:4px solid var(--blue);background:var(--sunk);padding:var(--g4) var(--g5);border-radius:0 10px 10px 0;margin:0 0 var(--g5)}
+.wo-verdict p{margin:0}.wo-verdict p+p{margin-top:var(--g2)}
+.wo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--g5);margin-bottom:var(--g5)}
+.wo-cb{min-width:0}
+.wo-key{display:flex;gap:var(--g4);flex-wrap:wrap;font-size:.8125rem;margin:var(--g2) 0}
+.wo-key span{display:inline-flex;align-items:center;gap:6px}
+.wo-sw{display:inline-block;width:20px;height:12px;border-radius:3px}
+.wo-dash{display:inline-block;width:20px;border-top:2px dashed currentColor;height:0}
+.wo-slide{display:flex;gap:var(--g3);align-items:center;flex-wrap:wrap;margin:var(--g3) 0}
+.wo-slide label{font-weight:600}
+.wo-slide input[type=range]{flex:1 1 240px;min-width:140px;accent-color:var(--blue);height:32px}
+#worthBody .tbl{display:table;width:100%}
+#worthBody .tbl th,#worthBody .tbl td{padding:var(--g2) var(--g3)}
+.wo-tbl td.hl{font-weight:700}
+.wo-match{display:flex;gap:var(--g3);align-items:flex-start;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:var(--g3) var(--g4);font-size:.9375rem;margin-top:var(--g4)}
+.wo-match .ok{color:var(--teal);font-weight:700}
+.wo-match .bad{color:var(--brick);font-weight:700}
+.wo-why{margin-top:var(--g5)}
+.wo-why p{margin:var(--g2) 0 0}
+.wo-all{margin-top:var(--g4)}
+.wo-all>summary{cursor:pointer;color:var(--blue);font-weight:600;min-height:36px;display:flex;align-items:center}
+.wo-all>summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
+@media (max-width:480px){#worthBody .tbl{font-size:.8125rem}#worthBody .tbl th,#worthBody .tbl td{padding:var(--g2) 3px}.wo-body{padding:var(--g3)}.wo-verdict{padding:var(--g3)}}

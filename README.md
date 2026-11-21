@@ -28,8 +28,8 @@ When you are happy, run `python3 build.py`, which rebuilds the game page **and**
 Gradient_Foundry_UI_Preview.html   the built game (made by build.py from the pieces below): the one file to share
 dev.html   the development page: loads every piece from its own file, for editing (generated; never send it)
 html/   the page shell: head, body markup (header, logo, containers), the tags that wrap the scripts
-css/    styles, in the order the browser reads them (the four embedded fonts are their own files; 04b is the Pooling card)
-js/     the game, in 32 pieces, in the order the browser runs them
+css/    styles, in the order the browser reads them (the four embedded fonts are their own files; 04b is the Pooling card and 04c the What it was worth card)
+js/     the game, in 33 pieces, in the order the browser runs them
 tests/  the checks (they play the built page in a hidden browser)
 manifest.json   the order the pieces are joined in
 build.py        joins them
@@ -46,6 +46,7 @@ build.py        joins them
 | `08-season-end-stop` | the stop at the end of September and the leftover-bike choice |
 | `09-year-in-flow-card` | the Year in flow card, its accounting, and the plan-against-actual section |
 | `09b-pooling-card` | the Pooling card in the Design room (A3), worked out live from the player's choices |
+| `09c-worth-card` | the What it was worth card in the Board room (A2): the year replayed at every delivery size, using the board's own replay |
 | `10-director-track-engine` | expedites, spot buys, sales, events, contracts |
 | `11` to `14` | schedule editing and fees, year close and the board, view helpers, save and resume |
 | `15-tracks-sharing-achievements` | tracks, result card, badges |
@@ -70,6 +71,7 @@ build.py        joins them
 - **test_story:** the Story tab and the company story: the game opens on the Story tab; its buttons lead to Play and the Guide, and a saved game gets a working Resume button; Kenny's quote has no "n'at", the backstory states only facts checked against sources, the card says it is fiction, and it keeps an even rhythm and stays readable at five size, colour and text-size combinations.
 - **test_guide:** the Guide, Updates and References (all eight new sources opened and checked): the closeout numbers in the text are the rules' own constants; no stale wording is left; every numbered citation points at the right source and each source says what the text uses it for; the new glossary terms and the 25 Updates entries are present and in order; every tab is readable at five size, colour and text-size combinations.
 - **test_dev:** dev.html loads cleanly, loads all 45 style and script pieces once and in the manifest's order, shows the same screens and plays the same games as the built game, shows an edit on a plain refresh with no rebuild, names the piece in error traces, and is flagged by `build.py --check` when it is out of date. (The 80-game comparison with the earlier game also passes with dev.html as the page under test.)
+- **test_worth:** the What it was worth card (A2): at "your order" its profit, lost margin, leftover loss, holding cost and premiums equal the Board room's in 64 varied games on both tracks (every lever, contract, closeout, change fee and research cost); its curves are sane; it opens, explores and closes properly, never changes the game, and fits and stays readable at five size, colour and text-size combinations.
 - **test_spacing:** every gap between neighbouring boxes is 24px, in both tracks, at six stages, at desktop and phone width.
 - **test_layout:** the new cards fit, stay readable (contrast at least 4.5:1, text at least 12px, or 18px at 150% text size) and never scroll sideways, at five combinations of width, colour scheme and text size.
 - **test_baseline:** 60 Analyst and 20 Director four-year games, with events and every in-season lever, play out identically on this page and on the earlier released game (`Volt_Cycles_Practice_Sim.html`, kept outside this folder): every result and every month of history. Most of those games end with leftover bikes, so the default "dump" path is covered.
