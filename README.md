@@ -5,20 +5,28 @@ The rest of this folder is the **same game cut into small named pieces**, plus a
 
 **Work here, not in the built page.** Edit a piece, rebuild, run the checks. The built page is overwritten by every build.
 
-## The three commands
+## Editing: dev.html
+
+Open **`dev.html`** in a browser while you work. It is the same game, but it loads every style and script piece from its own file, in the same order. So you can **edit a piece, save, and just refresh the browser**: no rebuild needed. When something goes wrong, the browser's error messages name the piece and the line in it (for example `js/09b-pooling-card.js:92`) instead of pointing into one 700 KB file.
+
+When you are happy, run `python3 build.py`, which rebuilds the game page **and** refreshes `dev.html`. The game page is the only file to send, upload or play. **Never send `dev.html`:** it only works next to the `css/` and `js/` folders. It is generated, so do not edit it. The page title starts with **[dev]** so you cannot mistake it for the game.
+
+## The commands
 
 | What you want | Command (run inside this folder) |
 |---|---|
-| Build the page from the pieces | `python3 build.py` |
+| Build the game page from the pieces (and refresh dev.html) | `python3 build.py` |
+| Refresh only dev.html | `python3 build.py --dev` |
 | Build it and also copy it to another folder | `python3 build.py --also ../shared` |
-| Check the page matches the pieces, changing nothing | `python3 build.py --check` |
+| Check the game page and dev.html match the pieces, changing nothing | `python3 build.py --check` |
 | Try a change without touching the real page | `python3 build.py --out /tmp/try.html` |
 | Run all the checks | `python3 tests/run_all.py` (add `--quick` to skip the slow comparison) |
 
 ## What is in the folder
 
 ```
-Gradient_Foundry_UI_Preview.html   the built game (made by build.py from the pieces below)
+Gradient_Foundry_UI_Preview.html   the built game (made by build.py from the pieces below): the one file to share
+dev.html   the development page: loads every piece from its own file, for editing (generated; never send it)
 html/   the page shell: head, body markup (header, logo, containers), the tags that wrap the scripts
 css/    styles, in the order the browser reads them (the four embedded fonts are their own files; 04b is the Pooling card)
 js/     the game, in 32 pieces, in the order the browser runs them
@@ -51,7 +59,7 @@ build.py        joins them
 
 1. **Order matters.** JavaScript runs top to bottom and some pieces use values defined in earlier ones. Do not reorder pieces in `manifest.json` without running every check. To add a piece, create the file and add its path to `manifest.json` where it should run.
 2. **Keep display and game rules apart.** Pieces that decide results (07, 10, 12 and the engine pieces before them) should not contain wording or layout; the brand layer and screens should not change numbers.
-3. **Never edit the built page by hand.** `python3 build.py --check` will say if the page and the pieces have drifted apart.
+3. **Never edit the built page or dev.html by hand.** `python3 build.py --check` will say if either has drifted apart from the pieces.
 4. **Check after every change.** `tests/run_all.py` takes about five minutes.
 
 ## What the checks prove
@@ -61,6 +69,7 @@ build.py        joins them
 - **test_pooling:** the Pooling card (A3): closed until opened; the base design's dashed outline, each bar's change and the per-option table all equal an independent recalculation after every click on an option; its figures are the textbook formulas applied to the live design and agree with 2,000 simulated worlds from the game's own demand model; it updates as options change; the Board room sentence about pooling in the player's own year is true; it never changes the game; it fits and stays readable at five size, colour and text-size combinations.
 - **test_story:** the Story tab and the company story: the game opens on the Story tab; its buttons lead to Play and the Guide, and a saved game gets a working Resume button; Kenny's quote has no "n'at", the backstory states only facts checked against sources, the card says it is fiction, and it keeps an even rhythm and stays readable at five size, colour and text-size combinations.
 - **test_guide:** the Guide, Updates and References (all eight new sources opened and checked): the closeout numbers in the text are the rules' own constants; no stale wording is left; every numbered citation points at the right source and each source says what the text uses it for; the new glossary terms and the 25 Updates entries are present and in order; every tab is readable at five size, colour and text-size combinations.
+- **test_dev:** dev.html loads cleanly, loads all 45 style and script pieces once and in the manifest's order, shows the same screens and plays the same games as the built game, shows an edit on a plain refresh with no rebuild, names the piece in error traces, and is flagged by `build.py --check` when it is out of date. (The 80-game comparison with the earlier game also passes with dev.html as the page under test.)
 - **test_spacing:** every gap between neighbouring boxes is 24px, in both tracks, at six stages, at desktop and phone width.
 - **test_layout:** the new cards fit, stay readable (contrast at least 4.5:1, text at least 12px, or 18px at 150% text size) and never scroll sideways, at five combinations of width, colour scheme and text size.
 - **test_baseline:** 60 Analyst and 20 Director four-year games, with events and every in-season lever, play out identically on this page and on the earlier released game (`Volt_Cycles_Practice_Sim.html`, kept outside this folder): every result and every month of history. Most of those games end with leftover bikes, so the default "dump" path is covered.
