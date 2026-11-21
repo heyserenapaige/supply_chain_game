@@ -1,9 +1,12 @@
 """Shared set-up for the checks. They play the built page in a hidden browser (Playwright) and measure it.
 Paths: GF_URL overrides the page being tested; GF_BASELINE is the earlier game used for the unchanged-results comparison."""
 import os,sys,time
-HERE=os.path.dirname(os.path.abspath(__file__));OUTPUTS=os.path.dirname(os.path.dirname(HERE))
-PREVIEW=os.environ.get('GF_URL','file://'+os.path.join(OUTPUTS,'Gradient_Foundry_UI_Preview.html'))
-BASELINE=os.environ.get('GF_BASELINE','file://'+os.path.join(OUTPUTS,'Volt_Cycles_Practice_Sim.html'))
+HERE=os.path.dirname(os.path.abspath(__file__));SRC=os.path.dirname(HERE)
+PREVIEW=os.environ.get('GF_URL','file://'+os.path.join(SRC,'Gradient_Foundry_UI_Preview.html'))
+# the earlier released game, used only by test_baseline: put it next to this folder or point GF_BASELINE at it
+_b=os.environ.get('GF_BASELINE') or os.path.join(os.path.dirname(SRC),'Volt_Cycles_Practice_Sim.html')
+BASELINE=_b if _b.startswith('file://') else 'file://'+_b
+BASELINE_FILE=BASELINE[len('file://'):]
 # a plan that deliberately makes far too many bikes, so there are leftovers at the end of September
 SETUP="""()=>{const vc=window.__vc,G=vc.G();G.opts=[0,2];G.D=vc.calcDesign(G.opts,G.y);document.getElementById('lockD').click();G.fc={C:G.cons.C,T:G.cons.T};document.getElementById('lockF').click();vc.applySchedule(0,0,3,42,18);vc.applySchedule(1,0,6,26,12);vc.render();}"""
 FAILS=[]

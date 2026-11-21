@@ -1,0 +1,40 @@
+/* ===== Pooling card (A3) ===== */
+#poolD{margin-top:var(--g5);min-width:0;max-width:100%}   /* may shrink below its widest content; the table scrolls inside its own box */
+.pool{padding:0;min-width:0}
+.pool>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;min-height:48px;font-size:16px}
+.pool>summary::-webkit-details-marker{display:none}
+.pool>summary::before{content:"\25B8";font-size:18px;line-height:1}
+.pool[open]>summary::before{content:"\25BE"}
+.pool>summary .sub{font-weight:400;color:var(--muted);font-size:14px}
+.pool>summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+.pool[open]>summary{border-bottom:1px solid var(--line)}
+.pl-body{padding:var(--g4) var(--g5) var(--g5)}
+.pl-sec{margin-top:var(--g5)}
+.pl-sec:first-of-type{margin-top:var(--g4)}
+.pl-sec h4{margin:0 0 var(--g1);font-size:1rem}
+.pl-bars{display:grid;gap:var(--g3);margin:var(--g3) 0}
+.pl-bar{display:grid;grid-template-columns:minmax(0,9.5rem) minmax(0,1fr) 10.75rem;gap:var(--g3);align-items:center;font-size:.9375rem;padding:4px 0}   /* the same columns on every row, so the bars can be compared */
+.pl-lab{font-weight:600}
+.pl-track{display:block;position:relative;height:22px;background:var(--grid);border-radius:4px}
+.pl-track i{position:absolute;left:0;top:0;bottom:0;display:block;border-radius:4px}
+.pl-ghost{position:absolute;left:0;top:-4px;bottom:-4px;display:block;box-sizing:border-box;border:2px dashed var(--ink);border-radius:4px;background:transparent;text-decoration:none;z-index:2;pointer-events:none}
+.pl-key{display:flex;align-items:center;gap:var(--g2);margin:var(--g2) 0 0}
+.pl-ghostkey{display:inline-block;width:28px;height:14px;box-sizing:border-box;border:2px dashed var(--ink);border-radius:3px;text-decoration:none;flex:none}
+.pl-val small{display:block;font-weight:400;font-size:.8125rem;color:var(--muted);white-space:nowrap}
+.pl-up{color:var(--brick);font-weight:600}
+.pl-down{color:var(--teal);font-weight:600}
+.pl-opts{margin:var(--g3) 0;font-size:.9375rem}
+.pl-opts td,.pl-opts th{white-space:nowrap}
+.pl-opts td.l,.pl-opts th.l{white-space:normal}
+.pl-opts .pl-tot td{border-top:2px solid var(--line)}
+.pl-cap{caption-side:top;text-align:left;font-weight:600;padding:0 0 var(--g2);color:var(--ink);white-space:normal}
+.pl-none{margin:var(--g3) 0}
+.pl-val{font-variant-numeric:tabular-nums;text-align:right;line-height:1.25}
+.pl-formula{font-variant-numeric:tabular-nums}
+.pl-slide{display:flex;gap:var(--g3);align-items:center;flex-wrap:wrap;margin:var(--g3) 0 var(--g2)}
+.pl-slide label{font-weight:600}
+.pl-slide input[type=range]{flex:1 1 200px;min-width:140px;accent-color:var(--blue);height:32px}
+.pl-why{margin:var(--g3) 0 0;padding:var(--g2) var(--g3);border-left:3px solid var(--teal);background:var(--sunk);border-radius:0 8px 8px 0;font-size:.9375rem}
+#poolBody .tbl{display:table;width:100%}   /* the game's own table style is display:block; these need to be real tables so the cells size the table */
+#poolBody .tbl th,#poolBody .tbl td{padding:var(--g2) var(--g3)}
+@media (max-width:480px){#poolBody .tbl th,#poolBody .tbl td{padding:var(--g2) var(--g1)}.pl-opts{font-size:.875rem}.pl-body{padding:var(--g3)}.pl-bar{grid-template-columns:minmax(0,1fr) auto}.pl-track{grid-column:1/-1;grid-row:2}}

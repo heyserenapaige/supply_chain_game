@@ -15,3 +15,12 @@ h1.brand svg{height:3.375rem;width:auto;display:block}
 .bikecard p{color:var(--muted);margin:0}
 .gfquote{border-left:3px solid var(--teal);padding:2px 0 2px .85rem;margin:.75rem 0;font-style:italic;max-width:70ch}
 .gfquote span{display:block;font-style:normal;font-weight:600;font-size:.8125rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+/* the company story: an even rhythm, 16px between paragraphs and 24px before a new character's section */
+#g-company p{margin:0}
+#g-company p+p,#g-company .gfquote+p,#g-company p+.gfquote{margin-top:var(--g4)}
+#g-company h3{margin:var(--g5) 0 var(--g2)}
+#g-company .gfquote{margin-top:var(--g4)}
+/* the Story tab: a row of buttons above and below the story */
+.storybar{display:flex;gap:var(--g3);flex-wrap:wrap;align-items:center;margin:0 0 var(--g5)}
+.tpanel>.storybar:last-child{margin:var(--g5) 0 0}
+.storybar .btn{min-height:44px}

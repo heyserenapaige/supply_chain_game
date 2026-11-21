@@ -1,7 +1,7 @@
 # Gradient Foundry: source
 
-`Gradient_Foundry_UI_Preview.html` (one folder up) is the game. It is a single file so it can be emailed, double-clicked or uploaded.
-This folder holds the **same game cut into small named pieces**, plus a build step that joins them back into that one file.
+`Gradient_Foundry_UI_Preview.html` (in this folder) is the game. It is a single file so it can be emailed, double-clicked or uploaded: **open it in a browser to play.**
+The rest of this folder is the **same game cut into small named pieces**, plus a build step that joins them back into that one file.
 
 **Work here, not in the built page.** Edit a piece, rebuild, run the checks. The built page is overwritten by every build.
 
@@ -10,6 +10,7 @@ This folder holds the **same game cut into small named pieces**, plus a build st
 | What you want | Command (run inside this folder) |
 |---|---|
 | Build the page from the pieces | `python3 build.py` |
+| Build it and also copy it to another folder | `python3 build.py --also ../shared` |
 | Check the page matches the pieces, changing nothing | `python3 build.py --check` |
 | Try a change without touching the real page | `python3 build.py --out /tmp/try.html` |
 | Run all the checks | `python3 tests/run_all.py` (add `--quick` to skip the slow comparison) |
@@ -17,9 +18,10 @@ This folder holds the **same game cut into small named pieces**, plus a build st
 ## What is in the folder
 
 ```
+Gradient_Foundry_UI_Preview.html   the built game (made by build.py from the pieces below)
 html/   the page shell: head, body markup (header, logo, containers), the tags that wrap the scripts
-css/    styles, in the order the browser reads them (the four embedded fonts are their own files)
-js/     the game, in 31 pieces, in the order the browser runs them
+css/    styles, in the order the browser reads them (the four embedded fonts are their own files; 04b is the Pooling card)
+js/     the game, in 32 pieces, in the order the browser runs them
 tests/  the checks (they play the built page in a hidden browser)
 manifest.json   the order the pieces are joined in
 build.py        joins them
@@ -35,11 +37,12 @@ build.py        joins them
 | `07-simulation-of-one-month` | how one month plays: sales, stock, holding cost, arrivals |
 | `08-season-end-stop` | the stop at the end of September and the leftover-bike choice |
 | `09-year-in-flow-card` | the Year in flow card, its accounting, and the plan-against-actual section |
+| `09b-pooling-card` | the Pooling card in the Design room (A3), worked out live from the player's choices |
 | `10-director-track-engine` | expedites, spot buys, sales, events, contracts |
 | `11` to `14` | schedule editing and fees, year close and the board, view helpers, save and resume |
 | `15-tracks-sharing-achievements` | tracks, result card, badges |
-| `16-start-screen` | the start screen, Guide, Updates |
-| `17-brand-layer` | Gradient Foundry names, logo and text. **Display only: no game logic** |
+| `16-start-screen` | the start-screen tabs (Story, Guide, Play, Updates, Trophies, Compare), the Guide, the Updates list and the References |
+| `17-brand-layer` | Gradient Foundry names, logo and text, the Story tab and the company story, and how the start screen is put together. **Display only: no game logic** |
 | `18` to `24` | the Design, Forecast, Production, Director screens, Board and Final rooms; the design committee |
 | `25` to `28` | carry-over, market insights, the Planner tools, the playtest log |
 | `90-late-accessibility-dialog` | the Accessibility dialog |
@@ -55,14 +58,29 @@ build.py        joins them
 
 - **build matches the page:** the pieces rebuild the page exactly. The first build, made when the folder was created, was proven byte for byte identical to the page it came from (SHA-256 `a0f1e7c2585faba3`), so the split itself changed nothing.
 - **test_stop:** the game stops at the end of September in both tracks; a closeout is played; its value equals what the card promised, to a millionth of a dollar; the year's profit identity still balances.
+- **test_pooling:** the Pooling card (A3): closed until opened; the base design's dashed outline, each bar's change and the per-option table all equal an independent recalculation after every click on an option; its figures are the textbook formulas applied to the live design and agree with 2,000 simulated worlds from the game's own demand model; it updates as options change; the Board room sentence about pooling in the player's own year is true; it never changes the game; it fits and stays readable at five size, colour and text-size combinations.
+- **test_story:** the Story tab and the company story: the game opens on the Story tab; its buttons lead to Play and the Guide, and a saved game gets a working Resume button; Kenny's quote has no "n'at", the backstory states only facts checked against sources, the card says it is fiction, and it keeps an even rhythm and stays readable at five size, colour and text-size combinations.
+- **test_guide:** the Guide, Updates and References (all eight new sources opened and checked): the closeout numbers in the text are the rules' own constants; no stale wording is left; every numbered citation points at the right source and each source says what the text uses it for; the new glossary terms and the 25 Updates entries are present and in order; every tab is readable at five size, colour and text-size combinations.
 - **test_spacing:** every gap between neighbouring boxes is 24px, in both tracks, at six stages, at desktop and phone width.
 - **test_layout:** the new cards fit, stay readable (contrast at least 4.5:1, text at least 12px, or 18px at 150% text size) and never scroll sideways, at five combinations of width, colour scheme and text size.
-- **test_baseline:** 60 Analyst and 20 Director four-year games, with events and every in-season lever, play out identically on this page and on the earlier released game (`../Volt_Cycles_Practice_Sim.html`): every result and every month of history. Most of those games end with leftover bikes, so the default "dump" path is covered.
+- **test_baseline:** 60 Analyst and 20 Director four-year games, with events and every in-season lever, play out identically on this page and on the earlier released game (`Volt_Cycles_Practice_Sim.html`, kept outside this folder): every result and every month of history. Most of those games end with leftover bikes, so the default "dump" path is covered.
 
 ## Needs
 
-Python 3 and Playwright (`pip install playwright` then `playwright install chromium`). The baseline comparison needs `Volt_Cycles_Practice_Sim.html` in the folder above this one.
+Python 3 and Playwright (`pip install playwright` then `playwright install chromium`). The baseline comparison also needs the earlier game, `Volt_Cycles_Practice_Sim.html`, next to this folder (or its path in the `GF_BASELINE` setting); without it that one check says it was skipped and the others still run.
 
 ## Not here yet
 
 The earlier 27-suite regression and the 120-game golden master were working files that did not survive a reset. `test_baseline.py` stands in for the golden master; the older suites can be rebuilt into `tests/` if wanted.
+
+## Updating the GitHub repository
+
+This folder is the repository. After a change: edit the pieces, run `python3 build.py`, run `python3 tests/run_all.py`, then commit everything, including the rebuilt `Gradient_Foundry_UI_Preview.html`.
+
+```
+git add -A
+git commit -m "Describe the change here"
+git push
+```
+
+On the GitHub website, "Add file > Upload files" replaces files with the same name and adds new ones; it does not delete files that no longer exist, so delete any removed or renamed pieces by hand.

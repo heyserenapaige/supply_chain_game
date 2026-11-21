@@ -10,7 +10,8 @@
 .room:has(>#mkt)>.split #opts{order:3}
 .room:has(>#mkt)>.split>div:not([id]):not([class])>.card:first-child{order:4}
 .room:has(>#mkt)>.split>div:not([id]):not([class])>.card:not(:first-child):not(#comm):not(#coachD){order:5}
-.room:has(>#mkt)>.split>div:not([id]):not([class])>.actions{order:6;margin-top:0}
+.room:has(>#mkt)>.split>div:not([id]):not([class])>#poolD{order:6;flex:1 1 100%;margin-top:0}   /* the pooling card: full width, after the options and the summary, before the Lock button */
+.room:has(>#mkt)>.split>div:not([id]):not([class])>.actions{order:7;margin-top:0}
 #opts{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--g4);align-items:stretch}
 #opts::before{content:"This year's options";font:600 1.0625rem/1.35 var(--sans);grid-column:1/-1;margin-bottom:-.25rem}
 #opts>.opt{margin:0}

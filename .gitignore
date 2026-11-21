@@ -1,0 +1,10 @@
+# Python's cache files
+__pycache__/
+*.pyc
+
+# operating-system clutter
+.DS_Store
+Thumbs.db
+
+# scratch builds made with: python3 build.py --out try.html
+try*.html

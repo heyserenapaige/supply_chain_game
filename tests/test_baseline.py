@@ -1,6 +1,6 @@
 """Unchanged results: the same varied four-year games are played on the page being tested and on an earlier baseline game. Every result and every month of history must match.
     python3 test_baseline.py A   (60 Analyst games)      python3 test_baseline.py D   (20 Director games, events and every lever)"""
-import json,sys
+import json,sys,os
 from playwright.sync_api import sync_playwright
 from common import *
 PLAY=r"""({seed,track,i})=>{const vc=window.__vc;vc.newGame({events:true,help:i%3,seed,track,fire:false});const out=[];
@@ -22,6 +22,8 @@ def run(url,games):
         for i,(seed,track) in enumerate(games):res[seed]=pg.evaluate(PLAY,{'seed':seed,'track':track,'i':i})
         b.close()
     return res
+if not os.path.exists(BASELINE_FILE):
+    print('SKIPPED: the earlier baseline game was not found at '+BASELINE_FILE+'. Put Volt_Cycles_Practice_Sim.html next to this folder, or set GF_BASELINE to its path.');sys.exit(0)
 part=(sys.argv[1] if len(sys.argv)>1 else 'A').upper()
 games=[(f'ab{i}','analyst') for i in range(60)] if part=='A' else [(f'ad{i}','director') for i in range(20)]
 a=run(BASELINE,games);b=run(PREVIEW,games)

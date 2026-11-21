@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """Joins the pieces listed in manifest.json, in order, into the single Gradient_Foundry_UI_Preview.html.
 
-    python3 build.py              build the page next to this folder (../Gradient_Foundry_UI_Preview.html)
+    python3 build.py              build the page into this folder (Gradient_Foundry_UI_Preview.html)
     python3 build.py --check      build in memory and say whether it matches the page that is already there (changes nothing)
     python3 build.py --out FILE   build to another file (for example to try a change without touching the real page)
+    python3 build.py --also DIR   build the page here and also put a copy in DIR (for example a folder you share from)
 
 The pieces are joined byte for byte with nothing added between them, so the page is exactly the pieces and nothing else.
 """
 import sys,os,json,hashlib
 HERE=os.path.dirname(os.path.abspath(__file__))
-DEFAULT=os.path.join(os.path.dirname(HERE),'Gradient_Foundry_UI_Preview.html')
+DEFAULT=os.path.join(HERE,'Gradient_Foundry_UI_Preview.html')
 def build():
     m=json.load(open(os.path.join(HERE,'manifest.json')))
     parts=[]
@@ -33,3 +34,5 @@ if __name__=='__main__':
         out=DEFAULT
         if '--out' in a:out=a[a.index('--out')+1]
         open(out,'wb').write(data);print(f'Built {out}: {len(pieces)} pieces, {len(data):,} bytes, sha256 {sha(data)[:16]}.')
+        if '--also' in a:
+            d=a[a.index('--also')+1];os.makedirs(d,exist_ok=True);cp=os.path.join(d,os.path.basename(DEFAULT));open(cp,'wb').write(data);print(f'Copy written to {cp}.')
