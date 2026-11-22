@@ -7,19 +7,35 @@ const POOL={open:false,rho:0,Z95:1.645,MONTH_NOISE:0.06};   // MONTH_NOISE is th
 const poolMod=()=>OPTS.findIndex(o=>o.n==="Modular frame");
 /** Combined relative spread of the two bikes' demand: sqrt((cvC*muC)^2 + (cvT*muT)^2 + 2*rho*...) / (muC+muT). rho = how related the two are (0 in the game). */
 function poolComb(cvC,cvT,muC,muT,rho){const a=cvC*muC,b=cvT*muT;return Math.sqrt(Math.max(0,a*a+b*b+2*rho*a*b))/(muC+muT);}
+/**
+ * The p-quantile (for example 95%) of the two bikes' demand added together, each a normal draw floored at DEMAND_FLOOR (see flooredDemand). Dx = nominal design (mu, cv).
+ * Solves F(t) = p by bisection, where F(t) averages the second bike's distribution function over 400 evenly spaced outcomes of the first.
+ */
+function sumQuantile(Dx,p){
+  const a=DEMAND_FLOOR,N=400,xs=[];for(let i=0;i<N;i++)xs.push(Dx.C.mu*Math.max(a,1+Dx.C.cv*invN((i+0.5)/N)));
+  const cdfT=x=>x<a*Dx.T.mu?0:normCdf((x/Dx.T.mu-1)/Dx.T.cv),F=t=>xs.reduce((s,x)=>s+cdfT(t-x),0)/N;
+  let lo=0,hi=(Dx.C.mu+Dx.T.mu)*(1+8*Math.max(Dx.C.cv,Dx.T.cv));
+  for(let k=0;k<50;k++){const mid=(lo+hi)/2;if(F(mid)<p)lo=mid;else hi=mid;}
+  return (lo+hi)/2;
+}
+/** A design as the game really draws it: each bike's expected demand and relative spread worked out from the floored distribution (flooredDemand), keeping the nominal values beside them. */
+function effD(Dx){const o={};KEYS.forEach(k=>{const f=flooredDemand(Dx[k].cv);o[k]=Object.assign({},Dx[k],{mu:Dx[k].mu*f.m,cv:f.s/f.m,muNom:Dx[k].mu,cvNom:Dx[k].cv,fm:f.m,fp:f.p});});return o;}
 /** Everything the card shows, for the current design choices. */
 function poolCalc(){
   const y=G.y,D=calcDesign(G.opts,y),B=calcDesign([],y);
   // everything the card needs from one design: spreads, the combined spread, and the 95% capacity with a fixed share for each bike and with one shared pool
-  const part=Dx=>{const mu={C:Dx.C.mu,T:Dx.T.mu},cv={C:Dx.C.cv,T:Dx.T.cv},sd={C:cv.C*mu.C,T:cv.T*mu.T};
-    const sep=KEYS.reduce((s,k)=>s+mu[k]+POOL.Z95*sd[k],0),pool=mu.C+mu.T+POOL.Z95*Math.sqrt(sd.C*sd.C+sd.T*sd.T);
-    return {mu,cv,together:poolComb(cv.C,cv.T,mu.C,mu.T,0),cap:{sep,pool,save:sep-pool}};};
+  const part=Dx0=>{const Dx=effD(Dx0),mu={C:Dx.C.mu,T:Dx.T.mu},cv={C:Dx.C.cv,T:Dx.T.cv},sd={C:cv.C*mu.C,T:cv.T*mu.T};
+    const z95=invN(0.95),each={};KEYS.forEach(k=>{each[k]=Dx0[k].mu*Math.max(DEMAND_FLOOR,1+z95*Dx0[k].cv);});   // exact 95% level of each bike on its own
+    const sep=each.C+each.T,pool=sumQuantile(Dx0,0.95);   // fixed shares: the two levels added; one shared pool: the 95% level of the two bikes added together
+    return {mu,cv,nom:{C:Dx0.C.cv,T:Dx0.T.cv},shift:Math.max(Dx.C.fm,Dx.T.fm)-1,together:poolComb(cv.C,cv.T,mu.C,mu.T,0),cap:{sep,pool,save:sep-pool,each}};};
   const cur=part(D),base=part(B),months=[...Array(12).keys()].filter(inSeason).length,season=POOL.MONTH_NOISE/Math.sqrt(months);
   const r=Object.assign({D,base,time:{month:POOL.MONTH_NOISE,season,months}},cur);
   // what each chosen option does: take it away and see what changes (exact, because each option adds its own amount to a bike's uncertainty)
   r.parts=G.opts.map(i=>{const w=part(calcDesign(G.opts.filter(x=>x!==i),y));return {i,name:OPTS[i].n,dC:cur.cv.C-w.cv.C,dT:cur.cv.T-w.cv.T,dTog:cur.together-w.together};});
+  {const diff=KEYS.filter(k=>pc(cur.cv[k],0)!==pc(cur.nom[k],0));
+   r.floorNote=(diff.length||cur.shift>=0.005)?`<p class="cap pl-floor">The game never lets a bike's demand fall below ${pc(DEMAND_FLOOR,0)} of what you expect, so for uncertain designs the spread it really draws is a little narrower than the Design room's Typical forecast error row${diff.length?` (${diff.map(k=>`${NAME[k]} ±${pc(cur.nom[k],0)} there, ±${pc(cur.cv[k],0)} here`).join("; ")})`:""}${cur.shift>=0.005?`, and average demand runs about ${pc(cur.shift,1)} above what you expect`:""}. The figures on this card describe the demand the game really draws.</p>`:"";}
   const mod=poolMod();
-  if(mod>=0){const Db=calcDesign([],y),Dm=calcDesign([mod],y),bb=benchD(Db,[],y),bm=benchD(Dm,[mod],y);
+  if(mod>=0){const DbN=calcDesign([],y),DmN=calcDesign([mod],y),Db=effD(DbN),Dm=effD(DmN),bb=benchD(DbN,[],y),bm=benchD(DmN,[mod],y);
     r.mod={i:mod,name:OPTS[mod].n,fee:OPTS[mod].fee,onMenu:G.menu.includes(mod),chosen:G.opts.includes(mod),base:Db,m:Dm,
       together:{base:poolComb(Db.C.cv,Db.T.cv,Db.C.mu,Db.T.mu,0),mod:poolComb(Dm.C.cv,Dm.T.cv,Dm.C.mu,Dm.T.mu,0)},bench:{C:[bb[0].profit,bm[0].profit],T:[bb[1].profit,bm[1].profit]}};}
   return r;
@@ -43,7 +59,7 @@ function poolBody(){
     <p class="cap">Each bike's real demand can land away from what you expect: ${pc(c.cv.C,0)} for the Commuter and ${pc(c.cv.T,0)} for the Trail (the "Typical forecast error" row). The game draws the two bikes' demand separately, so the misses are unrelated, and a miss on one bike often offsets a miss on the other.</p>
     <p class="cap pl-key"><s class="pl-ghostkey" aria-hidden="true"></s> Dashed outline: the base design, with no options. Solid bar: your choices.</p>
     <div class="pl-bars">${poolBar("Commuter",c.cv.C*100,mx1,"±"+pc(c.cv.C,0),"--blue",bs.cv.C*100,"±"+pc(bs.cv.C,0),poolPts(dC),poolCls(dC))}${poolBar("Trail",c.cv.T*100,mx1,"±"+pc(c.cv.T,0),"--amber",bs.cv.T*100,"±"+pc(bs.cv.T,0),poolPts(dT),poolCls(dT))}${poolBar("Together",tg*100,mx1,"±"+pc(tg,1),"--teal",tgB*100,"±"+pc(tgB,1),poolPts(tg-tgB),poolCls(tg-tgB))}</div>
-    <p class="cap pl-formula">√((${pc(c.cv.C,0)} × ${num(c.mu.C,0)}k)² + (${pc(c.cv.T,0)} × ${num(c.mu.T,0)}k)²${rho?` + 2 × ${sgn}${Math.abs(rho).toFixed(2)} × …`:""}) ÷ ${num(c.mu.C+c.mu.T,0)}k = ${pc(tg,1)}</p>
+    ${c.floorNote}<p class="cap pl-formula">√((${pc(c.cv.C,0)} × ${num(c.mu.C,0)}k)² + (${pc(c.cv.T,0)} × ${num(c.mu.T,0)}k)²${rho?` + 2 × ${sgn}${Math.abs(rho).toFixed(2)} × …`:""}) ÷ ${num(c.mu.C+c.mu.T,0)}k = ${pc(tg,1)}</p>
     ${c.parts.length?`<div class="scroll"><table class="tbl pl-opts"><caption class="pl-cap">What is moving it: the change in the spread if you took each option away (last row: all of them, against the base)</caption><tr><th class="l" scope="col">Option</th><th scope="col">Commuter</th><th scope="col">Trail</th><th scope="col">Together</th></tr>${optRows}<tr class="pl-tot"><td class="l"><b>All your options</b></td><td class="${poolCls(dC)}"><b>${poolPts(dC)}</b></td><td class="${poolCls(dT)}"><b>${poolPts(dT)}</b></td><td class="${poolCls(dG)}"><b>${poolPts(dG)}</b></td></tr></table></div>`:`<p class="cap pl-none">You have chosen no options, so these are the base values. Pick an option above to see what it does to the spread.</p>`}
     <div class="pl-slide"><label for="plRho">If the bikes' demand were related</label><input type="range" id="plRho" min="-1" max="1" step="0.05" value="${rho}" aria-describedby="plRhoOut"><span class="tag2" id="plRhoOut">relationship ${sgn}${Math.abs(rho).toFixed(2)}</span></div>
     <p class="cap">${rho===0?"This is the game as it is. Move the slider to see what would happen if the bikes tended to rise and fall together: the pooling benefit shrinks. (Teaching only: the game never relates them.)":rho>0?`If the bikes tended to rise and fall together, there would be much less offsetting: ${pc(tg,1)} instead of ${pc(c.together,1)}.`:`If one bike's strong year tended to come with the other's weak year, they would offset even more: ${pc(tg,1)}.`}</p>
@@ -54,7 +70,7 @@ function poolBody(){
     <p class="cap">Every supplier's capacity is one pool that both bikes draw on. How much capacity covers demand in 95% of years? Options that lift demand or add uncertainty raise it.</p>
     <p class="cap pl-key"><s class="pl-ghostkey" aria-hidden="true"></s> Dashed outline: the base design, with no options.</p>
     <div class="pl-bars">${poolBar("Fixed share for each bike",cap.sep,mx2,num(cap.sep,1)+"k a month","--amber",bc.sep,num(bc.sep,1)+"k",poolK(dSep),dSep>0.05?"pl-up":dSep<-0.05?"pl-down":"")}${poolBar("One shared pool",cap.pool,mx2,num(cap.pool,1)+"k a month","--teal",bc.pool,num(bc.pool,1)+"k",poolK(dPool),dPool>0.05?"pl-up":dPool<-0.05?"pl-down":"")}</div>
-    <p><b>${pc(cap.save/cap.sep,1)} less capacity</b> is needed with one shared pool (about ${num(cap.save,1)}k bikes a month${bc.save?`, against ${num(bc.save,1)}k in the base design`:""}). With fixed shares each bike needs its own cushion (Commuter ${num(c.mu.C+POOL.Z95*c.cv.C*c.mu.C,1)}k plus Trail ${num(c.mu.T+POOL.Z95*c.cv.T*c.mu.T,1)}k); one cushion can serve both, because it is unusual for both bikes to run high in the same year.</p>
+    <p><b>${pc(cap.save/cap.sep,1)} less capacity</b> is needed with one shared pool (about ${num(cap.save,1)}k bikes a month${bc.save?`, against ${num(bc.save,1)}k in the base design`:""}). With fixed shares each bike needs its own cushion (Commuter ${num(cap.each.C,1)}k plus Trail ${num(cap.each.T,1)}k); one cushion can serve both, because it is unusual for both bikes to run high in the same year.</p>
     <div class="chips">${SUPS0.map(s=>`<span class="chip"><b>${s.n}</b> ${s.cap}k</span>`).join("")}<span class="chip"><b>Total pool</b> ${SUPS0.reduce((a,s)=>a+s.cap,0)}k</span></div>
     <p class="pl-why"><b>Why it matters:</b> because suppliers serve both bikes, you do not have to guess how a supplier's capacity splits between them. Spread orders across suppliers and let the mix follow demand.</p></section>`;
   // 3. across months

@@ -93,6 +93,36 @@ with sync_playwright() as p:
     start(pg,'analyst','pl1');pg.evaluate("()=>{const vc=window.__vc,G=vc.G();G.y=0;G.optHist=[];G.opts=[];vc.render();}");note0=pg.evaluate("()=>window.__vc.poolCalc().floorNote.length>0")
     okp=abs(card['card']-card['sim'])<0.006 and abs(card['nominal']-card['sim'])>0.03 and card['note'] and not note0 and abs(card['pool']-card['simPool'])/card['simPool']<0.01
     report(f"the demand the game really draws (floored at 35% of expectation): the exact mean, spread and floor chance match 400,000 simulated draws at four uncertainty levels, and for a very uncertain design the Pooling card now says what simulation says (card ±{100*card['card']:.1f}% vs simulated ±{100*card['sim']:.1f}%; the old figure was ±{100*card['nominal']:.1f}%), with a note explaining the difference that appears only when it matters",okf and okp,f"moments {[(x['cv'],round(x['sim']['m'],3),round(x['exact']['m'],3)) for x in fd]}; pooled 95% capacity card {card['pool']:.1f} vs simulated {card['simPool']:.1f}; note shown {card['note']}, absent with no options {not note0}")
+    # ---------------------------------------------------------------- every chart tooltip stays inside its own chart
+    STAGE="""({stage})=>{const vc=window.__vc;vc.newGame({events:false,help:2,seed:'tp1',track:'analyst',fire:false});let G=vc.G();
+      const lockD=()=>{G=vc.G();G.opts=[0,2];G.D=vc.calcDesign(G.opts,G.y);document.getElementById('lockD').click();};
+      const lockF=()=>{G=vc.G();G.fc={C:G.cons.C,T:G.cons.T};document.getElementById('lockF').click();vc.applySchedule(1,0,6,Math.round(G.fc.C*0.6),Math.round(G.fc.T*0.6));vc.applySchedule(2,2,7,Math.round(G.fc.C*0.4),Math.round(G.fc.T*0.4));};
+      const fin=()=>{while(vc.G().m<12)vc.stepMonth();vc.closeYear();};
+      if(stage==='design'){vc.render();return;}
+      lockD();if(stage==='forecast')return;lockF();if(stage==='production')return;fin();
+      if(stage==='board'){vc.G().phase='board';vc.render();return;}
+      for(let y=1;y<4;y++){vc.G().phase='board';vc.G().y++;vc.startYear();vc.render();lockD();lockF();fin();}
+      vc.finishGame&&vc.finishGame();vc.render();}"""
+    TIP="""(i)=>{const svg=document.querySelectorAll('.plot svg')[i],host=svg.parentElement,tt=host.querySelector('.tt');if(!tt||tt.style.display==='none'||tt.getBoundingClientRect().width===0)return null;
+      const a=svg.getBoundingClientRect(),b=tt.getBoundingClientRect(),h=host.getBoundingClientRect();return {tt:[b.left,b.top,b.right,b.bottom],svg:[a.left,a.top,a.right,a.bottom],host:[h.left,h.top,h.right,h.bottom]}}"""
+    tipbad=[];tipseen=0;charts=0
+    for width,stages in ((1280,('design','forecast','production','board','final')),(390,('board','final'))):
+        q=b.new_page(viewport={'width':width,'height':900});q.goto(SCR);q.wait_for_timeout(450)
+        for stg in stages:
+            q.evaluate(STAGE,{'stage':stg});q.wait_for_timeout(250);q.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)");q.wait_for_timeout(250)
+            n=q.locator('.plot svg').count()
+            for i in range(n):
+                svg=q.locator('.plot svg').nth(i)
+                if not svg.is_visible():continue
+                svg.evaluate("e=>e.scrollIntoView({block:'center'})");q.wait_for_timeout(60);ov=svg.locator('#ov').bounding_box();charts+=1
+                for f in (0.04,0.25,0.5,0.75,0.97):
+                    q.mouse.move(ov['x']+ov['width']*f,ov['y']+ov['height']*0.55);q.wait_for_timeout(35)
+                    r=q.evaluate(TIP,i)
+                    if r is None:continue          # some charts have no tooltip at all
+                    tipseen+=1;t,sv,h=r['tt'],r['svg'],r['host']
+                    if t[1]<sv[1]-1 or t[3]>sv[3]+1 or t[0]<h[0]-1 or t[2]>h[2]+1:tipbad.append((width,stg,i,f,[round(x) for x in t],[round(x) for x in sv]))
+        q.close()
+    report('every chart tooltip stays inside its own chart (not above it, not past either side): all charts on the Design, Forecast, Production, Board and final screens, hovered at five positions, at desktop and phone width',tipseen>=60 and not tipbad,f"{charts} charts, {tipseen} tooltips shown; outside their chart: {len(tipbad)}; e.g. {tipbad[:2]}")
     report('no page errors',not errs,str(errs[:2]))
     b.close()
 finish()

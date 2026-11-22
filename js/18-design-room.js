@@ -73,16 +73,18 @@ function updDesign(){
   const mp=supplyFor(G.opts,y).minPrem,mpB=supplyFor([],y).minPrem;
   const row=(l,f)=>`<tr><td class="l">${l}</td><td>${f("C")}</td><td>${f("T")}</td></tr>`;
   const w=(a,b,fm)=>fm(a)+(Math.abs(a-b)>1e-9?` <span class="tag2">(base ${fm(b)})</span>`:"");
+  // Director Track: leftovers clear at a price that falls with the size of the pile (62% of list price for a small pile, 32% for a big one), less with a salvage option
+  const clearTxt=k=>{const a=clearRange(k,D),b=clearRange(k,B),f=r=>"$"+num(r.hi)+" falling to $"+num(r.lo);return f(a)+((Math.abs(a.hi-b.hi)>1e-9||Math.abs(a.lo-b.lo)>1e-9)?` <span class="tag2">(base ${f(b)})</span>`:"");};
   $("#dsum").innerHTML=`<tr><th class="l"></th><th>Commuter<span class="model">Parkway</span></th><th>Trail<span class="model">Canton</span></th></tr>`+
    row("Price",k=>w(D[k].Pl,B[k].Pl,v=>"$"+num(v)))+row("Unit cost, cheapest available supplier",k=>w(D[k].c+mp,B[k].c+mpB,v=>"$"+num(v)))+
-   row("Margin per bike"+(KEYS.some(k=>D[k].ret>0)?" (after returns)":""),k=>w(D[k].P-D[k].c-mp,B[k].P-B[k].c-mpB,v=>"$"+num(v)))+row("Clearance price for leftovers",k=>w(D[k].M,B[k].M,v=>"$"+num(v)))+(KEYS.some(k=>D[k].ret>0)?row("Returns and warranty per bike sold",k=>w(D[k].ret,B[k].ret,v=>"$"+num(v))):"")+(Math.abs(D.C.hm-1)>0.001?row("Holding cost per bike per month",k=>w(D[k].h,B[k].h,v=>"$"+num(v,2))):"")+
+   row("Margin per bike"+(KEYS.some(k=>D[k].ret>0)?" (after returns)":""),k=>w(D[k].P-D[k].c-mp,B[k].P-B[k].c-mpB,v=>"$"+num(v)))+row(G.act?"Clearance price for leftovers (falls as the pile grows)":"Clearance price for leftovers",G.act?clearTxt:k=>w(D[k].M,B[k].M,v=>"$"+num(v)))+(KEYS.some(k=>D[k].ret>0)?row("Returns and warranty per bike sold",k=>w(D[k].ret,B[k].ret,v=>"$"+num(v))):"")+(Math.abs(D.C.hm-1)>0.001?row("Holding cost per bike per month",k=>w(D[k].h,B[k].h,v=>"$"+num(v,2))):"")+
    row("Expected demand (k/month)",k=>w(D[k].mu,B[k].mu,v=>num(v,1)))+row("Typical forecast error",k=>w(D[k].cv,B[k].cv,v=>"±"+pc(v,0)));
   $("#dchips").innerHTML=`<span class="chip">${G.opts.length} of ${MAXOPT} options</span><span class="chip">Season demand: ${num(D.C.mu*6)}k Commuter, ${num(D.T.mu*6)}k Trail</span>`;
   $("#deff").innerHTML=effectLines(G.opts,y).map(x=>`<div class="callout c-${x.t}"><b>${x.t==="bad"?"⚠ ":x.t==="warn"?"▲ ":"✓ "}${x.k}:</b> ${x.x}</div>`).join("");
   const cd=$("#coachD");cd.hidden=!(G.cfg.help>=1);
   if((G.cfg.help>=1)){
     const a=benchD(D,G.opts,y),b=benchD(B,[],y);
-    const pa=a[0].profit+a[1].profit,pb=b[0].profit+b[1].profit,cr=k=>(D[k].P-D[k].c-mp)/((D[k].P-D[k].c-mp)+(D[k].c+mp-D[k].M));
+    const pa=a[0].profit+a[1].profit,pb=b[0].profit+b[1].profit,cr=k=>critRatio(k,D,mp);
     cd.innerHTML=`<div class="coach"><b>Coach.</b> Rough benchmark profit if you could supply a steady rate at the cheapest cost: <b>${M$(pa)}</b> with these options vs <b>${M$(pb)}</b> with none (${pa>=pb?"+":"−"}${M$(Math.abs(pa-pb))}). Critical ratios: Commuter ${pc(cr("C"))}, Trail ${pc(cr("T"))}. Above 50% means supply a bit more than demand; below means a bit less.</div>`;}
 }
 

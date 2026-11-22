@@ -5,8 +5,8 @@
  */
 function rBoard(){
   const R=G.results[G.results.length-1],last=G.y===3||R.fired;
-  const fmt=v=>(v<0?"−$":"$")+Math.abs(v/1000).toFixed(2)+"M";
-  const leaks=[["Margin lost to stockouts",R.lostMargin,"var(--brick)"],["Loss on leftover bikes",R.over,"var(--amber)"],["Holding cost",R.hold,"var(--amber)"],["Speed premiums and tariffs",R.prem,"var(--amber)"],["Setup and change fees",R.setup+R.fees,"var(--amber)"]];
+  const fmt=M$;
+  const leaks=[["Margin lost to stockouts",R.lostMargin,"var(--brick)"],["Loss on leftover bikes",R.over,"var(--amber)"],["Holding cost",R.hold,"var(--amber)"],["Speed premiums and tariffs",R.prem,"var(--amber)"],["Sign-up and change fees",R.setup+R.fees,"var(--amber)"]];
   if(R.research>0)leaks.push(["Market research",R.research,"var(--amber)"]);
   if(R.promo>0)leaks.push(["Dealer promotion",R.promo,"var(--amber)"]);
   if(R.hedge>0)leaks.push(["Freight rate lock fee",R.hedge,"var(--amber)"]);
@@ -57,7 +57,7 @@ function waterfallHTML(items,fmt,marker){
     if(it[3]===1){const leak=it[1],r={it,a:level,b:level-leak,leak};level-=leak;return r;}   // a negative leak (a price gain) moves the running level up
     return {it,a:0,b:it[1]};});
   const vals=rows.flatMap(r=>[r.a,r.b]).concat(marker?[marker.value]:[]),lo=Math.min(0,...vals),hi=Math.max(1,...vals),rng=(hi-lo)||1,pos=v=>(v-lo)/rng*100;
-  return `<div class="wfx">${rows.map(r=>`<div class="wfx-row"><span class="wfx-name">${r.it[0]}</span><div class="wfx-track">${lo<0?`<i class="wfx-zero" style="left:${pos(0)}%"></i>`:""}<div class="wfx-bar" style="left:${pos(Math.min(r.a,r.b))}%;width:${Math.max(0.6,Math.abs(pos(r.b)-pos(r.a)))}%;background:${r.it[2]}"></div>${marker?`<i class="wfx-best" style="left:${pos(marker.value)}%"></i>`:""}</div><span class="wfx-val">${r.it[3]===1?(r.leak<0?"+"+fmt(-r.leak):"−"+fmt(r.leak)):fmt(r.it[1])}</span></div>`).join("")}</div>${marker?`<p class="wfx-note"><i></i>${marker.label}: <b>${fmt(marker.value)}</b>. The most a manager with perfect foresight but a fixed schedule could have earned.</p>`:""}`;
+  return `<div class="wfx">${rows.map(r=>`<div class="wfx-row"><span class="wfx-name">${r.it[0]}</span><div class="wfx-track">${lo<0?`<i class="wfx-zero" style="left:${pos(0)}%"></i>`:""}<div class="wfx-bar" style="left:${pos(Math.min(r.a,r.b))}%;width:${Math.max(0.6,Math.abs(pos(r.b)-pos(r.a)))}%;background:${r.it[2]}"></div>${marker?`<i class="wfx-best" style="left:${pos(marker.value)}%"></i>`:""}</div><span class="wfx-val">${r.it[3]===1?(fmt(Math.abs(r.leak))==="$0.00M"?fmt(0):r.leak<0?"+"+fmt(-r.leak):"−"+fmt(r.leak)):fmt(r.it[1])}</span></div>`).join("")}</div>${marker?`<p class="wfx-note"><i></i>${marker.label}: <b>${fmt(marker.value)}</b>. The most a manager with perfect foresight but a fixed schedule could have earned.</p>`:""}`;
 }
 /**
  * Board-room chart (one per bike): demand against the bikes you had available each month. Demand is what perfect foresight would have supplied,

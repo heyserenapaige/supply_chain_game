@@ -255,14 +255,25 @@ function baseAct(){const A=G.act;if(!A||(!A.shock&&!A.slipU))return null;return 
 function clearRev(k,q,D){
   D=D||G.D;
   if(!G.act||!DR.REAL||!(q>0))return D[k].M*q;
-  const s=Math.min(1,q/(D[k].mu*6*CLR.span));return q*D[k].P*(CLR.top-(CLR.top-CLR.bottom)*s);
+  const s=Math.min(1,q/(D[k].mu*6*CLR.span));return q*D[k].P*(CLR.top-(CLR.top-CLR.bottom)*s)*(D[k].salv||1);
 }
 /** A function q -> clearance revenue for bike k, with the constants worked out once (used inside the Monte Carlo loop). */
 function clearFn(k,D){
   D=D||G.D;const Dk=D[k];
   if(!G.act||!DR.REAL)return q=>Dk.M*q;
-  const ref=Dk.mu*6*CLR.span,P=Dk.P,d=CLR.top-CLR.bottom;return q=>q>0?q*P*(CLR.top-d*Math.min(1,q/ref)):0;
+  const ref=Dk.mu*6*CLR.span,P=Dk.P,d=CLR.top-CLR.bottom;return q=>q>0?q*P*(CLR.top-d*Math.min(1,q/ref))*(Dk.salv||1):0;
 }
+/** The pile used to value leftovers in advice and displays: this share of a season's expected demand. */
+const CLEAR_TYPICAL=0.10;
+/**
+ * Clearance revenue per leftover bike ($) used to value leftovers in the coach and the design benchmark. Analyst Track: the flat clearance price M.
+ * Director Track: the real price for a typical pile, because the price falls as the pile grows. Options with a salvage penalty (Custom colors, Designer collab) lower it.
+ */
+function clearUnit(k,D){D=D||G.D;if(!G.act||!DR.REAL)return D[k].M;const q=D[k].mu*6*CLEAR_TYPICAL;return clearRev(k,q,D)/q;}
+/** Director Track clearance range per bike ($): hi for a tiny pile, lo for a pile of CLR.span of a season's demand or more. */
+const clearRange=(k,D)=>({hi:CLR.top*D[k].P*(D[k].salv||1),lo:CLR.bottom*D[k].P*(D[k].salv||1)});
+/** Critical ratio for bike k (underage cost over underage plus overage cost), with leftovers valued by clearUnit. mp = cheapest supplier premium. */
+function critRatio(k,D,mp){mp=mp||0;const cu=D[k].P-D[k].c-mp,co=D[k].c+mp-clearUnit(k,D);return cu/(cu+co);}
 /**
  * Outcome of closing out q thousand leftover bikes of bike k at a discount: bikes sold in the channel (sold) and their revenue (rev), holding cost paid on bikes still unsold at each month end (hold),
  * the bikes left after the last month (rest) and what dumping them brings (restRev). total = rev + restRev - hold. Deterministic: after the season there is no demand noise left.

@@ -71,7 +71,7 @@ function calcDesign(sel,y){
     const hm=Math.min(2.5,Math.max(0.6,1+bk));
     // P = net price after returns (all revenue maths uses it); Pl = list price (display); mu = expected monthly demand after growth, theme and options;
     // cv = demand uncertainty (relative sd, never below 4%, scaled up in later years).
-    out[k]={P:b.P+pr-rt,Pl:b.P+pr,ret:rt,hm,c:b.c+co,M:Math.round(b.M*e.salv),h:b.h*hm,mu:b.mu*Y.g*((th.base&&th.base[k])||1)*(1+up),cv:Math.max(0.04,cv)*Y.cvm,up};
+    out[k]={P:b.P+pr-rt,Pl:b.P+pr,ret:rt,hm,c:b.c+co,M:Math.round(b.M*e.salv),salv:e.salv,h:b.h*hm,mu:b.mu*Y.g*((th.base&&th.base[k])||1)*(1+up),cv:Math.max(0.04,cv)*Y.cvm,up};
   });
   return out;
 }
@@ -136,7 +136,30 @@ function shortEffects(sel,y){
  * Quick benchmark profit for a whole design: the best steady monthly rate at the cheapest available supplier, per bike.
  * @returns {{profit,rate}[]} one entry per bike (C then T). Ignores lead times, capacity and fees by design.
  */
-function benchD(D,sel,y){const mp=supplyFor(sel,y).minPrem;return KEYS.map(k=>benchBest(D[k].P,D[k].c+mp,D[k].M,D[k].h,D[k].mu,D[k].cv));}
+/**
+ * Profit ($ thousand) of a STEADY monthly supply rate r for one bike, averaged over the same 200 demand outcomes as benchBest. Same loop, one rate.
+ */
+function benchAt(P,c,M,h,mu,cv,r){
+  let s=0;const n=200;
+  for(let i=0;i<n;i++){const d=Math.max(DEMAND_FLOOR*mu,mu*(1+cv*invN((i+0.5)/n)));let I=0,sold=0,hold=0;
+    for(let t=3;t<=8;t++){const a=I+r,x=Math.min(a,d);sold+=x;I=a-x;hold+=h*I;}
+    s+=P*sold+M*I-c*r*6-hold;}
+  return s/n;
+}
+/**
+ * Design-coaching benchmark for both bikes: each bike's best steady supply at the cheapest open supplier (benchBest). The two bikes share the open suppliers' capacity,
+ * so if the rates they ask for add up to more than those suppliers can make together, both are cut in proportion and re-priced at the cut rates. (Ignoring this made designs that
+ * block the big slow suppliers, such as the Designer collab edition, look better than they play.) Lead times are still ignored: this compares designs, it does not predict a year.
+ * In the Director Track leftovers are valued at the real clearance price for a typical pile (clearUnit), not the flat Analyst clearance price.
+ * @returns {{profit,rate}[]} one entry per bike, in KEYS order.
+ */
+function benchD(D,sel,y){
+  const sp=supplyFor(sel,y),mp=sp.minPrem;
+  const B=KEYS.map(k=>benchBest(D[k].P,D[k].c+mp,clearUnit(k,D),D[k].h,D[k].mu,D[k].cv));
+  const capTot=sp.arr.reduce((s,a,i)=>s+(a.blocked?0:SUPS0[i].cap),0),need=B[0].rate+B[1].rate,f=(need>capTot&&need>0)?capTot/need:1;
+  if(f>=1)return B;
+  return KEYS.map((k,i)=>({profit:benchAt(D[k].P,D[k].c+mp,clearUnit(k,D),D[k].h,D[k].mu,D[k].cv,B[i].rate*f),rate:B[i].rate*f}));
+}
 /**
  * HTML for the Market report card (theme name, headline, direction chips). Chips are coloured by arrow direction.
  */
@@ -175,7 +198,7 @@ function optChips(o,i){
  * @param {object} D - calcDesign result. @param {object} w - this year's world draws (uses w.eps).
  */
 function realized(D,w){  // hidden true yearly demand level (k/month)
-  const o={};KEYS.forEach(k=>{o[k]=Math.max(0.35*D[k].mu,D[k].mu*(1+D[k].cv*w.eps[k]));});return o;
+  const o={};KEYS.forEach(k=>{o[k]=Math.max(DEMAND_FLOOR*D[k].mu,D[k].mu*(1+D[k].cv*w.eps[k]));});return o;
 }
 /**
  * Actual demand for bike k in month t. Zero outside the season. Otherwise the true level G.L[k] with 6% month-to-month noise,
@@ -198,7 +221,7 @@ function demandAt(k,t){
 /**
  * Design-coaching benchmark: finds the best STEADY monthly supply rate at the cheapest supplier for one bike.
  * Tries 41 rates from 60% to 150% of expected demand and averages profit over 200 evenly spaced demand outcomes; ignores
- * lead times, capacity, setup costs and top-ups. Used to compare designs, not to predict a year.
+ * lead times, capacity, sign-up fees and top-ups. Used to compare designs, not to predict a year.
  * @returns {{profit,rate}} best average profit ($ thousand) and the rate that achieves it.
  */
 function benchBest(P,c,M,h,mu,cv){
@@ -208,7 +231,7 @@ function benchBest(P,c,M,h,mu,cv){
     // Candidate steady rates: 60% to 150% of expected demand in 41 steps.
     const r=mu*(0.6+q*0.0225*1.0);let s=0;
     // For each of 200 evenly spaced demand outcomes z: simulate the six season months with that fixed demand level.
-    for(const z of zs){const d=Math.max(0,mu*(1+cv*z));let I=0,sold=0,hold=0;
+    for(const z of zs){const d=Math.max(DEMAND_FLOOR*mu,mu*(1+cv*z));let I=0,sold=0,hold=0;
       for(let t=3;t<=8;t++){const a=I+r,x=Math.min(a,d);sold+=x;I=a-x;hold+=h*I;}
       s+=P*sold+M*I-c*r*6-hold;}
     s/=zs.length;if(s>best){best=s;br=r;}
@@ -229,4 +252,15 @@ function invN(p){
   const t=Math.sqrt(-2*Math.log(p<0.5?p:1-p)),x=(((((C[0]*t+C[1])*t+C[2])*t+C[3])*t+C[4])*t+C[5])/((((D[0]*t+D[1])*t+D[2])*t+D[3])*t+1);
   return p<0.5?x:-x;
 }
-
+/** Standard normal distribution function (Abramowitz and Stegun 7.1.26 for the error function; accurate to about 1e-7). */
+function normCdf(x){const s=x<0?-1:1,u=Math.abs(x)/Math.SQRT2,t=1/(1+0.3275911*u),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-u*u);return 0.5*(1+s*y);}
+const normPdf=x=>Math.exp(-0.5*x*x)/Math.sqrt(2*Math.PI);
+/**
+ * Exact mean and spread, as shares of the expected demand, of the demand the game really draws for a bike with relative uncertainty cv: a normal draw floored at DEMAND_FLOOR
+ * (see realized). m = mean, s = standard deviation, p = chance the floor applies. For a small cv the floor never applies, so m is 1 and s is cv.
+ */
+function flooredDemand(cv){
+  const a=DEMAND_FLOOR,z0=(a-1)/cv,P0=normCdf(z0),ph=normPdf(z0);
+  const m=a*P0+(1-P0)+cv*ph,m2=a*a*P0+(1-P0)+2*cv*ph+cv*cv*((1-P0)+z0*ph);
+  return {m,s:Math.sqrt(Math.max(0,m2-m*m)),p:P0};
+}

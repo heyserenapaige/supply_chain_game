@@ -51,7 +51,7 @@ function computeTitle(rs,track){
   return {avg,cap,st,pt,tier,fired,title:fired?"Dismissed":TITLES[tier]};
 }
 /** Money formatter for values in $ thousands shown as whole dollars, e.g. 1.5 -> "$1,500". */
-const D$=k=>(k<0?"−$":"$")+num(Math.abs(Math.round(k*1000)));
+const D$=k=>{const n=Math.round(k*1000);return (k<0&&n!==0?"−$":"$")+num(Math.abs(n));};
 /** Chart colour per supplier index. */
 const SUPCOL=["var(--blue)","var(--teal)","var(--amber)","var(--brick)"];
 /** Mean of an array (0 if empty). */
@@ -86,7 +86,7 @@ function takeaways(rs){
     tip:spend>lost?"You paid more for speed than stockouts cost you. When forecasts are reliable, slower and cheaper sourcing is enough.":"The speed was worth it: stockouts would have cost more. Use fast suppliers for the uncertain bike and slow, cheap ones for the predictable bike."});
   const rc=S(r=>r.revCount);
   if(rc>0){const net=S(r=>r.revDelta);out.push({impact:Math.abs(net),tone:net>=0?"good":"warn",title:`Your mid-season revisions ${net>=0?"added":"cost"} ${M$(Math.abs(net))} net`,
-    what:`You revised your schedule ${rc} time${rc>1?"s":""} and paid ${M$(S(r=>r.revFees))} in setup and change fees for them.`,
+    what:`You revised your schedule ${rc} time${rc>1?"s":""} and paid ${M$(S(r=>r.revFees))} in sign-up and change fees for them.`,
     tip:net>=0?"Watching real demand and then topping up from a fast supplier is working. Do it early in the season.":"Small, early top-ups from one fast supplier cost less than big late swings. Each revision pays a fee, so batch your changes."});}
   const bought=rs.filter(r=>r.ins);
   if(bought.length){const ie=avgOf(bought.map(r=>r.ins.err)),ce2=avgOf(bought.map(r=>r.consErr)),fe2=avgOf(bought.map(r=>r.fcErr)),right=bought.filter(r=>{const a=r.ins.alert,e=r.ev;return (a&&e&&a===e.type)||(!a&&!e);}).length;
@@ -146,7 +146,7 @@ function rFinal(){
     <tr><td class="l">Share of potential captured</td>${yc(r=>pc(r.ratio,0))}<td>${pc(perfect>0?gm/perfect:0,0)}</td></tr>
     <tr><td class="l">Best fixed plan in hindsight</td>${yc(r=>D$(r.bestFixed))}<td>${D$(best)}</td></tr>
     <tr><td class="l">Gap to best fixed plan</td>${yc(r=>D$(r.bestFixed-r.profit))}<td>${D$(best-gm)}</td></tr></table></div>`;
-  const leaks=[["Perfect hindsight profit",perfect,"var(--muted)",0],["Margin lost to stockouts",S(r=>r.lostMargin),"var(--brick)",1],["Loss on leftover bikes",S(r=>r.over),"var(--amber)",1],["Holding cost",S(r=>r.hold),"var(--amber)",1],["Speed premiums and tariffs",S(r=>r.prem),"var(--amber)",1],["Setup and change fees",S(r=>r.setup+r.fees),"var(--amber)",1]];
+  const leaks=[["Perfect hindsight profit",perfect,"var(--muted)",0],["Margin lost to stockouts",S(r=>r.lostMargin),"var(--brick)",1],["Loss on leftover bikes",S(r=>r.over),"var(--amber)",1],["Holding cost",S(r=>r.hold),"var(--amber)",1],["Speed premiums and tariffs",S(r=>r.prem),"var(--amber)",1],["Sign-up and change fees",S(r=>r.setup+r.fees),"var(--amber)",1]];
   if(research>0)leaks.push(["Market research",research,"var(--amber)",1]);
   if(S(r=>r.promo||0)>0)leaks.push(["Dealer promotion",S(r=>r.promo),"var(--amber)",1]);
   if(S(r=>r.hedge||0)>0)leaks.push(["Freight rate lock fee",S(r=>r.hedge),"var(--amber)",1]);
@@ -174,7 +174,7 @@ function rFinal(){
     ${shareCardHTML()}
     <div class="card"><h3>What to take away</h3><p class="cap">Built from your own results, biggest dollar impact first.</p>
       <div class="tks">${tk.map(x=>`<div class="tk t-${x.tone}"><b>${x.title}</b><p>${x.what}</p><p class="try"><b>${x.lab||"Try next time"}:</b> ${x.tip}</p></div>`).join("")}</div></div>
-    <div class="card"><h3>Financial summary</h3><p class="cap">Costs are production and holding. Administrative costs are setups, change fees and market research. Gross margin is revenue minus costs and administrative costs.${S(r=>r.retCost||0)>0?` Revenue is net of ${M$(S(r=>r.retCost||0))} of returns and warranty costs.`:""}</p>
+    <div class="card"><h3>Financial summary</h3><p class="cap">Costs are production and holding. Administrative costs are sign-up fees, change fees and market research. Gross margin is revenue minus costs and administrative costs.${S(r=>r.retCost||0)>0?` Revenue is net of ${M$(S(r=>r.retCost||0))} of returns and warranty costs.`:""}</p>
       <h4 class="sub4">Cumulative totals</h4>
       <div class="scroll"><table class="tbl"><tr><th class="l"></th><th>Commuter<span class="model">Parkway</span></th><th>Trail<span class="model">Canton</span></th><th>Total</th></tr>
         <tr><td class="l">Revenue</td><td>${D$(cum.C.rev)}</td><td>${D$(cum.T.rev)}</td><td>${D$(rev)}</td></tr>

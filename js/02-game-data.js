@@ -11,7 +11,7 @@ const BASE={C:{P:400,c:270,M:190,h:5,mu:50,cv:0.15},T:{P:650,c:430,M:180,h:8,mu:
 /**
  * The four suppliers (fixed rules). prem = speed premium per bike ($), L = lead time (months between
  * making and receiving a bike), cap = capacity (thousand bikes per month, SHARED by both bikes),
- * K = setup fee when first used ($ thousand), F = fee to revise a schedule once the clock starts.
+ * K = sign-up fee when first used ($ thousand), F = fee to revise a schedule once the clock starts.
  */
 const SUPS0=[
   {n:"Qingdao Bulk",  prem:0, L:4,cap:70,K:1000,F:500, note:"Cheapest and biggest, but slow."},
@@ -49,6 +49,8 @@ const OPTS=[
   {n:"Recycled frame",bulk:-.2,    tag:"eco",   tier:"safe", dem:[.05,.07],price:[17,19],cost:[14,15],cv:.03,d:"Modest appeal that grows if sustainability is in fashion."},
   {n:"Modular frame",     tag:"flex",  tier:"other",dem:[0,0],price:[14,14],cost:[18,18],cv:-.05,fee:.5,d:"Finish bikes late. Demand is steadier and supplier change fees are halved, but customers will not pay for it."}];
 /** Most options a player may pick per year, and how many appear on each year's menu. */
+/** True demand never falls below this share of its expectation (see realized). The same floor is used by the planner and the design benchmark, and flooredDemand() gives the exact mean and spread the game really draws. */
+const DEMAND_FLOOR=0.35;
 const MAXOPT=3, MENU_SIZE=6;
 /**
  * Board star thresholds, best first (5, 4, 3, 2 stars; anything worse is 1).
@@ -56,8 +58,8 @@ const MAXOPT=3, MENU_SIZE=6;
  * research as a share of revenue): lower is better. The first-page guide prints these same numbers.
  */
 const STAR_T={ratio:[.80,.72,.62,.48],fill:[.97,.94,.90,.85],left:[.03,.06,.10,.16],fc:[.05,.09,.14,.22],cost:[.02,.035,.05,.075]};
-/** Planner risk model: a forecast built from the analysts typically misses by FC_ERR (9.5%), and the raw consensus runs FC_BIAS (2.5%) high. Measured against 1,000 simulated world-years. */
-const FC_ERR=0.095,FC_BIAS=0.025;   // typical miss of an analyst-based forecast, and how far the consensus runs high; used by the planner risk model
+/** Planner risk model: a forecast built from the analysts typically misses by FC_ERR (9.5%; measured 8.8% on average), and true demand comes in FC_BIAS (3.6%) below the raw consensus (true demand is 0.963 to 0.965 of it). Both measured on 4,000 simulated world-years on 21 Nov 2026; tests/test_corrections.py re-measures the bias so it cannot drift again. */
+const FC_ERR=0.095,FC_BIAS=0.036;   // typical miss of an analyst-based forecast, and how far the consensus runs high; used by the planner risk model
 /** Profit-based caps on every board rating: loss gives 1 star, under LOW_RATIO of potential gives at most 2. */
 const LOW_RATIO=0.25;   // below this share of the hindsight potential, no board member can give more than 2 stars
 /** Final title: tiers need these minimum average stars AND minimum profit capture; FAIL_RATIO is the failed-review bar. */

@@ -6,7 +6,8 @@ const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
 /** Escape text before putting it into innerHTML (&, <, double quote). Use for ANY player-typed text: world code, strategy note, saved history. */
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
 /** Number with thousands separators and d fixed decimals, e.g. num(1234.5,1) -> "1,234.5". */
-const num=(v,d=0)=>v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+/** Number with thousands separators and d decimals. A value that rounds to zero never prints "-0" or "-0.0". */
+const num=(v,d=0)=>{const s=v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});return /^-0(\.0*)?$/.test(s)?s.slice(1):s;};
 /** Fraction -> percent text with d decimals. Uses a real minus sign and never prints "-0%". */
 const pc=(v,d=0)=>{let s=(v*100).toFixed(d);s=parseFloat(s)===0?s.replace("-",""):s.replace("-","−");return s+"%";};
 /** "a" or "an" for a percentage written as text: 8, 11 and 18 (eight, eleven, eighteen) take "an". Pass cap=true for a capital letter. */
@@ -14,9 +15,9 @@ const art=(s,cap)=>{const an=/^(8|11|18)/.test(String(s));return cap?(an?"An":"A
 /** Format a Monte Carlo probability. N = number of draws; a zero count prints "<0.1%" (N=1000) or "<0.2%" (N=600) rather than a false 0%. Under 10% keeps one decimal. */
 const riskPct=(v,N)=>v<=0?"<"+(Math.ceil(1000/N)/10)+"%":v<0.1?(v*100).toFixed(1)+"%":Math.round(v*100)+"%";
 /** Format $ THOUSANDS as millions, e.g. 1500 -> "$1.50M"; negatives get a proper minus sign. */
-const M$=k=>(k<0?"−$":"$")+Math.abs(k/1000).toFixed(2)+"M";        // input in $ thousands
+const M$=k=>{const s=Math.abs(k/1000).toFixed(2);return (k<0&&parseFloat(s)!==0?"−$":"$")+s+"M";};        // input in $ thousands; an amount that rounds to $0.00M carries no minus sign
 /** Same style for values already in $ MILLIONS (chart axes). */
-const axM=(v,d=0)=>(v<0?"−$":"$")+Math.abs(v).toFixed(d)+"M";      // input in $ millions
+const axM=(v,d=0)=>{const s=Math.abs(v).toFixed(d);return (v<0&&parseFloat(s)!==0?"−$":"$")+s+"M";};      // input in $ millions; same rule
 /** Month names, index 0 = January. FULL has the long names. */
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -88,7 +89,11 @@ function plot(host,o){
       const r=svg.getBoundingClientRect(), px=(e.clientX-r.left)*(W/r.width);
       const dx=cl(x0+(px-m.l)/iw*(x1-x0),x0,x1), t=o.tip(dx);
       xh.setAttribute("x1",X(dx)); xh.setAttribute("x2",X(dx)); xh.style.display="block";
-      tt.innerHTML=t; tt.style.display="block"; tt.style.left=(X(dx)*r.width/W)+"px"; tt.style.top=(m.t*r.height/H-4)+"px";
+      tt.innerHTML=t; tt.style.display="block";
+      // The tooltip sits INSIDE the chart: just below the top of the plot, beside the pointer line (to its right if it fits, otherwise to its left), never past the chart's edges.
+      const sx=X(dx)*r.width/W, tw=tt.offsetWidth, th=tt.offsetHeight;
+      tt.style.left=Math.max(4,(sx+10+tw<=r.width-4)?sx+10:sx-10-tw)+"px";
+      tt.style.top=Math.max(4,Math.min(m.t*r.height/H+6,r.height-th-4))+"px";
     };
     ov.addEventListener("pointermove",move); ov.addEventListener("pointerdown",move);
     ov.addEventListener("pointerleave",()=>{xh.style.display="none";tt.style.display="none";});

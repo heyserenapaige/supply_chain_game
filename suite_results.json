@@ -1,0 +1,542 @@
+{
+ "test_stop": {
+  "seconds": 10.6,
+  "checks": [
+   {
+    "ok": true,
+    "check": "analyst: Run to season end stops at the end of September with the buttons locked",
+    "evidence": "{'m': 9, 'adv': True, 'all': True, 'card': True}"
+   },
+   {
+    "ok": true,
+    "check": "analyst: after choosing 30% off the closeout months are played",
+    "evidence": "month 12, 16.7k sold"
+   },
+   {
+    "ok": true,
+    "check": "analyst: a closeout is worth exactly what the card promised (holding cost charged once)",
+    "evidence": "gain 6.9468M vs promised 6.9468M"
+   },
+   {
+    "ok": true,
+    "check": "analyst: the profit identity still balances, season figures do not move, the board gives a verdict",
+    "evidence": "identity gap 0.00e+00"
+   },
+   {
+    "ok": true,
+    "check": "analyst: no page errors",
+    "evidence": "[]"
+   },
+   {
+    "ok": true,
+    "check": "director: Run to season end stops at the end of September with the buttons locked",
+    "evidence": "{'m': 9, 'adv': True, 'all': True, 'card': True}"
+   },
+   {
+    "ok": true,
+    "check": "director: after choosing 30% off the closeout months are played",
+    "evidence": "month 12, 16.7k sold"
+   },
+   {
+    "ok": true,
+    "check": "director: a closeout is worth exactly what the card promised (holding cost charged once)",
+    "evidence": "gain 4.9400M vs promised 4.9400M"
+   },
+   {
+    "ok": true,
+    "check": "director: the profit identity still balances, season figures do not move, the board gives a verdict",
+    "evidence": "identity gap 1.46e-11"
+   },
+   {
+    "ok": true,
+    "check": "director: no page errors",
+    "evidence": "[]"
+   }
+  ]
+ },
+ "test_spacing": {
+  "seconds": 51.5,
+  "checks": [
+   {
+    "ok": true,
+    "check": "216 gaps between boxes are all 24px (headings excluded) and nothing scrolls sideways",
+    "evidence": "[]"
+   }
+  ]
+ },
+ "test_layout": {
+  "seconds": 31.5,
+  "checks": [
+   {
+    "ok": true,
+    "check": "1280px dark text 100% analyst: nothing past the edge, contrast >= 4.5:1, text >= 12px",
+    "evidence": "worst 6.8:1, smallest 12px"
+   },
+   {
+    "ok": true,
+    "check": "1280px dark text 100% director: nothing past the edge, contrast >= 4.5:1, text >= 12px",
+    "evidence": "worst 6.8:1, smallest 12px"
+   },
+   {
+    "ok": true,
+    "check": "768px light text 100% analyst: nothing past the edge, contrast >= 4.5:1, text >= 12px",
+    "evidence": "worst 5.3:1, smallest 12px"
+   },
+   {
+    "ok": true,
+    "check": "768px light text 100% director: nothing past the edge, contrast >= 4.5:1, text >= 12px",
+    "evidence": "worst 5.3:1, smallest 12px"
+   },
+   {
+    "ok": true,
+    "check": "390px light text 100% analyst: nothing past the edge, contrast >= 4.5:1, text >= 12px",
+    "evidence": "worst 5.3:1, smallest 12px"
+   },
+   {
+    "ok": true,
+    "check": "390px light text 100% director: nothing past the edge, contrast >= 4.5:1, text >= 12px",
+    "evidence": "worst 5.3:1, smallest 12px"
+   },
+   {
+    "ok": true,
+    "check": "390px dark text 150% analyst: nothing past the edge, contrast >= 4.5:1, text >= 12px",
+    "evidence": "worst 6.8:1, smallest 18px"
+   },
+   {
+    "ok": true,
+    "check": "390px dark text 150% director: nothing past the edge, contrast >= 4.5:1, text >= 12px",
+    "evidence": "worst 6.8:1, smallest 18px"
+   },
+   {
+    "ok": true,
+    "check": "320px dark text 100% analyst: nothing past the edge, contrast >= 4.5:1, text >= 12px",
+    "evidence": "worst 6.8:1, smallest 12px"
+   },
+   {
+    "ok": true,
+    "check": "320px dark text 100% director: nothing past the edge, contrast >= 4.5:1, text >= 12px",
+    "evidence": "worst 6.8:1, smallest 12px"
+   }
+  ]
+ },
+ "test_corrections": {
+  "seconds": 25.6,
+  "checks": [
+   {
+    "ok": true,
+    "check": "an amount that rounds to zero never prints with a minus sign (M$, axM, D$, num), real losses keep theirs, and no Board or final screen of 28 four-year games shows \"\u2212$0.00M\", \"-0.0\" or \"\u22120%\"; a zero leak reads \"$0.00M\"",
+    "evidence": "units {'a': ['$0.00M', '$0.00M', '$0.00M', '\u2212$0.01M', '$0.01M', '\u2212$14.44M', '$1.23M', '$1000.00M', '\u2212$1000.00M'], 'b': ['0.0', '0.00', '0.0', '-1.5', '1,234.5', '0'], 'c': ['$0.00M', '\u2212$0.50M', '$0.40M', '\u2212$0.04M'], 'd': ['$0', '\u2212$1', '$0', '\u2212$2,000']}; boards 112; zero-leak rows seen 54; artefacts none"
+   },
+   {
+    "ok": true,
+    "check": "the Planner's bias constant matches the measured bias of the analysts' consensus (true demand over consensus, 10,000 bike-years) to within half a point, so the Planner is not a little too hopeful",
+    "evidence": "measured trim 3.52% vs FC_BIAS 3.6% (n=20000)"
+   },
+   {
+    "ok": true,
+    "check": "the design benchmark never asks for more than the open suppliers can make together (Designer collab leaves 65k a month and the benchmark wanted 81k), leaves ordinary designs exactly as they were, and its single-rate profit equals its best-rate profit at the best rate",
+    "evidence": "{'ordinary [0,2]': (79, 180, 79), 'Designer collab [11]': (81, 65, 65), 'Smart display + Designer collab': (90, 65, 65), 'none': (72, 180, 72)}"
+   },
+   {
+    "ok": true,
+    "check": "Director Track: Custom colors and Designer collab lower the clearance price by exactly their salvage multipliers (0.85, 0.80, both 0.68), for a small pile and a big one; a real game with Custom colors and leftovers books the adjusted clearance and its profit identity still holds",
+    "evidence": "why []; game: left {'C': 437.16358063812, 'T': 18.628804938597508}, booked 56229.3 vs expected 56229.3, identity error 1.5e-11"
+   },
+   {
+    "ok": true,
+    "check": "Director Track: the Design room shows the clearance price as a range that falls with the pile (the Analyst Track still shows the flat price), and the critical ratios in the coaches value leftovers at the real clearance (Trail 47% in the Analyst Track, 68% in the Director Track)",
+    "evidence": "design table director range, analyst flat; Trail critical ratio analyst 0.468, director 0.677; production coach says 47% and 68%"
+   },
+   {
+    "ok": true,
+    "check": "the demand the game really draws (floored at 35% of expectation): the exact mean, spread and floor chance match 400,000 simulated draws at four uncertainty levels, and for a very uncertain design the Pooling card now says what simulation says (card \u00b138.3% vs simulated \u00b138.4%; the old figure was \u00b145.9%), with a note explaining the difference that appears only when it matters",
+    "evidence": "moments [(0.26, 1.0, 1.001), (0.45, 1.014, 1.015), (0.6, 1.043, 1.043), (0.73, 1.075, 1.075)]; pooled 95% capacity card 237.4 vs simulated 237.8; note shown True, absent with no options True"
+   },
+   {
+    "ok": true,
+    "check": "no page errors",
+    "evidence": "[]"
+   }
+  ]
+ },
+ "test_guide": {
+  "seconds": 19.6,
+  "checks": [
+   {
+    "ok": true,
+    "check": "the closeout numbers in the Ground rules and the glossary are the rules' own constants (months, the three discounts, the off-season share)",
+    "evidence": "over 3 months, October to December, at 30%, 40% or 50% off; off-season share 10%"
+   },
+   {
+    "ok": true,
+    "check": "the Guide describes everything built since it was last written: the stop, the plan against what happened, the closeout in both tracks, the five ideas that gained a paragraph, Help levels and Tips",
+    "evidence": "17 statements found"
+   },
+   {
+    "ok": true,
+    "check": "the Guide no longer has the company card, and its jump bar leads back to the story",
+    "evidence": ""
+   },
+   {
+    "ok": true,
+    "check": "the glossary has the nine new terms exactly once each, and the two changed definitions say what they now mean",
+    "evidence": "53 terms"
+   },
+   {
+    "ok": true,
+    "check": "the card the player sees offers exactly the three discounts the Guide states, and the off-season demand rises with the discount from about the stated share of a normal month",
+    "evidence": "options ['Closeout at 30% off (about 5.6k a month)', 'Closeout at 40% off (about 7.8k a month)', 'Closeout at 50% off (about 11.7k a month)'], normal month 25.4k x 10% = 2.5k"
+   },
+   {
+    "ok": true,
+    "check": "the Updates list has 28 entries in order, the eight new ones last, each with a Why and a Where, and the newest three open",
+    "evidence": "28 entries; last: Update 28: Corrections from a check of the game's arithmetic"
+   },
+   {
+    "ok": true,
+    "check": "the closeout entry in the Updates quotes the rules' own numbers and says that dumping leaves results unchanged",
+    "evidence": ""
+   },
+   {
+    "ok": true,
+    "check": "the story entry lists its eight sources, and each link goes to the right reference",
+    "evidence": "['[31] Dirty Dozen (Wikipedia)', '[32] Canton Avenue (Wikipedia)', '[33] Bud Harris Cycling Track (City of P']"
+   },
+   {
+    "ok": true,
+    "check": "the reference list has 38 numbered sources; each opens in a new tab safely; all eight new pages were opened and say \"Opened and checked\"",
+    "evidence": "['Opened and checked', 'Opened and checked', 'Opened and checked', 'Opened and checked', 'Opened and checked', 'Opened and checked', 'Opened and checked', 'Opened and checked']"
+   },
+   {
+    "ok": true,
+    "check": "what each new source is cited for contains the figure the story uses (grade and lengths, 50 miles, 13 hills, the no-stopping rule, the track, race nights in 2013 and 2026, mud, Riverview Park, bike-share, cobblestones, the lifting front wheel, and the one source that gives a different length)",
+    "evidence": "20 figures present"
+   },
+   {
+    "ok": true,
+    "check": "every numbered citation in the Story, Play and Guide tabs points at the reference with that number, and each of the eight new sources is cited",
+    "evidence": "46 citations; bad []; unused []"
+   },
+   {
+    "ok": true,
+    "check": "readability: the Story, Play, Guide (all ideas open) and Updates (all entries open) tabs at five size, colour and text-size combinations have nothing past the edge, contrast of at least 4.5:1, text of at least 12px (18px at 150%) and no sideways scroll",
+    "evidence": "20 views checked"
+   },
+   {
+    "ok": true,
+    "check": "no stale wording is left in the Story, Play, Guide, Production room or Board room (the old leftover rule, the old Canton claims, a tenth of a mile, \"n'at\", and \"setup fee\", now the sign-up fee everywhere)",
+    "evidence": "stale []; setup left in []; sign-up shown in production: True, board: True"
+   },
+   {
+    "ok": true,
+    "check": "no page errors",
+    "evidence": "[]"
+   }
+  ]
+ },
+ "test_pooling": {
+  "seconds": 103.8,
+  "checks": [
+   {
+    "ok": true,
+    "check": "the card is closed until opened and draws nothing while closed; Enter and Space open and close it; open it shows four parts",
+    "evidence": "sections 4"
+   },
+   {
+    "ok": true,
+    "check": "the card's figures are the textbook formulas (combined spread, 95% capacity separate and pooled, season noise) applied to the design in front of the player",
+    "evidence": "together 13.1%, capacity 93.7k vs 87.5k, season 2.45%"
+   },
+   {
+    "ok": true,
+    "check": "every one of those figures is on screen, to the precision shown",
+    "evidence": "8 figures found"
+   },
+   {
+    "ok": true,
+    "check": "formula against 2,000 simulated worlds: the two bikes together (within 0.4 points)",
+    "evidence": "formula 13.10% vs simulation 13.22%; alone 15.0% and 25.6%"
+   },
+   {
+    "ok": true,
+    "check": "formula against the simulation: 95% capacity, separate and pooled (within 1.5k), and pooling saves capacity in the simulation too",
+    "evidence": "separate 93.9k vs 93.7k formula; pooled 87.3k vs 87.5k"
+   },
+   {
+    "ok": true,
+    "check": "the six-month season noise matches the simulation (within 4%), and the 6% the card quotes is the number the engine uses",
+    "evidence": "simulated 2.47% vs theory 2.45%; engine noise differs from 6% by 5.6e-16"
+   },
+   {
+    "ok": true,
+    "check": "choosing the Modular frame updates the open card at once: the combined spread follows the design, and it agrees with the design table beside it",
+    "evidence": "seed a3build: together now 9.5%"
+   },
+   {
+    "ok": true,
+    "check": "the relationship slider moves the \"together\" bar to the formula value at -1, 0 and +1, keeps focus while it is used, and the arrow keys move it",
+    "evidence": "[(-1, True, '0.5%', 'plRho'), (0, True, '9.5%', 'plRho'), (1, True, '13.4%', 'plRho')] arrows: 0 -> 0.2, focus on plRho"
+   },
+   {
+    "ok": true,
+    "check": "base outlines and changes: after every click on an option, each bar's base value, its change in points, the length of the dashed outline, the per-option table and the total row all equal an independent recalculation from the engine; the bars share one scale",
+    "evidence": "steps ['none', '+6', '+4', '+5', '-6']; problems none"
+   },
+   {
+    "ok": true,
+    "check": "choosing only the Modular frame: both bikes and the total move below their base outlines (green, with a minus sign)",
+    "evidence": "base \u00b115% \u00b7 \u22125.0 pts | base \u00b113.1% \u00b7 \u22123.6 pts"
+   },
+   {
+    "ok": true,
+    "check": "the capacity bars show the current figure and the base figure with the change, from the engine",
+    "evidence": "['87.8k a month base 93.7k \u00b7 \u22125.9k', '83.2k a month base 87.5k \u00b7 \u22124.3k']"
+   },
+   {
+    "ok": true,
+    "check": "opening, closing and using the slider leaves the whole game state unchanged",
+    "evidence": ""
+   },
+   {
+    "ok": true,
+    "check": "Board room sentence: when the bikes missed in opposite directions it names both misses and the total (numbers recomputed independently); when both missed the same way it says there was little to cancel; when both misses were small it says nothing",
+    "evidence": "opposite year 2, same-direction year 0, small-miss year 25"
+   },
+   {
+    "ok": true,
+    "check": "layout: nothing past the edge, contrast at least 4.5:1, text at least 12px (18px at 150%), 24px (36px at 150% text, because spacing scales with the text) above and below the card, at five size/colour/text-size combinations",
+    "evidence": "1280px dark text 100%: contrast 6.2:1, smallest text 13px, past edge 0, sideways scroll False, gaps above and below [24, 24], errors [] -> ok | 768px light text 100%: contrast 5.6:1, smallest text 13px, past edge 0, sideways scroll False, gaps above and below [24, 24], errors [] -> ok | 390px light text 100%: contrast 5.6:1, smallest text 13px, past edge 0, sideways scroll False, gaps above and below [24, 24], errors [] -> ok | 390px dark text 150%: contrast 6.2:1, smallest text 19.5px, past edge 0, sideways scroll False, gaps above and below [36, 36], errors [] -> ok | 320px dark text 100%: contrast 6.2:1, smallest text 13px, past edge 0, sideways scroll False, gaps above and below [24, 24], errors [] -> ok"
+   },
+   {
+    "ok": true,
+    "check": "accessibility: a native summary, a labelled and described slider, a captioned table with scoped headers, no colour-only information (every bar carries its value as text)",
+    "evidence": "{'label': True, 'described': True, 'cap': True, 'th': True, 'summary': 'SUMMARY'}"
+   }
+  ]
+ },
+ "test_worth": {
+  "seconds": 45.2,
+  "checks": [
+   {
+    "ok": true,
+    "check": "the card is closed until opened and draws nothing while closed; Enter and Space open and close it; open it draws both charts",
+    "evidence": ""
+   },
+   {
+    "ok": true,
+    "check": "at 'your order' the card's profit, lost margin, leftover loss, holding cost and premiums equal the Board room's, in 64 varied games on both tracks",
+    "evidence": "{'games': 64, 'closeout': 27, 'fees': 21, 'research': 17, 'contracts': 17, 'expedites': 16, 'spot': 17, 'sales': 15}; problems none"
+   },
+   {
+    "ok": true,
+    "check": "the curves are sane in every one of those games: lost sales never rise and leftovers never fall as deliveries grow, nothing beats the best order, the best is never worse than yours, and every point is a real number",
+    "evidence": "all curves valid"
+   },
+   {
+    "ok": true,
+    "check": "the figures in the table for your order and the best order, for each bike, equal the calculation's",
+    "evidence": "Commuter delivered 348.0k, best 401.7k; Trail 146.0k, best 134.3k"
+   },
+   {
+    "ok": true,
+    "check": "the card says it matches the Board room, with a tick, and quotes the board's own profit",
+    "evidence": ""
+   },
+   {
+    "ok": true,
+    "check": "Best order jumps the slider to the best size and \"your try\" then earns what the best order earns; Your order returns to your own; arrow keys move the slider and keep focus; the extremes work; the slider has a label and a description",
+    "evidence": "best 401.7 vs 401.7; yours 348.0; after two arrow presses 348.2"
+   },
+   {
+    "ok": true,
+    "check": "pressing a bike button with the keyboard switches the bike and keeps keyboard focus on it",
+    "evidence": "T|true"
+   },
+   {
+    "ok": true,
+    "check": "opening, closing and using the card leaves the whole game state unchanged",
+    "evidence": ""
+   },
+   {
+    "ok": true,
+    "check": "a bike you took no deliveries of says so plainly, with no empty chart, while the other bike still works",
+    "evidence": ""
+   },
+   {
+    "ok": true,
+    "check": "after a closeout the verdict says leftovers cost what they did \"after the closeout\" (the Trail had leftovers), and the card still matches the board",
+    "evidence": "Trail: you took delivery of 12k bikes too many. 146k arrived. In hindsight 134k was best, because demand turned out to be 135k against your forecast of 155k (\u221213%).  The gap cost you $1.30M. It was mo"
+   },
+   {
+    "ok": true,
+    "check": "the verdict, charts and match check show at every help level; the advice (why it matters, the critical ratio) appears only at Coach and Planner",
+    "evidence": "[(0, 0, False, 1, 1), (1, 1, True, 1, 1), (2, 1, True, 1, 1)]"
+   },
+   {
+    "ok": true,
+    "check": "the card works on the Director Track, and its charts are redrawn at the new width when the window is resized",
+    "evidence": "559 -> 382"
+   },
+   {
+    "ok": true,
+    "check": "layout: nothing past the edge, contrast at least 4.5:1, text at least 12px (18px at 150%), chart text at least 11.5px, 24px (36px at 150% text) above and below the card, the tables fit on a phone, at five size, colour and text-size combinations, for both bikes",
+    "evidence": "10 views checked"
+   },
+   {
+    "ok": true,
+    "check": "no page errors",
+    "evidence": "[]"
+   }
+  ]
+ },
+ "test_story": {
+  "seconds": 12.1,
+  "checks": [
+   {
+    "ok": true,
+    "check": "Kenny's quote is \"Yinz want a bike that climbs Canton? I live at the bottom of Canton. We'll test it on Canton.\" and \"n'at\" appears nowhere in the game",
+    "evidence": ""
+   },
+   {
+    "ok": true,
+    "check": "the backstory states only checked facts: Canton Avenue's steepest stretch (not its whole length) at 37 percent and its length, the Dirty Dozen (13 hills, about 50 miles, a finish means no stopping or stepping off), the Bud Harris track in Highland Park, cyclocross, and \"officially recorded\" for the steepest street",
+    "evidence": "10 facts present"
+   },
+   {
+    "ok": true,
+    "check": "Kenny races and looks for an edge: his own advantages are described, and the story ties them to lead time (the late cranks) and to the design menu",
+    "evidence": ""
+   },
+   {
+    "ok": true,
+    "check": "the story is fiction about a real place and event, and says so: the card still ends by calling the company fictional, and Kenny is the only invented racer",
+    "evidence": ""
+   },
+   {
+    "ok": true,
+    "check": "the menu runs Story, Guide, Play, Updates, Trophies, Compare, and the game opens on Story; the company story is in it and no longer in the Guide",
+    "evidence": "['tab-story', 'tab-guide', 'tab-play', 'tab-changes', 'tab-trophies', 'tab-compare']"
+   },
+   {
+    "ok": true,
+    "check": "the story has a row of buttons above and below it (Start playing, Read the Guide), 24px from the story card, and no Resume button when nothing is saved",
+    "evidence": "[['Start playing', 'Read the Guide'], ['Start playing', 'Read the Guide']]; gaps [24, 24]"
+   },
+   {
+    "ok": true,
+    "check": "every button leads where it says, and the page is back at the top: Start playing goes to Play, Read the Guide to the Guide (top and bottom rows), and the Play and Guide tabs link back to the story",
+    "evidence": "[('Start playing', True), ('Read the Guide', True), ('the lower Read the Guide button', True), ('Read the company story (Play tab)', True), ('The story (Guide tab)', True)]"
+   },
+   {
+    "ok": true,
+    "check": "keyboard: Left from Play moves to Guide, then Story; End goes to Compare and Home back to Story",
+    "evidence": "['tab-guide', 'tab-story', 'tab-compare', 'tab-story']"
+   },
+   {
+    "ok": true,
+    "check": "with a saved game the game opens on Play, with its Resume card at the top; the Story still offers Resume first (Resume your saved game, Go to Play, Read the Guide) and Resume carries straight on into that game",
+    "evidence": "opened on tab-play; ['Resume your saved game', 'Go to Play', 'Read the Guide'] -> {'phase': 'design', 'h': 'Year 1 \u00b7 Design room', 'seed': 'resume1'}"
+   },
+   {
+    "ok": true,
+    "check": "the story starts in the classroom: the sections run How it started, then Kenny, then Six years on, and the group project is described once, not twice",
+    "evidence": "['How it started', 'Kenny Dombrowski, frame builder and racer', 'Six years on']"
+   },
+   {
+    "ok": true,
+    "check": "the origin shows what each admires in the other and what they share: Rosa the robotics engineer, Kenny the blue-collar fabricator; both loving how things work and how to make them better; one making it better by hand, one asking how to make a thousand; and the scaling problem",
+    "evidence": "all present"
+   },
+   {
+    "ok": true,
+    "check": "each founder speaks about the other in the origin: Rosa on Kenny, Kenny on Rosa",
+    "evidence": "['Rosa Lindqvist, engineer', 'Kenny Dombrowski, frame builder', 'Kenny Dombrowski, frame builder', 'Kenny Dombrowski, frame builder', 'Rosa Lindqvist, engineer']"
+   },
+   {
+    "ok": true,
+    "check": "layout and readability: nothing past the edge, contrast at least 4.5:1, text at least 12px (18px at 150%), an even rhythm (24px before each section, 8px under a heading, 16px between everything else), and all five quotes have an attribution",
+    "evidence": "1280px dark text 100%: contrast 6.8:1, smallest text 12px, past edge 0, rhythm [8, 16, 24] -> ok | 768px light text 100%: contrast 5.6:1, smallest text 12px, past edge 0, rhythm [8, 16, 24] -> ok | 390px light text 100%: contrast 5.6:1, smallest text 12px, past edge 0, rhythm [8, 16, 24] -> ok | 390px dark text 150%: contrast 6.8:1, smallest text 18px, past edge 0, rhythm [12, 24, 36] -> ok | 320px dark text 100%: contrast 6.8:1, smallest text 12px, past edge 0, rhythm [8, 16, 24] -> ok"
+   },
+   {
+    "ok": true,
+    "check": "no page errors",
+    "evidence": "[]"
+   }
+  ]
+ },
+ "test_dev": {
+  "seconds": 14.0,
+  "checks": [
+   {
+    "ok": true,
+    "check": "dev.html loads with no errors and no missing files",
+    "evidence": "[]"
+   },
+   {
+    "ok": true,
+    "check": "it loads all 47 style and script pieces from their own files, each once, in exactly the manifest's order",
+    "evidence": "47 loaded"
+   },
+   {
+    "ok": true,
+    "check": "the page title says [dev], so it cannot be mistaken for the game, and the start screen has the same tabs",
+    "evidence": "[dev] Gradient Foundry: a supply chain p"
+   },
+   {
+    "ok": true,
+    "check": "every start-screen tab (Story, Guide, Play, Updates, Trophies, Compare) is identical, character for character, to the built game",
+    "evidence": "[('story', True), ('guide', True), ('play', True), ('changes', True), ('trophies', True), ('compare', True)]"
+   },
+   {
+    "ok": true,
+    "check": "three two-year games (two Analyst, one Director with events and an expedite) give identical results and identical month-by-month history on dev.html and on the built game",
+    "evidence": "[('devA1', True), ('devA2', True), ('devD1', True)]"
+   },
+   {
+    "ok": true,
+    "check": "edit a piece and refresh dev.html: the change shows at once with no rebuild, while the built game still shows the old text until it is rebuilt",
+    "evidence": "dev ['Begin the game', 'Read the Guide', 'Begin the game', 'Read the Guide'], built ['Start playing', 'Read the Guide', 'Start playing', 'Read the Guide']"
+   },
+   {
+    "ok": true,
+    "check": "an error raised in a piece names that piece and its own line in dev.html (09b-pooling-card.js), where the built game can only name the one big file",
+    "evidence": "at file:///tmp/tmpuklr7fiy/src/js/09b-pooling-card.js:108:19"
+   },
+   {
+    "ok": true,
+    "check": "after editing pieces, build.py --check says the game page is out of date (it must be rebuilt before it is shared), while dev.html stays current because it reads the pieces",
+    "evidence": "DIFFERENT: the pieces build 752,243 bytes but the page is 752,197 bytes; they first differ at byte 331,225. | OK: dev.html matches the pieces."
+   },
+   {
+    "ok": true,
+    "check": "after python3 build.py both pages are current again, and the rebuilt game now shows the edit",
+    "evidence": "OK: the 52 pieces rebuild the page exactly (752,243 bytes, sha256 6ff5dcef045efb78). | OK: dev.html matches the pieces."
+   },
+   {
+    "ok": true,
+    "check": "a stale dev.html is flagged by build.py --check, with the command that fixes it",
+    "evidence": "OK: the 52 pieces rebuild the page exactly (752,243 bytes, sha256 6ff5dcef045efb78). | DIFFERENT: dev.html is out of date. Run: python3 build.py --dev"
+   }
+  ]
+ },
+ "test_baseline:A": {
+  "seconds": 44.7,
+  "checks": [
+   {
+    "ok": true,
+    "check": "60 four-year Analyst games match the baseline in every result and month",
+    "evidence": "identical 60/60; 54 of them ended a year with bikes left over (the default dump path)"
+   }
+  ]
+ },
+ "test_baseline:D": {
+  "seconds": 21.2,
+  "checks": [
+   {
+    "ok": true,
+    "check": "20 four-year Director (events, every lever) games match the baseline in every result and month",
+    "evidence": "identical 20/20; 19 of them ended a year with bikes left over (the default dump path)"
+   }
+  ]
+ }
+}

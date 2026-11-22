@@ -20,7 +20,7 @@ function benchG(P,c,M,h,r,d){let I=0,sold=0,hold=0;for(let t=3;t<=8;t++){const x
  */
 function benchCurveG(P,c,M,h,mu,cv,rmax,np){
   const pts=[];
-  for(let k=0;k<=np;k++){const r=rmax*k/np;let s=0;for(const z of ZS)s+=benchG(P,c,M,h,r,Math.max(0,mu*(1+cv*z)));pts.push([r,s/ZS.length/1000]);}
+  for(let k=0;k<=np;k++){const r=rmax*k/np;let s=0;for(const z of ZS)s+=benchG(P,c,M,h,r,Math.max(DEMAND_FLOOR*mu,mu*(1+cv*z)));pts.push([r,s/ZS.length/1000]);}
   return pts;
 }
 /** The [rate, profit] point with the highest profit in a benchCurveG curve. */
@@ -53,7 +53,7 @@ function helpDesign(){
   if(!show.some(s=>s.r.key===""))show.push({r:none,i:rows.indexOf(none)});
   const D=calcDesign(G.opts,y),B=calcDesign([],y),mp=supplyFor(G.opts,y).minPrem,mpB=supplyFor([],y).minPrem;
   host.innerHTML=`<div class="card"><h3>Planner: how good is this design?</h3>
-    <p class="cap">Benchmark profit if you could supply a steady monthly rate from the cheapest supplier. It ignores lead times, capacity limits, setup costs and top-ups (it does price in the cheapest supplier still available, plus your picks' holding and returns costs), so use it to compare designs, not to predict your year. Only this year's menu is ranked.</p>
+    <p class="cap">Benchmark profit if you could supply a steady monthly rate from the cheapest supplier. It ignores lead times, capacity limits, sign-up fees and top-ups (it does price in the cheapest supplier still available, plus your picks' holding and returns costs), so use it to compare designs, not to predict your year. Only this year's menu is ranked.</p>
     <table class="tbl"><tr><th class="l">Rank</th><th class="l">Options</th><th>Benchmark profit</th><th>vs no options</th><th class="l">Supply effects</th></tr>
     ${show.map(s=>`<tr class="${s.r.key===key?"best":""}"><td class="l">#${s.i+1}</td><td class="l">${s.r.names}${s.r.key===key?" <span class='pill g'>your pick</span>":""}</td><td>${M$(s.r.profit)}</td><td>${s.r.profit>=none.profit?"+":"−"}${M$(Math.abs(s.r.profit-none.profit))}</td><td class="l tag2">${s.r.eff}</td></tr>`).join("")}</table>
     <p class="note" style="margin-top:8px">${pos>=0?`Your selection ranks #${pos+1} of ${rows.length}. `:""}Gaps of a few hundred thousand dollars are within the noise of a real year.</p></div>
@@ -62,15 +62,15 @@ function helpDesign(){
     <div class="card"><h3>Planner: rules of thumb</h3><p class="cap">The textbook rate ignores holding cost, so the simulated best rate is usually a bit lower.</p><table class="tbl" id="hdR"></table></div>`;
   let t='<tr><th class="l">Bike</th><th>Profit per bike sold</th><th>Loss per leftover bike</th><th>Critical ratio</th><th>Textbook rate</th><th>Best steady rate</th><th>Expected demand</th></tr>';
   KEYS.forEach(k=>{
-    const rmax=D[k].mu*(1+2.5*D[k].cv),cur=benchCurveG(D[k].P,D[k].c+mp,D[k].M,D[k].h,D[k].mu,D[k].cv,rmax,50),bas=benchCurveG(B[k].P,B[k].c+mpB,B[k].M,B[k].h,B[k].mu,B[k].cv,Math.max(rmax,B[k].mu*(1+2.5*B[k].cv)),50);
+    const rmax=D[k].mu*(1+2.5*D[k].cv),cur=benchCurveG(D[k].P,D[k].c+mp,clearUnit(k,D),D[k].h,D[k].mu,D[k].cv,rmax,50),bas=benchCurveG(B[k].P,B[k].c+mpB,clearUnit(k,B),B[k].h,B[k].mu,B[k].cv,Math.max(rmax,B[k].mu*(1+2.5*B[k].cv)),50);
     const all=cur.concat(bas).map(p=>p[1]),lo=Math.min(...all),hi=Math.max(...all),pad=(hi-lo)*0.08||0.5,bc=bestPt(cur),bb=bestPt(bas);
     plot($(k==="C"?"#hdC":"#hdT"),{x:[0,Math.max(rmax,bas[bas.length-1][0])],y:[Math.min(lo-pad,0),hi+pad],h:260,xLabel:"Monthly supply rate (thousand bikes)",yLabel:"Expected profit ($ million)",yFmt:v=>axM(v,0),yFmtW:60,aria:"Benchmark profit by supply rate, "+NAME[k],
       series:[{type:"line",pts:bas,color:"var(--muted)",dash:"6 4",w:2},{type:"line",pts:cur,color:"var(--blue)"},
         {type:"vline",pts:[[D[k].mu,Math.min(lo-pad,0)],[D[k].mu,hi+pad]],color:"var(--amber)",dash:"4 4",w:1.5},
         {type:"dot",pts:[[bc[0],bc[1]]],color:"var(--teal)",r:7},{type:"dot",pts:[[bb[0],bb[1]]],color:"var(--muted)",r:5}],
       legend:[{color:"var(--blue)",text:"Your options"},{color:"var(--muted)",dash:1,text:"No options"},{color:"var(--amber)",dash:1,text:"Expected demand"}],
-      tip:x=>{let s=0;for(const z of ZS)s+=benchG(D[k].P,D[k].c+mp,D[k].M,D[k].h,x,Math.max(0,D[k].mu*(1+D[k].cv*z)));return `Rate <b>${num(x,1)}k</b>/month<br>Profit ${M$(s/ZS.length)}`;}});
-    const cu=D[k].P-D[k].c-mp,co=D[k].c+mp-D[k].M,cr=cu/(cu+co),zt=invN(cl(cr,0.01,0.99));
+      tip:x=>{let s=0;for(const z of ZS)s+=benchG(D[k].P,D[k].c+mp,clearUnit(k,D),D[k].h,x,Math.max(DEMAND_FLOOR*D[k].mu,D[k].mu*(1+D[k].cv*z)));return `Rate <b>${num(x,1)}k</b>/month<br>Profit ${M$(s/ZS.length)}`;}});
+    const cu=D[k].P-D[k].c-mp,co=D[k].c+mp-clearUnit(k,D),cr=cu/(cu+co),zt=invN(cl(cr,0.01,0.99));
     t+=`<tr><td class="l">${NAME[k]}</td><td>$${num(cu)}</td><td>$${num(co)}</td><td>${pc(cr)}</td><td>${num(D[k].mu*(1+zt*D[k].cv),1)}k</td><td>${num(bc[0],1)}k</td><td>${num(D[k].mu,1)}k</td></tr>`;
   });
   $("#hdR").innerHTML=t;
@@ -144,7 +144,7 @@ function posterior(){
 }
 /**
  * Monte Carlo forecast of the rest of the year for a given production plan. For each of N simulated years: draw a demand level from posterior(),
- * run the remaining months with 6% monthly noise (stock, sales, holding, clearance), and add the already-booked profit and any setup fees still to come.
+ * run the remaining months with 6% monthly noise (stock, sales, holding, clearance), and add the already-booked profit and any sign-up fees still to come.
  * Also tracks each draw's own hindsight potential so the failed-review chance uses the board's exact rule.
  * @param {object[]} prod - plan, prod[i][k][t]. @param {number} N - number of simulated years.
  * @param {object|null} [evx] - an event to include in the forecast (used only to judge the response to an event that is just starting: its demand effect and strike delays). Normally omitted: no new surprise events.
@@ -161,7 +161,7 @@ function evalFuture(prod,N,evx){
     KEYS.forEach(k=>{const x=lotTotals(norm,k);rec[k][t]=x.q;cg[k][t]=x.c;});}
   const rN={C:new Float64Array(12),T:new Float64Array(12)},cN={C:new Float64Array(12),T:new Float64Array(12)};   // arrivals in one simulated year once late batches are drawn
   const clr={C:clearFn("C"),T:clearFn("T")},fx={C:[],T:[]};KEYS.forEach(k=>{for(let t=0;t<12;t++){fx[k][t]=actFx(k,t);if(evx)fx[k][t].dm*=eventDm(evx,k,t);}});   // committed sales and price moves (plus the event, when asked)
-  // If the clock has not started, setup fees for suppliers that will be used are still to come.
+  // If the clock has not started, sign-up fees for suppliers that will be used are still to come.
   let setupNew=0;
   if(!G.clock)SUPS.forEach((s,i)=>{if(prod[i].C.some(x=>x>0)||prod[i].T.some(x=>x>0))setupNew+=s.K;});
   const cc0=contractCosts(prod,G.act),base=profitToDate()-setupNew-(G.clock?0:cc0.fee+cc0.fin)-cc0.forfeit-cc0.short+cc0.rebate,prof=new Float64Array(N),left=[0,0],lost=[0,0];let s1=0,s2=0,loss=0,fail=0;
@@ -170,7 +170,7 @@ function evalFuture(prod,N,evx){
     if(sb.length){R=rN;Cg=cN;KEYS.forEach(k=>{rN[k].set(rec[k]);cN[k].set(cg[k]);});for(let b=0;b<sb.length;b++){const x=sb[b],late=Z.su[n*64+x.u]<x.p,tt=late?x.t+1:x.t;rN[x.k][tt]+=x.q;cN[x.k][tt]+=x.q*(late?x.c1:x.c);}}
     KEYS.forEach((k,ki)=>{
       // One simulated year per n: draw the demand level L from the posterior (floored at 35% of expectation), then run the remaining months with 6% monthly noise.
-      const L=Math.max(0.35*D[k].mu,post[k].mean+post[k].sd*Z.zl[k][n]),q=D[k];let inv=G.inv[k],dsum=G.acc.dem0?G.acc.dem0[k]:G.acc.dem[k];
+      const L=Math.max(DEMAND_FLOOR*D[k].mu,post[k].mean+post[k].sd*Z.zl[k][n]),q=D[k];let inv=G.inv[k],dsum=G.acc.dem0?G.acc.dem0[k]:G.acc.dem[k];
       for(let t=m0;t<12;t++){
         const d0=inSeason(t)?Math.max(0,L*(1+0.06*Z.ze[k][n*12+t])):0,d=d0*fx[k][t].dm,sm=sellMonth(inv,R[k][t],d),s=sm.sold;
         p+=q.P*fx[k][t].pm*s-Cg[k][t];inv=sm.inv;p-=q.h*inv;lost[ki]+=sm.lost;dsum+=d0;}
@@ -240,7 +240,7 @@ function buildHelpP(){
       <p class="cap">Tries every supplier combination available this year and tunes the monthly rates for both bikes to maximize expected profit given your forecast, including stock built ahead of the season. It builds a fixed schedule; you can do better by revising in season, at a fee.</p>
       <details class="formula"><summary>How the search works</summary>
         <ul class="list">
-          <li><b>Goal:</b> maximize expected profit for the year: sales (net of any returns and warranty cost) plus year-end clearance, minus production cost, holding cost and setup fees.</li>
+          <li><b>Goal:</b> maximize expected profit for the year: sales (net of any returns and warranty cost) plus year-end clearance, minus production cost, holding cost and sign-up fees.</li>
           <li><b>What it chooses:</b> for each supplier in the combination, a monthly rate for each bike over the main window, which runs from the first month a delivery can land in April (May for the slowest supplier) to the last month whose output still arrives by September. It also chooses a <b>build-ahead rate</b> for the earlier months back to January, so stock is waiting when the season opens. The slowest supplier cannot build ahead, because even January output lands in May.</li>
           <li><b>How it scores a plan:</b> it simulates 300 possible years (1,000 for the final table). Each draws a demand level around your forecast, assuming it typically misses by about ${+(FC_ERR*100).toFixed(1)}% and runs ${+(FC_BIAS*100).toFixed(1)}% high (tighter and unbiased if you adopted a study), adds about ±6% month-to-month noise, then runs month by month: stock, lost sales, holding cost, clearance.</li>
           <li><b>How it searches:</b> it starts with rates in proportion to supplier capacity, then tries every rate for one supplier and bike at a time, keeping the best, for up to three passes. Build-ahead rates are tried in steps of 2.</li>
@@ -307,7 +307,7 @@ function loadSched(o){
 /**
  * Deterministic replay of a FIXED production plan against the TRUE demand of the year (same stock and sales rules as stepMonth, including strike delays),
  * without touching game state. Returns the full breakdown: revenue, clearance, goods cost, holding, premiums, setup, units sold/lost/demanded/received and leftovers.
- * Used for the hindsight search, the revision-impact estimate and identity checks. Includes setup fees for suppliers used; excludes change fees and research (not part of a fixed plan).
+ * Used for the hindsight search, the revision-impact estimate and identity checks. Includes sign-up fees for suppliers used; excludes change fees and research (not part of a fixed plan).
  */
 function replayDetail(prod,act){
   const D=G.D,ev=W().ev,def=[],inv={C:0,T:0};act=act||null;
@@ -380,7 +380,7 @@ function buildHelpB(R){
       else{ya=a;yb=b;const x=a-b;df=(x>=0?"+":"−")+Math.abs(x);}
       return `<tr><td class="l">${label}</td><td>${ya}</td><td>${yb}</td><td class="${cls}">${df}</td></tr>`;};
     const rows=[row("Profit",R.profit,det.profit,"m",1),row("Revenue (sales + clearance)",R.rev,det.rev+det.md,"m",1),row("Production cost",R.cogs,det.cogs,"m",-1),
-      row("&nbsp;&nbsp;of which speed premiums and tariffs",R.prem,det.prem,"m",-1),row("Holding cost",R.hold,det.hold,"m",-1),row("Setup payments",R.setup,det.setup,"m",-1),row("Change fees",R.fees,0,"m",-1),row("Market research",R.research,0,"m",-1),row("Dealer promotion",R.promo||0,0,"m",-1),row("Freight rate lock fee",R.hedge||0,0,"m",-1),
+      row("&nbsp;&nbsp;of which speed premiums and tariffs",R.prem,det.prem,"m",-1),row("Holding cost",R.hold,det.hold,"m",-1),row("Sign-up payments",R.setup,det.setup,"m",-1),row("Change fees",R.fees,0,"m",-1),row("Market research",R.research,0,"m",-1),row("Dealer promotion",R.promo||0,0,"m",-1),row("Freight rate lock fee",R.hedge||0,0,"m",-1),
       row("Fill rate",R.fill,bestFill,"p",1),row("Lost sales, Commuter / Trail (k)",[R.acc.lost.C,R.acc.lost.T],[det.lost.C,det.lost.T],"pair",-1),
       row("Leftover, Commuter / Trail (k)",[R.left.C,R.left.T],[det.left.C,det.left.T],"pair",-1),row("Bikes received, Commuter / Trail (k)",[R.acc.rec.C,R.acc.rec.T],[det.rec.C,det.rec.T],"pair",0),
       row("Suppliers used",usedYou,usedBest,"n",0)].join("");
@@ -392,7 +392,7 @@ function buildHelpB(R){
     let rv;
     if(G.revs.length){
       const base=replayDetail(G.plan0,baseAct()),delta=R.profit-base.profit,fees=G.revs.reduce((s,r)=>s+r.fee,0);
-      rv=`<p class="note" style="margin-top:10px">You revised your schedule <b>${G.revs.length}</b> time${G.revs.length>1?"s":""}: ${G.revs.map(r=>`${FULL[r.m]}, ${SUPS[r.i].n} (${r.kind==="setup"?"setup":"change fee"} ${M$(r.fee)})`).join("; ")}. Your opening plan, left untouched, would have earned <b>${M$(base.profit)}</b>. Your in-season changes ${delta>=0?"added":"cost"} <b>${M$(Math.abs(delta))}</b> after ${M$(fees)} of setup and change fees paid for those changes.</p>`;
+      rv=`<p class="note" style="margin-top:10px">You revised your schedule <b>${G.revs.length}</b> time${G.revs.length>1?"s":""}: ${G.revs.map(r=>`${FULL[r.m]}, ${SUPS[r.i].n} (${r.kind==="setup"?"sign-up fee":"change fee"} ${M$(r.fee)})`).join("; ")}. Your opening plan, left untouched, would have earned <b>${M$(base.profit)}</b>. Your in-season changes ${delta>=0?"added":"cost"} <b>${M$(Math.abs(delta))}</b> after ${M$(fees)} of sign-up and change fees paid for those changes.</p>`;
     }else rv=`<p class="note" style="margin-top:10px">You made no mid-season revisions, so your plan above is exactly your opening schedule.</p>`;
     $("#hlRes").innerHTML=`<p style="margin-top:10px">Best fixed schedule in hindsight: <b>${M$(h.profit)}</b> (${pc(h.profit/R.perfect)} of perfect hindsight). You earned <b>${M$(R.profit)}</b>, so the gap is <b>${M$(d)}</b>.</p>
       <h4 style="margin:14px 0 4px;font-size:0.9375rem">Results, one for one</h4>
