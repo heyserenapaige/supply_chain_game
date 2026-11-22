@@ -8,7 +8,7 @@ const costOf=(k,i)=>G.D[k].c+SUPS[i].prem;
 function plannedRec(k,t){let q=0;SUPS.forEach((s,i)=>{const tau=t-s.L;if(tau>=0)q+=G.prod[i][k][tau];});return q+actDelta(k,t);}
 /**
  * Starts the season clock the first time the player advances. Snapshots the opening plan (G.plan0, for the hindsight lab), marks each supplier
- * with planned production as used and charges its setup fee. After this, plan changes cost fees.
+ * with planned production as used and charges its sign-up fee. After this, plan changes cost fees.
  */
 function startClock(){
   if(G.clock)return;G.clock=true;G.plan0=G.prod.map(p=>({C:p.C.slice(),T:p.T.slice()}));

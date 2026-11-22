@@ -1,5 +1,5 @@
 {
- "note": "Pieces are joined in this order, with nothing added between them, to make Gradient_Foundry_UI_Preview.html. Run build.py.",
+ "note": "Pieces are joined in this order, with nothing added between them, to make Gradient_Foundry_Practice_Sim.html. Run build.py.",
  "pieces": [
   "html/00-head.html",
   "css/01-base-game.css",

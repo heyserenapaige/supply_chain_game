@@ -48,7 +48,7 @@ with sync_playwright() as p:
     f2=os.path.join(cp,'js','09b-pooling-card.js');open(f2,'a',encoding='utf-8').write('\nwindow.__devprobe=new Error("probe").stack;\n')
     e=b.new_page();e.goto('file://'+os.path.join(cp,'dev.html'));e.wait_for_timeout(700)
     btn=e.evaluate("[...document.querySelectorAll('#tp-story .storybar button')].map(b=>b.textContent.trim())")
-    built=b.new_page();built.goto('file://'+os.path.join(cp,'Gradient_Foundry_UI_Preview.html'));built.wait_for_timeout(700)
+    built=b.new_page();built.goto('file://'+os.path.join(cp,'Gradient_Foundry_Practice_Sim.html'));built.wait_for_timeout(700)
     btn_built=built.evaluate("[...document.querySelectorAll('#tp-story .storybar button')].map(b=>b.textContent.trim())")
     report('edit a piece and refresh dev.html: the change shows at once with no rebuild, while the built game still shows the old text until it is rebuilt',btn[0]=='Begin the game' and btn_built[0]=='Start playing',f'dev {btn}, built {btn_built}')
     stack=e.evaluate("window.__devprobe||''");stack_built=built.evaluate("window.__devprobe||''")
@@ -56,7 +56,7 @@ with sync_playwright() as p:
     r1=subprocess.run([sys.executable,'build.py','--check'],cwd=cp,capture_output=True,text=True)
     report('after editing pieces, build.py --check says the game page is out of date (it must be rebuilt before it is shared), while dev.html stays current because it reads the pieces',r1.returncode==1 and 'DIFFERENT' in r1.stdout and 'dev.html matches the pieces' in r1.stdout,r1.stdout.strip().replace('\n',' | ')[:200])
     r2=subprocess.run([sys.executable,'build.py'],cwd=cp,capture_output=True,text=True);r3=subprocess.run([sys.executable,'build.py','--check'],cwd=cp,capture_output=True,text=True)
-    report('after python3 build.py both pages are current again, and the rebuilt game now shows the edit',r3.returncode==0 and 'Begin the game' in open(os.path.join(cp,'Gradient_Foundry_UI_Preview.html'),encoding='utf-8').read(),r3.stdout.strip().replace('\n',' | ')[:160])
+    report('after python3 build.py both pages are current again, and the rebuilt game now shows the edit',r3.returncode==0 and 'Begin the game' in open(os.path.join(cp,'Gradient_Foundry_Practice_Sim.html'),encoding='utf-8').read(),r3.stdout.strip().replace('\n',' | ')[:160])
     # dev.html must be flagged when stale
     open(os.path.join(cp,'dev.html'),'ab').write(b'<!-- stale -->');r4=subprocess.run([sys.executable,'build.py','--check'],cwd=cp,capture_output=True,text=True)
     report('a stale dev.html is flagged by build.py --check, with the command that fixes it',r4.returncode==1 and 'dev.html is out of date' in r4.stdout and 'build.py --dev' in r4.stdout,r4.stdout.strip().replace('\n',' | ')[:200])

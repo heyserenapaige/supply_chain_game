@@ -42,7 +42,7 @@ function companyCardHTML(){
 
 /** Buttons on from the story: resume a saved game if there is one, start playing, or read the Guide. Display only. */
 function storyBarHTML(sv){return `<div class="storybar" role="group" aria-label="Where next">${sv?`<button class="btn go" data-go="resume" type="button">Resume your saved game</button>`:""}<button class="btn${sv?"":" go"}" data-go="play" type="button">${sv?"Go to Play":"Start playing"}</button><button class="btn" data-go="guide" type="button">Read the Guide</button></div>`;}
-/** The Story tab, which the game opens on: the company story between two rows of buttons. */
+/** The Story tab, which the game opens on (unless a game is saved): the company story between two rows of buttons. */
 function storyHTML(sv){return `${storyBarHTML(sv)}${companyCardHTML()}${storyBarHTML(sv)}`;}
 /**
  * Renders the start screen as five tabs.
@@ -54,6 +54,7 @@ function storyHTML(sv){return `${storyBarHTML(sv)}${companyCardHTML()}${storyBar
  */
 function rStart(){
   const past=store.get("vc_history")||[],sv=readSave();
+  if(!startTabSet){startTabSet=true;if(sv&&startTab==="story")startTab="play";}   // the first time only: with a saved game waiting, open on Play, where Resume is
   const notices=(saveNotice?`<div class="news bad">${saveNotice}</div>`:"")+(canSave?"":`<div class="news bad">This browser is blocking storage, so your progress cannot be saved. A refresh or closed tab will lose the game.</div>`);
   saveNotice="";
   const tr=trackRec(loadCareer(),trophyTrack),got=BADGES.filter(b=>tr.earned[b.id]).length;

@@ -218,7 +218,7 @@ function flowBody(where){
       :`Your stock ${T("was","is planned to be")} split between the trip and the warehouse. A nearer supplier shortens the trip but costs more per bike, and ordering less or later cuts what sits in the warehouse.`;
     h+=`<div class="fl-say"><span class="fl-tag g">Coach</span><div>${say}</div></div>`;}
   if(G.cfg.help>=2){const w=flowWhatIf();if(w){const after=M.owAvg-w.bikeMonths/12;
-    h+=`<div class="fl-say p"><span class="fl-tag b">Planner</span><div><b>What if</b> ${Math.round(w.pct*100)}% of the bikes from ${esc(w.from)} (${fl1(w.moved)} thousand in all) came from ${esc(w.to)} instead, made ${w.d} month${w.d>1?"s":""} later so they land on the same dates? The average on the water falls <b>${Math.round((1-after/M.owAvg)*100)}%</b> (${fl1(M.owAvg)}k to ${fl1(after)}k), freeing about <b>$${fl1(w.cash)}M</b> of cash on average. It costs <b>$${w.prem.toFixed(2)}M</b> more in speed premium${w.fee>0?` plus a <b>$${w.fee.toFixed(2)}M</b> setup fee`:""}. <span class="fl-mut">The score does not charge for stock at sea, so this only shows in the cash view.</span></div></div>`;}}
+    h+=`<div class="fl-say p"><span class="fl-tag b">Planner</span><div><b>What if</b> ${Math.round(w.pct*100)}% of the bikes from ${esc(w.from)} (${fl1(w.moved)} thousand in all) came from ${esc(w.to)} instead, made ${w.d} month${w.d>1?"s":""} later so they land on the same dates? The average on the water falls <b>${Math.round((1-after/M.owAvg)*100)}%</b> (${fl1(M.owAvg)}k to ${fl1(after)}k), freeing about <b>$${fl1(w.cash)}M</b> of cash on average. It costs <b>$${w.prem.toFixed(2)}M</b> more in speed premium${w.fee>0?` plus a <b>$${w.fee.toFixed(2)}M</b> sign-up fee`:""}. <span class="fl-mut">The score does not charge for stock at sea, so this only shows in the cash view.</span></div></div>`;}}
   h+=`<p class="fl-note">Month-end counts. Dollars use each bike's own batch cost, oldest stock sold first, so their times differ slightly from the bike times. Nothing here changes how the game plays or scores.</p>`+flowTable(C);
   return h;
 }
@@ -274,7 +274,7 @@ function stepMonth(){
  */
 function runToEnd(){while(G.m<12){const before=G.m;stepMonth();if(G.m===before)break;}}   // stops at a pending event decision
 /**
- * Profit booked so far: revenue minus goods received, holding cost, setup fees, change fees and research. Excludes year-end clearance of
+ * Profit booked so far: revenue minus goods received, holding cost, sign-up fees, change fees and research. Excludes year-end clearance of
  * leftovers (added in closeYear). Used as the starting point for the Monte Carlo forecast.
  */
 function profitToDate(){const a=G.acc;let p=-G.led.setup-G.led.fees-G.led.research-(G.led.promo||0)-(G.led.hedge||0)-(G.led.resv||0);KEYS.forEach(k=>{p+=a.rev[k]-a.cogs[k]-a.hold[k];});return p;}

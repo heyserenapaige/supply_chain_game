@@ -1,6 +1,6 @@
 # Gradient Foundry: source
 
-`Gradient_Foundry_UI_Preview.html` (in this folder) is the game. It is a single file so it can be emailed, double-clicked or uploaded: **open it in a browser to play.**
+`Gradient_Foundry_Practice_Sim.html` (in this folder) is the game. It is a single file so it can be emailed, double-clicked or uploaded: **open it in a browser to play.**
 The rest of this folder is the **same game cut into small named pieces**, plus a build step that joins them back into that one file.
 
 **Work here, not in the built page.** Edit a piece, rebuild, run the checks. The built page is overwritten by every build.
@@ -25,7 +25,7 @@ When you are happy, run `python3 build.py`, which rebuilds the game page **and**
 ## What is in the folder
 
 ```
-Gradient_Foundry_UI_Preview.html   the built game (made by build.py from the pieces below): the one file to share
+Gradient_Foundry_Practice_Sim.html   the built game (made by build.py from the pieces below): the one file to share
 dev.html   the development page: loads every piece from its own file, for editing (generated; never send it)
 html/   the page shell: head, body markup (header, logo, containers), the tags that wrap the scripts
 css/    styles, in the order the browser reads them (the four embedded fonts are their own files; 04b is the Pooling card and 04c the What it was worth card)
@@ -74,6 +74,7 @@ build.py        joins them
 - **test_worth:** the What it was worth card (A2): at "your order" its profit, lost margin, leftover loss, holding cost and premiums equal the Board room's in 64 varied games on both tracks (every lever, contract, closeout, change fee and research cost); its curves are sane; it opens, explores and closes properly, never changes the game, and fits and stays readable at five size, colour and text-size combinations.
 - **test_spacing:** every gap between neighbouring boxes is 24px, in both tracks, at six stages, at desktop and phone width.
 - **test_layout:** the new cards fit, stay readable (contrast at least 4.5:1, text at least 12px, or 18px at 150% text size) and never scroll sideways, at five combinations of width, colour scheme and text size.
+- **test_corrections:** the corrections from the arithmetic check of 21 November 2026 stay corrected: no amount that rounds to zero prints with a minus sign (28 games scanned); the Planner's bias constant matches the measured bias of the analysts' consensus; the design benchmark never asks for more than the open suppliers can make; the Director Track's clearance carries the salvage penalty of Custom colors and Designer collab, and the Design room and coaches value leftovers the way that track really clears them; the demand the game really draws (floored at 35%) matches 400,000 simulated draws, and the Pooling card agrees with simulation for a very uncertain design.
 - **test_baseline:** 60 Analyst and 20 Director four-year games, with events and every in-season lever, play out identically on this page and on the earlier released game (`Volt_Cycles_Practice_Sim.html`, kept outside this folder): every result and every month of history. Most of those games end with leftover bikes, so the default "dump" path is covered.
 
 ## Needs
@@ -86,7 +87,7 @@ The earlier 27-suite regression and the 120-game golden master were working file
 
 ## Updating the GitHub repository
 
-This folder is the repository. After a change: edit the pieces, run `python3 build.py`, run `python3 tests/run_all.py`, then commit everything, including the rebuilt `Gradient_Foundry_UI_Preview.html`.
+This folder is the repository. After a change: edit the pieces, run `python3 build.py`, run `python3 tests/run_all.py`, then commit everything, including the rebuilt `Gradient_Foundry_Practice_Sim.html`.
 
 ```
 git add -A

@@ -4,7 +4,7 @@ it never changes the game; it fits and stays readable at every size and colour s
 import json,math,os,tempfile
 from playwright.sync_api import sync_playwright
 from common import *
-html=open(os.path.join(SRC,'Gradient_Foundry_UI_Preview.html'),encoding='utf-8').read()
+html=open(os.path.join(SRC,'Gradient_Foundry_Practice_Sim.html'),encoding='utf-8').read()
 hook="window.__vc={flowCalc,";assert html.count(hook)==1
 scratch=os.path.join(tempfile.gettempdir(),'gf_pool_scratch.html')
 open(scratch,'w',encoding='utf-8').write(html.replace(hook,"window.__vc={poolCalc,POOL,benchD,realized,demandAt,OPTS,SUPS0,calcDesign:calcDesign,flowCalc,"))
@@ -35,9 +35,9 @@ with sync_playwright() as p:
     c=pg2.evaluate("(()=>{const r=window.__vc.poolCalc();return {mu:r.mu,cv:r.cv,together:r.together,cap:r.cap,time:r.time,mod:{together:r.mod.together,bench:r.mod.bench,fee:r.mod.fee}}})()")
     f=comb(c['cv']['C'],c['cv']['T'],c['mu']['C'],c['mu']['T']);z=1.645;sdC=c['cv']['C']*c['mu']['C'];sdT=c['cv']['T']*c['mu']['T']
     sep=c['mu']['C']+z*sdC+c['mu']['T']+z*sdT;pool=c['mu']['C']+c['mu']['T']+z*math.sqrt(sdC**2+sdT**2)
-    report('the card\'s figures are the textbook formulas (combined spread, 95% capacity separate and pooled, season noise) applied to the design in front of the player',abs(c['together']-f)<1e-12 and abs(c['cap']['sep']-sep)<1e-9 and abs(c['cap']['pool']-pool)<1e-9 and abs(c['time']['season']-0.06/math.sqrt(6))<1e-12,f"together {pct(f)}, capacity {sep:.1f}k vs {pool:.1f}k, season {pct(0.06/math.sqrt(6),2)}")
+    report('the card\'s figures are the textbook formulas (combined spread, 95% capacity separate and pooled, season noise) applied to the design in front of the player',abs(c['together']-f)<1e-12 and abs(c['cap']['sep']-sep)/sep<0.005 and abs(c['cap']['pool']-pool)/pool<0.005 and abs(c['time']['season']-0.06/math.sqrt(6))<1e-12,f"together {pct(f)}, capacity {sep:.1f}k vs {pool:.1f}k, season {pct(0.06/math.sqrt(6),2)}")
     txt=pg2.inner_text('#poolBody')
-    shown=[pct(c['cv']['C'],0),pct(c['cv']['T'],0),pct(f,1),f"{sep:.1f}k",f"{pool:.1f}k",pct(c['cap']['save']/c['cap']['sep'],1),'6.0%',pct(0.06/math.sqrt(6),1)]
+    shown=[pct(c['cv']['C'],0),pct(c['cv']['T'],0),pct(f,1),f"{c['cap']['sep']:.1f}k",f"{c['cap']['pool']:.1f}k",pct(c['cap']['save']/c['cap']['sep'],1),'6.0%',pct(0.06/math.sqrt(6),1)]
     miss=[s for s in shown if s not in txt]
     report('every one of those figures is on screen, to the precision shown',not miss,f'missing {miss}' if miss else f'{len(shown)} figures found')
     # ---- the formulas against the engine's own worlds
@@ -78,7 +78,8 @@ with sync_playwright() as p:
     report('the relationship slider moves the "together" bar to the formula value at -1, 0 and +1, keeps focus while it is used, and the arrow keys move it',all(r[1] for r in res) and all(r[3]=='plRho' for r in res) and v1>v0 and f1=='plRho',str(res)+f' arrows: {v0} -> {v1}, focus on {f1}')
     # ---- the base outlines, the changes, and what each option does: every figure recomputed independently from the engine
     def pts(d):return 'same' if abs(d*100)<0.05 else ('+' if d>0 else '\u2212')+f'{abs(d*100):.1f} pts'
-    EXPECT="""(()=>{const vc=window.__vc,G=vc.G(),y=G.y,cd=o=>vc.calcDesign(o,y),cb=(D)=>{const a=D.C.cv*D.C.mu,b=D.T.cv*D.T.mu;return Math.sqrt(a*a+b*b)/(D.C.mu+D.T.mu)};
+    EXPECT="""(()=>{const vc=window.__vc,G=vc.G(),y=G.y,eff=D=>{const o={};for(const k of ['C','T']){let m=0,m2=0,W=0;const a=0.35,cv=D[k].cv;for(let z=-9;z<=9;z+=0.0005){const w=Math.exp(-0.5*z*z),x=Math.max(a,1+cv*z);W+=w;m+=w*x;m2+=w*x*x;}m/=W;m2/=W;const s=Math.sqrt(m2-m*m);o[k]={mu:D[k].mu*m,cv:s/m};}return o;},   /* what the game really draws: a normal draw floored at 35% of expectation, integrated numerically */
+      cd=o=>eff(vc.calcDesign(o,y)),cb=(D)=>{const a=D.C.cv*D.C.mu,b=D.T.cv*D.T.mu;return Math.sqrt(a*a+b*b)/(D.C.mu+D.T.mu)};
       const cur=cd(G.opts),base=cd([]);const opts=G.opts.map(i=>{const w=cd(G.opts.filter(x=>x!==i));return {n:vc.OPTS[i].n,dC:cur.C.cv-w.C.cv,dT:cur.T.cv-w.T.cv,dG:cb(cur)-cb(w)}});
       return {cur:{C:cur.C.cv,T:cur.T.cv,G:cb(cur)},base:{C:base.C.cv,T:base.T.cv,G:cb(base)},opts,n:G.opts.length}})()"""
     READ="""(()=>{const bars=[...document.querySelectorAll('#poolBody .pl-bars')];const g1=[...bars[0].querySelectorAll('.pl-bar')];

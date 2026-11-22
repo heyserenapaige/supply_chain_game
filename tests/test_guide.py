@@ -3,7 +3,7 @@ numbers in the text come from the rules, nothing stale is left, every citation p
 import os,re,tempfile
 from playwright.sync_api import sync_playwright
 from common import *
-html=open(os.path.join(SRC,'Gradient_Foundry_UI_Preview.html'),encoding='utf-8').read()
+html=open(os.path.join(SRC,'Gradient_Foundry_Practice_Sim.html'),encoding='utf-8').read()
 hook="window.__vc={flowCalc,";assert html.count(hook)==1
 scratch=os.path.join(tempfile.gettempdir(),'gf_guide_scratch.html')
 open(scratch,'w',encoding='utf-8').write(html.replace(hook,"window.__vc={OFF,REFS,OPTS,flowCalc,"))
@@ -28,8 +28,7 @@ with sync_playwright() as p:
     gl=pg.evaluate("[...document.querySelectorAll('#g-gloss dt')].map(d=>[d.textContent.trim(),d.nextElementSibling.textContent.trim()])")
     clo=dict(gl).get('Closeout','')
     report('the closeout numbers in the Ground rules and the glossary are the rules\' own constants (months, the three discounts, the off-season share)',rule in guide and f"{OFF['months']} months, October to December, at {disc} off" in clo and f"about {pct(OFF['share'])} of an in-season month" in guide,f"{rule}; off-season share {pct(OFF['share'])}")
-    stale=[x for x in ['Bikes left at year end are cleared at a heavy discount','Leftover stock is cleared at year end at a heavy discount','officially the steepest public street','a tenth of a mile','named for the steepest street in America',"n'at"] if x in guide or x in play or x in story]
-    report('no stale wording is left in the Story, Play or Guide tabs (the old leftover rule, the old Canton claims, a tenth of a mile, "n\'at")',not stale,str(stale))
+    stale=[x for x in ['Bikes left at year end are cleared at a heavy discount','Leftover stock is cleared at year end at a heavy discount','officially the steepest public street','a tenth of a mile','named for the steepest street in America',"n'at",'setup fee','Setup fee','setup and change fees'] if x in guide or x in play or x in story]
     need=['the game stops and asks what to do with them','compares your opening plan with what actually happened','Both tracks stop at the end of September','The same trade-off, one last time','Errors on the two bikes are separate','See it:','Pooling. Combining things also steadies them','See it on your own year','shows what your order was worth against every other order size','Then open What it was worth','The Pooling card in the Design room shows what it does','In the Analyst Track the one decision the board comments on is a closeout','explains the end-of-season choice about leftover bikes','what each closeout would earn against dumping','open the Pooling card to see how each option','read each choice before you dump them','open Plan against what happened']
     miss=[x for x in need if x.lower() not in guide.lower()]
     report('the Guide describes everything built since it was last written: the stop, the plan against what happened, the closeout in both tracks, the five ideas that gained a paragraph, Help levels and Tips',not miss,f'missing {miss}' if miss else f'{len(need)} statements found')
@@ -47,8 +46,8 @@ with sync_playwright() as p:
     # ---------------- the Updates
     pg.goto(SCR);pg.wait_for_timeout(500);pg.click('#tab-changes');pg.wait_for_timeout(300)
     ent=pg.evaluate("[...document.querySelectorAll('#tp-changes details.about')].map(d=>({t:d.querySelector('summary').textContent.trim(),open:d.open,why:d.textContent.includes('Why.'),where:d.textContent.includes('Where.'),src:[...d.querySelectorAll('p.tag2 a')].map(a=>[a.textContent.trim().slice(0,40),a.href])}))")
-    expected=['Plain-English notes, and your plan against what happened','A stop at the end of September, and the closeout in both tracks','The Pooling card','Even spacing on every screen','The story: a new start, in its own tab','What it was worth: your order against every other order size']
-    report('the Updates list has 26 entries in order, the six new ones last, each with a Why and a Where, and the newest three open',len(ent)==26 and all(f'Update {21+i}: {t}' in ent[20+i]['t'] for i,t in enumerate(expected)) and all(e['why'] and e['where'] for e in ent) and [e['open'] for e in ent[-3:]]==[True]*3 and not any(e['open'] for e in ent[:20]) and all(any(c in e['t'] for c in ('Both tracks','Analyst Track','Director Track')) for e in ent),f"{len(ent)} entries; last: {ent[-1]['t'][:60]}")
+    expected=['Plain-English notes, and your plan against what happened','A stop at the end of September, and the closeout in both tracks','The Pooling card','Even spacing on every screen','The story: a new start, in its own tab','What it was worth: your order against every other order size','The supplier fee is now the sign-up fee',"Corrections from a check of the game's arithmetic"]
+    report('the Updates list has 28 entries in order, the eight new ones last, each with a Why and a Where, and the newest three open',len(ent)==28 and all(f'Update {21+i}: {t}' in ent[20+i]['t'] for i,t in enumerate(expected)) and all(e['why'] and e['where'] for e in ent) and [e['open'] for e in ent[-3:]]==[True]*3 and not any(e['open'] for e in ent[:20]) and all(any(c in e['t'] for c in ('Both tracks','Analyst Track','Director Track')) for e in ent),f"{len(ent)} entries; last: {ent[-1]['t'][:60]}")
     # the closeout entry quotes the same numbers
     pg.click('#chgOpen');pg.wait_for_timeout(200);upd=pg.inner_text('#tp-changes')
     report('the closeout entry in the Updates quotes the rules\' own numbers and says that dumping leaves results unchanged',rule in upd and 'If you dump, results are exactly as before' in upd)
@@ -86,6 +85,11 @@ with sync_playwright() as p:
             if not good:rows.append(f"{w}px {scheme} {size}% {tab}: contrast {r['worst']}, smallest {r['minf']}px, past edge {r['out']}, scroll {r['scroll']}")
         ctx.close()
     report('readability: the Story, Play, Guide (all ideas open) and Updates (all entries open) tabs at five size, colour and text-size combinations have nothing past the edge, contrast of at least 4.5:1, text of at least 12px (18px at 150%) and no sideways scroll',allok,'; '.join(rows[:3]) or '20 views checked')
+    # no stale wording anywhere a player reads, rooms included: the supplier fee is the sign-up fee everywhere
+    new_game(pg,'analyst',url=SCR);prod=pg.inner_text('body')
+    pg.evaluate("()=>{window.__vc.runToEnd();window.__vc.render();}");pg.wait_for_timeout(200);pg.click('#close');pg.wait_for_selector('#nxt',timeout=5000);board=pg.inner_text('body')
+    rooms_bad=[w for t,w in ((prod,'Production room'),(board,'Board room')) if re.search(r'\bset-?up\b',t,re.I)]
+    report('no stale wording is left in the Story, Play, Guide, Production room or Board room (the old leftover rule, the old Canton claims, a tenth of a mile, "n\'at", and "setup fee", now the sign-up fee everywhere)',not stale and not rooms_bad and 'Sign-up fee' in prod and 'Sign-up and change fees' in board,f"stale {stale}; setup left in {rooms_bad}; sign-up shown in production: {'Sign-up fee' in prod}, board: {'Sign-up and change fees' in board}")
     report('no page errors',not errs,str(errs[:2]))
     b.close()
 finish()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Joins the pieces listed in manifest.json, in order, into the single Gradient_Foundry_UI_Preview.html, and writes dev.html beside it.
+"""Joins the pieces listed in manifest.json, in order, into the single Gradient_Foundry_Practice_Sim.html, and writes dev.html beside it.
 
     python3 build.py              build the game page into this folder AND refresh dev.html
     python3 build.py --check      build in memory and say whether the game page (and dev.html, if present) match the pieces; changes nothing
@@ -11,11 +11,11 @@ The game page is the pieces joined byte for byte with nothing added between them
 
 dev.html is for EDITING. It has the same page shell but loads every style and script piece from its own file, in the same order, so you can
 change a piece and simply refresh the browser, with no rebuild. Browser error messages then name the piece and the line in it. It only works
-next to the css/ and js/ folders, so never send it to anyone: send Gradient_Foundry_UI_Preview.html. dev.html is generated, so do not edit it.
+next to the css/ and js/ folders, so never send it to anyone: send Gradient_Foundry_Practice_Sim.html. dev.html is generated, so do not edit it.
 """
 import sys,os,json,hashlib,re
 HERE=os.path.dirname(os.path.abspath(__file__))
-GAME=os.path.join(HERE,'Gradient_Foundry_UI_Preview.html')
+GAME=os.path.join(HERE,'Gradient_Foundry_Practice_Sim.html')
 DEV=os.path.join(HERE,'dev.html')
 def pieces():
     m=json.load(open(os.path.join(HERE,'manifest.json')))

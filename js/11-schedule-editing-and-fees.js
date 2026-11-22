@@ -21,7 +21,7 @@ function legalRates(i,rC,rT){
 }
 /**
  * What it would cost to apply a schedule change to supplier i, without applying it.
- * @returns {{fee,kind,changed}} kind = "none" (nothing changes), "free" or "deferred" (before the clock starts; deferred means a setup fee
+ * @returns {{fee,kind,changed}} kind = "none" (nothing changes), "free" or "deferred" (before the clock starts; deferred means a sign-up fee
  * will be charged when the clock starts), "setup" (first use after the clock started), "change" (revising a used supplier), "blocked".
  */
 function feeFor(i,from,through,rC,rT){
@@ -32,9 +32,9 @@ function feeFor(i,from,through,rC,rT){
   const changed=KEYS.some(k=>nw[k].some((v,t)=>Math.abs(v-G.prod[i][k][t])>1e-9));
   const nowUsed=nw.C.some(x=>x>0)||nw.T.some(x=>x>0);
   if(!changed)return {fee:0,kind:"none",changed:false};
-  // Before the clock starts every change is free; suppliers actually used are charged their setup fee when the clock starts.
+  // Before the clock starts every change is free; suppliers actually used are charged their sign-up fee when the clock starts.
   if(!G.clock)return {fee:0,kind:nowUsed?"deferred":"free",changed:true};
-  // After the clock starts: first use of a supplier costs its setup fee; revising a supplier already in use costs its change fee.
+  // After the clock starts: first use of a supplier costs its sign-up fee; revising a supplier already in use costs its change fee.
   if(!G.used[i]&&nowUsed)return {fee:SUPS[i].K,kind:"setup",changed:true};
   if(qfOK(i,nw))return {fee:0,kind:"flex",saved:SUPS[i].F,changed:true};
   return {fee:SUPS[i].F,kind:"change",changed:true};

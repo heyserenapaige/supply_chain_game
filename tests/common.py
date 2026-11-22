@@ -2,7 +2,7 @@
 Paths: GF_URL overrides the page being tested; GF_BASELINE is the earlier game used for the unchanged-results comparison."""
 import os,sys,time
 HERE=os.path.dirname(os.path.abspath(__file__));SRC=os.path.dirname(HERE)
-PREVIEW=os.environ.get('GF_URL','file://'+os.path.join(SRC,'Gradient_Foundry_UI_Preview.html'))
+PREVIEW=os.environ.get('GF_URL','file://'+os.path.join(SRC,'Gradient_Foundry_Practice_Sim.html'))
 # the earlier released game, used only by test_baseline: put it next to this folder or point GF_BASELINE at it
 _b=os.environ.get('GF_BASELINE') or os.path.join(os.path.dirname(SRC),'Volt_Cycles_Practice_Sim.html')
 BASELINE=_b if _b.startswith('file://') else 'file://'+_b

@@ -40,10 +40,11 @@ with sync_playwright() as p:
     report('keyboard: Left from Play moves to Guide, then Story; End goes to Compare and Home back to Story',[k1,k2,k3,k4]==['tab-guide','tab-story','tab-compare','tab-story'],str([k1,k2,k3,k4]))
     # a saved game puts a Resume button first, and it really resumes
     pg.evaluate("()=>{window.__vc.newGame({events:false,help:1,seed:'resume1',track:'analyst',fire:false});window.__vc.render();}");pg.wait_for_timeout(300);pg.reload();pg.wait_for_timeout(600)
+    opened=pg.evaluate("document.querySelector('[role=tab][aria-selected=true]').id");rc=pg.locator('#tp-play #resume').count();pg.click('#tab-story');pg.wait_for_timeout(150)
     bar2=pg.evaluate("[...document.querySelectorAll('#tp-story .storybar')].map(b=>[...b.querySelectorAll('button')].map(x=>x.textContent.trim()))")
     pg.click("#tp-story .storybar >> nth=0 >> button:has-text('Resume your saved game')");pg.wait_for_timeout(400)
     st=pg.evaluate("({phase:window.__vc.G().phase,h:(document.querySelector('.room h2')||{}).textContent,seed:window.__vc.G().cfg.seed})")
-    report('with a saved game the story offers Resume first (Resume your saved game, Go to Play, Read the Guide) and Resume carries straight on into that game',bar2==[['Resume your saved game','Go to Play','Read the Guide']]*2 and st['phase']!='start' and 'Design room' in (st['h'] or ''),f"{bar2[0]} -> {st}")
+    report('with a saved game the game opens on Play, with its Resume card at the top; the Story still offers Resume first (Resume your saved game, Go to Play, Read the Guide) and Resume carries straight on into that game',opened=='tab-play' and rc==1 and bar2==[['Resume your saved game','Go to Play','Read the Guide']]*2 and st['phase']!='start' and 'Design room' in (st['h'] or ''),f"opened on {opened}; {bar2[0]} -> {st}")
     pg.evaluate("()=>{try{localStorage.clear()}catch(e){}}")
     pg.goto(PREVIEW);pg.wait_for_timeout(500)   # back to the start screen, with nothing saved
     heads=pg.evaluate("[...document.querySelectorAll('#g-company h3')].map(h=>h.textContent.trim())")
