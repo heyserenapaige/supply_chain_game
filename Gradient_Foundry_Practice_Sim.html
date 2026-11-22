@@ -768,28 +768,20 @@ html[data-size="125"] .pf-castgrid,html[data-size="150"] .pf-castgrid{grid-templ
 #g-help .pf{--pf:32px;margin-right:8px}
 @media(max-width:560px){.pf-cf .pf{--pf:44px}:root:not([data-portraits="off"]) .coach:has(>.pf-cf){align-items:flex-start;gap:10px}}
 /* ===== Utilization: how full the suppliers are. Display only. Four views, none shown at the Off help level. ===== */
-:root{--su0:var(--blue);--su1:var(--teal);--su2:#5E5BA8;--su3:#8F5A06}
-html[data-scheme="dark"]{--su2:#9A97E0;--su3:#D79A3A}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-rect.su0{fill:var(--su0)}rect.su1{fill:var(--su1)}rect.su2{fill:var(--su2)}rect.su3{fill:var(--su3)}
-.utlg i.su0{background:var(--su0)}.utlg i.su1{background:var(--su1)}.utlg i.su2{background:var(--su2)}.utlg i.su3{background:var(--su3)}
 /* Production room: inside each supplier card */
 .ut{margin:8px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:.8125rem}
 .ut[hidden],#utSum[hidden]{display:none}
 .utp{font-size:1.125rem;font-weight:700}
-.utp.bad{color:var(--brick)}.utp.ok{color:var(--teal)}
 .ut9{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;height:30px;align-items:end;margin:4px 0}
 .ut9 span{display:block;background:var(--teal);border-radius:2px 2px 0 0;min-height:2px}
 .ut9 span.z{background:var(--line)}
 .utm{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;font-size:.75rem;color:var(--muted);text-align:center}
 #utSum{margin:0 0 10px}
-/* cards that explain (Design room, Board room, Director) */
+/* cards that explain (Board room, Director Track) */
 .ux .bad{color:var(--brick);font-weight:600}.ux .ok{color:var(--teal);font-weight:600}
 .ux td.uc,.ux th.uc{text-align:center;font-variant-numeric:tabular-nums}
 .ux .sumbox{margin-top:12px;padding:10px 14px;border-left:3px solid var(--blue);background:var(--sunk);border-radius:0 8px 8px 0}
-.utlg{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;font-size:.8125rem;color:var(--muted);margin-top:8px}
-.utlg i{display:inline-block;width:22px;height:12px;border-radius:3px;vertical-align:middle;margin-right:5px}
-.utlg i.mk{width:3px;height:16px;border-radius:0;background:var(--ink)}
 /* Director Track: take-or-pay */
 .tprow{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,240px);gap:14px;align-items:center;margin:10px 0;padding:4px 8px;border-radius:8px}
 .tprow.mine{background:var(--sunk)}
@@ -804,7 +796,7 @@ rect.su0{fill:var(--su0)}rect.su1{fill:var(--su1)}rect.su2{fill:var(--su2)}rect.
 .tplg .lmn:before{background:var(--brick)}.tplg .lcq:before{background:var(--ink)}
 @media(max-width:700px){.tprow{grid-template-columns:minmax(0,1fr)}}
 /* the slots the views are drawn into follow the room's 24px rhythm, like #flowB and #worthB; an empty slot takes no space */
-#shortB:empty,#topU:empty,#implD:empty{display:none}
+#shortB:empty,#topU:empty{display:none}
 .room>#shortB:not(:empty){margin-bottom:var(--g5)}
 .room>#topU:not(:empty){margin-top:var(--g5)}
 
@@ -3396,7 +3388,6 @@ function guideHTML(){
     ["Trait","A secondary property of an option. Bulky and compact change holding cost; quality risk adds returns and warranty cost per bike sold. The Design room table shows the effect."],
     ["Track","A version of the game. The Analyst Track is the core game; the Director Track adds in-season levers, event choices, supplier contracts, late ships and board feedback on your decisions (dealer channels and buybacks were researched and set aside)."],
     ["Utilization","The share of a supplier's monthly capacity that your plan uses. At 50%, half of what the supplier could make that month is ordered. High is not good and low is not bad in itself: profit is the score."],
-    ["Implied utilization","Expected demand divided by the capacity of the suppliers your design leaves open. Above 100% means some demand cannot be supplied however you plan."],
     ["Capacity reservation","Paying a fee and a deposit to reserve extra monthly capacity at a supplier. The deposit is credited against bikes you build above the base capacity and lost if you do not."],
     ["Rebate","A refund on the price of bikes you have already bought, earned by reaching an agreed volume (Director Track take-or-pay)."],
     ["Shortfall","The gap between the bikes a contract says you must make or take and the bikes you actually did. Take-or-pay and flexibility contracts charge you for it."],
@@ -3526,7 +3517,7 @@ function guideHTML(){
   <div class="card guide" id="g-help"><h2>Help levels</h2>
     <p class="cap">Choose in the settings above, or change it any time from the header. The level you used each year is recorded in your results. Kenny, the founder who can feel what is wrong with a part, is your Coach; Rosa, the founder who does the maths, is your Planner.</p>
     <ul class="list"><li><b>Off:</b> a real test. You get the game's figures, the analyst committee and the market report, with no advice.</li>
-      <li>${peopleAvatar("kenny","smile")}<b>Coach:</b> adds benchmarks and rules of thumb, plus a "Try next time" for each lesson from last year. It also explains the end-of-season choice about leftover bikes and what the Year in flow card shows, and in the Board room it explains what your order was worth in terms of the two costs, and how much of a miss was your choice and how much was luck. It also shows how much of each supplier's capacity your plan uses, whether your options leave enough capacity open, and, after a season with lost sales, what your fastest suppliers still had free.</li>
+      <li>${peopleAvatar("kenny","smile")}<b>Coach:</b> adds benchmarks and rules of thumb, plus a "Try next time" for each lesson from last year. It also explains the end-of-season choice about leftover bikes and what the Year in flow card shows, and in the Board room it explains what your order was worth in terms of the two costs, and how much of a miss was your choice and how much was luck. It also shows how much of each supplier's capacity your plan uses and, after a season with lost sales, what your fastest suppliers still had free.</li>
       <li>${peopleAvatar("rosa","smile")}<b>Planner:</b> the full toolkit. It ranks option sets, shows profit curves, blends your forecast sources with the formula shown, checks your plan for risk (including the chance of a failed review), searches for good supplier schedules (including build-ahead stock), adjusts the consensus for analyst bias after year 1, and lets you compare your plan with the best fixed plan after each year. At the end of the season it shows what each closeout would earn against dumping, and the Year in flow card offers a what-if for a nearer supplier. In the Director Track it also shows each lever's expected profit and gives advice on supplier contracts and carriers, and shows where your plan stands against each take-or-pay tier.</li></ul></div>
 
   <div class="card guide" id="g-tips"><h2>Tips for your first game</h2>
@@ -3654,7 +3645,7 @@ function changesHTML(){
  ["Chart tooltips stay inside the chart",B,"The little box that appears when you move over a chart now sits inside the chart, beside the pointer line, instead of above it, where part of it was cut off or hidden behind the heading. It moves to the other side of the line when there is no room.","The box was placed above the top of the chart, which has very little space above it, so it overlapped the title or was clipped.","Every chart: the Design room, Forecast room, Production room, Board room and the final screen."],
  ["The people have faces",B,"The two founders, the five board members and the six analysts now have illustrated faces. In the Board room each member speaks from a speech bubble beside their face, and the face follows their rating: pleased at 4 or 5 stars, neutral at 3, concerned at 1 or 2. The board's voice on each of your decisions has a face too. The Story tab puts a face on every quote and ends with a row, The people you will meet. The analysts have faces in the Forecast room and on the committee's most upbeat and most cautious quotes, the final screen's board table shows each member's face, and so does the Guide's table of who judges what. The faces are drawings; the story never says what anyone looks like. In the Accessibility options, Portraits: Text only hides every face and returns the screens to their plain layout.","Faces make the people easier to remember, and the board's mood can be read at a glance. The analysts' faces are neutral in the Forecast room on purpose: how optimistic each one is stays something you learn from their track record.","Board room, Story tab, Forecast room, Design room committee, the final screen and the Accessibility options."],
  ["Kenny coaches, Rosa plans",B,"The Coach and the Planner now have faces: Kenny, the founder who can feel what is wrong with a part, is your Coach, and Rosa, the founder who does the maths, is your Planner. Kenny's face is on the three Coach boxes and beside Coach where you choose the help level; Rosa's is on the Planner cards (full size on the first in each room, smaller on the second in the Design room) and beside Planner. The Guide's Help levels card says who is who, and so does the closing row of the Story tab. In the Accessibility options, Portraits: Text only hides the faces.","The two help levels were only words. Putting a face to each makes it clear whose advice you are reading, and it follows what the story already says about the two founders.","Design, Forecast, Production and Board rooms, where you choose the help level, the Guide and the Story tab."],
- ["How full are your suppliers?",B,"A new way to read your plan, at the Coach and Planner levels (Off shows none of it). In the Production room each supplier card shows the share of its capacity your plan uses, month by month, and a line above the cards gives the total. In the Design room a card, Can your suppliers make it?, shows implied utilization: expected demand against the capacity your options leave open, with the suppliers they block hatched. In the Board room, after a season with lost sales, a card, Why you fell short, sets each short month against what your fastest suppliers still had free and what those bikes would have cost. On the Director Track at the Planner level, a card shows where your plan stands against each take-or-pay tier, in the contract's own terms. Utilization is a way to read your plan, not a target: profit is still the score.","Capacity was stated in words but never measured against your plan, so it was hard to see that a cheap supplier was half empty, or that a design could not be fully supplied. Take-or-pay contracts are written in these terms, so they are easier to judge now.","Production room, Design room, Board room and the Director Track."]];
+ ["How full are your suppliers?",B,"A new way to read your plan, at the Coach and Planner levels (Off shows none of it). In the Production room each supplier card shows the share of its capacity your plan uses, month by month, and a line above the cards gives the total. In the Board room, after a season with lost sales, a card, Why you fell short, sets each short month against what your fastest suppliers still had free and what those bikes would have cost. On the Director Track at the Planner level, a card shows where your plan stands against each take-or-pay tier, in the contract's own terms. Utilization is a way to read your plan, not a target: profit is still the score.","Capacity was stated in words but never measured against your plan, so it was hard to see that a cheap supplier was half empty or that the fast ones were not being used. Take-or-pay contracts are written in these terms, so they are easier to judge now.","Production room, Board room and the Director Track."]];
   const chip=t=>`<span class="chip ${t===D?"g":""}">${t}</span>`;
   return `<div class="card guide" id="g-changes"><div class="top" style="align-items:center"><div><h2>Updates: what's new</h2><p class="cap" style="margin:2px 0 0">Every change made to the game since the first version, oldest first: what changed, why, and where to find it. Open any entry.</p></div>
       <div class="btns" style="margin:0"><button class="btn" id="chgOpen" type="button">Open all</button><button class="btn" id="chgClose" type="button">Close all</button></div></div>
@@ -3790,7 +3781,7 @@ function rDesign(){
       <div><div class="card"><h3>What your choices do</h3><p class="cap">Prices and costs are per bike; demand is thousands per month in season (April to September).</p>
         <table class="tbl" id="dsum"></table><div id="dchips" class="chips" style="margin-top:10px"></div><div class="callouts" id="deff"></div></div>
         <div class="card" style="margin-top:14px" id="comm"></div>
-        <div class="card" style="margin-top:14px" id="coachD" hidden></div> <div id="implD"></div><div id="poolD"></div>
+        <div class="card" style="margin-top:14px" id="coachD" hidden></div> <div id="poolD"></div>
         <div class="card" style="margin-top:14px"><h3>Your strategy (optional)</h3><p class="cap">One line on why. You will see it again at the end.</p>
         <textarea id="note" aria-label="Your strategy note" maxlength="240" placeholder="e.g. Chase margin on the Trail, keep the Commuter simple."></textarea></div>
         <div class="actions"><button class="btn go" id="lockD" type="button">Lock design and go to forecasting</button></div></div></div><div id="helpD" class="room-help"></div></div>`;
@@ -3844,7 +3835,7 @@ function updDesign(){
     {const co=COM.opts.find(x=>x.i===i);const gap=co.per.map((p,ki)=>(p.l>0.02&&Math.abs(p.mean/p.l-1)>0.25)?`${NAME[KEYS[ki]]} ${p.mean>p.l?"above":"below"} advertised`:null).filter(Boolean).join(", ");
       ex+=`<span class="chip c">Committee read: Commuter ${pctS(co.per[0].mean)} · Trail ${pctS(co.per[1].mean)}</span><span class="chip ${co.level==="agree"?"g":co.level==="mixed"?"a":"r"}">Analysts ${co.level}</span>${gap?`<span class="chip a">${gap}</span>`:""}`;}
     $("#sx"+i).innerHTML=ex;});
-  $("#comm").innerHTML=committeeHTML(COM,G.opts,y);drawCommittee(COM,G.opts,y);implRender();poolRender();
+  $("#comm").innerHTML=committeeHTML(COM,G.opts,y);drawCommittee(COM,G.opts,y);poolRender();
   const mp=supplyFor(G.opts,y).minPrem,mpB=supplyFor([],y).minPrem;
   const row=(l,f)=>`<tr><td class="l">${l}</td><td>${f("C")}</td><td>${f("T")}</td></tr>`;
   const w=(a,b,fm)=>fm(a)+(Math.abs(a-b)>1e-9?` <span class="tag2">(base ${fm(b)})</span>`:"");
@@ -5151,13 +5142,12 @@ function buildHelpB(R){
       <p class="note" style="margin-top:6px">${d<0?"You beat the best fixed schedule, which means your in-season revisions paid off.":"Look at the biggest differences above: supplier mix, the Trail rate, how much you relied on fast suppliers, and whether you built stock ahead of April."}</p>`;});
 }
 /* ===== UTILIZATION: how full the suppliers are. Display only. =====
- * Four views, none of them shown at the Off help level (Off is a real test):
+ * Three views, none of them shown at the Off help level (Off is a real test):
  *   1. Production room: on each supplier card, the share of its capacity the plan uses, month by month, and a line for all of them together.
- *   2. Design room: implied utilization, expected demand against the capacity the chosen options leave open.
- *   3. Board room: when sales were lost, what the fastest suppliers still had free, and what those bikes would have cost.
- *   4. Director Track, Planner level: where the plan stands against each take-or-pay tier, in the engine's own terms.
+ *   2. Board room: when sales were lost, what the fastest suppliers still had free, and what those bikes would have cost.
+ *   3. Director Track, Planner level: where the plan stands against each take-or-pay tier, in the engine's own terms.
  * Nothing here writes game state or draws a random number. Every figure comes from the plan (G.prod), the capacities (capOf), the supplier terms (SUPS, supplyFor),
- * the expected demand (calcDesign), the season's history (G.hist and the results) and the engine's own contract rules (topTerms, contractCosts).
+ * the season's history (G.hist and the results) and the engine's own contract rules (topTerms, contractCosts).
  * Changing the help level in the header redraws the screen, so a view appears or goes away at once. */
 /** True at the Coach and Planner levels, false at Off. */
 const utilOn=()=>G.cfg.help>=1;
@@ -5186,20 +5176,6 @@ function utilRenderP(){const on=utilOn(),sum=$("#utSum");
   if(sum){sum.hidden=!on;sum.innerHTML=on?utilSummaryHTML():"";}
   utilRows().forEach(r=>{const el=$("#ut"+r.i);if(!el)return;const show=on&&!r.blocked;el.hidden=!show;el.innerHTML=show?utilCardHTML(r):"";});
   const top=$("#topU");if(top)top.innerHTML=(on&&G.cfg.help>=2&&G.act)?utilTopHTML():"";}
-/** Implied utilization of a set of options: expected demand in an average season month over the base capacity of the suppliers the options leave open. */
-function utilImpl(sel,y){const sp=supplyFor(sel,y),D=calcDesign(sel,y),dem=D.C.mu+D.T.mu,open=sp.arr.reduce((a,s,i)=>a+(s.blocked?0:SUPS0[i].cap),0);
-  return {sp,dem,open,u:open?dem/open:Infinity};}
-/** The Design room card "Can your suppliers make it?". */
-function implRender(){const host=$("#implD");if(!host)return;if(!utilOn()){host.innerHTML="";return;}
-  const y=G.y,x=utilImpl(G.opts,y),base=G.opts.length?utilImpl([],y):null,W=640,mx=Math.max(190,x.dem*1.15);let bar="",at=0;
-  x.sp.arr.forEach((a,i)=>{const w=SUPS0[i].cap/mx*W;bar+=a.blocked?`<rect x="${at}" y="6" width="${w}" height="26" fill="url(#utilHatch)" stroke="var(--line)"/>`:`<rect x="${at}" y="6" width="${w}" height="26" class="su${i}"/>`;at+=w;});
-  const dx=x.dem/mx*W,u=x.u,cls=u>1?"bad":u>0.85?"":"ok",verdict=u>1?"Some demand cannot be supplied, however you plan.":u>0.85?"Very little slack: one strong month and you will be short.":"Comfortable: capacity is not the constraint here; lead times and cost are.",
-    blocked=x.sp.arr.map((a,i)=>a.blocked?SUPS0[i].n:null).filter(Boolean);
-  host.innerHTML=`<div class="card ux" id="implCard" style="margin-top:14px"><h3>Can your suppliers make it?</h3><p class="cap">Expected demand in an average season month against the capacity of the suppliers your options leave open. <b>Implied utilization</b> is demand divided by open capacity: above 100% means some demand cannot be supplied however you plan.</p>
-    <svg viewBox="0 0 ${W} 40" style="width:100%;height:auto" role="img" aria-label="Expected demand ${num(x.dem,0)}k a month against ${num(x.open,0)}k of open capacity"><defs><pattern id="utilHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--sunk)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--muted)" stroke-width="2"/></pattern></defs>${bar}<line x1="${dx}" x2="${dx}" y1="0" y2="40" stroke="var(--ink)" stroke-width="3"/></svg>
-    <p style="margin:8px 0 0"><b class="utp ${cls}">${utilPct(u)}%</b> implied utilization: ${num(x.dem,0)}k expected against ${num(x.open,0)}k open. ${verdict}${base?` <span class="tag2">(With no options: ${utilPct(base.u)}%.)</span>`:""}</p>
-    ${blocked.length?`<p class="tag2">Hatched, because your options cannot be built there: ${blocked.join(", ")}.</p>`:""}
-    <div class="utlg">${SUPS0.map((s,i)=>`<span><i class="su${i}"></i>${s.n} ${s.cap}k</span>`).join("")}<span><i class="mk"></i>expected demand</span></div></div>`;}
 /** The Board room card "Why you fell short", for a year with lost sales. */
 function shortRender(R){const host=$("#shortB");if(!host)return;host.innerHTML="";
   if(!utilOn()||R.y!==G.y||!G.hist||!G.hist.length||!R.lostMonth)return;

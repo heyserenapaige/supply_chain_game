@@ -1,11 +1,10 @@
 /* ===== UTILIZATION: how full the suppliers are. Display only. =====
- * Four views, none of them shown at the Off help level (Off is a real test):
+ * Three views, none of them shown at the Off help level (Off is a real test):
  *   1. Production room: on each supplier card, the share of its capacity the plan uses, month by month, and a line for all of them together.
- *   2. Design room: implied utilization, expected demand against the capacity the chosen options leave open.
- *   3. Board room: when sales were lost, what the fastest suppliers still had free, and what those bikes would have cost.
- *   4. Director Track, Planner level: where the plan stands against each take-or-pay tier, in the engine's own terms.
+ *   2. Board room: when sales were lost, what the fastest suppliers still had free, and what those bikes would have cost.
+ *   3. Director Track, Planner level: where the plan stands against each take-or-pay tier, in the engine's own terms.
  * Nothing here writes game state or draws a random number. Every figure comes from the plan (G.prod), the capacities (capOf), the supplier terms (SUPS, supplyFor),
- * the expected demand (calcDesign), the season's history (G.hist and the results) and the engine's own contract rules (topTerms, contractCosts).
+ * the season's history (G.hist and the results) and the engine's own contract rules (topTerms, contractCosts).
  * Changing the help level in the header redraws the screen, so a view appears or goes away at once. */
 /** True at the Coach and Planner levels, false at Off. */
 const utilOn=()=>G.cfg.help>=1;
@@ -34,20 +33,6 @@ function utilRenderP(){const on=utilOn(),sum=$("#utSum");
   if(sum){sum.hidden=!on;sum.innerHTML=on?utilSummaryHTML():"";}
   utilRows().forEach(r=>{const el=$("#ut"+r.i);if(!el)return;const show=on&&!r.blocked;el.hidden=!show;el.innerHTML=show?utilCardHTML(r):"";});
   const top=$("#topU");if(top)top.innerHTML=(on&&G.cfg.help>=2&&G.act)?utilTopHTML():"";}
-/** Implied utilization of a set of options: expected demand in an average season month over the base capacity of the suppliers the options leave open. */
-function utilImpl(sel,y){const sp=supplyFor(sel,y),D=calcDesign(sel,y),dem=D.C.mu+D.T.mu,open=sp.arr.reduce((a,s,i)=>a+(s.blocked?0:SUPS0[i].cap),0);
-  return {sp,dem,open,u:open?dem/open:Infinity};}
-/** The Design room card "Can your suppliers make it?". */
-function implRender(){const host=$("#implD");if(!host)return;if(!utilOn()){host.innerHTML="";return;}
-  const y=G.y,x=utilImpl(G.opts,y),base=G.opts.length?utilImpl([],y):null,W=640,mx=Math.max(190,x.dem*1.15);let bar="",at=0;
-  x.sp.arr.forEach((a,i)=>{const w=SUPS0[i].cap/mx*W;bar+=a.blocked?`<rect x="${at}" y="6" width="${w}" height="26" fill="url(#utilHatch)" stroke="var(--line)"/>`:`<rect x="${at}" y="6" width="${w}" height="26" class="su${i}"/>`;at+=w;});
-  const dx=x.dem/mx*W,u=x.u,cls=u>1?"bad":u>0.85?"":"ok",verdict=u>1?"Some demand cannot be supplied, however you plan.":u>0.85?"Very little slack: one strong month and you will be short.":"Comfortable: capacity is not the constraint here; lead times and cost are.",
-    blocked=x.sp.arr.map((a,i)=>a.blocked?SUPS0[i].n:null).filter(Boolean);
-  host.innerHTML=`<div class="card ux" id="implCard" style="margin-top:14px"><h3>Can your suppliers make it?</h3><p class="cap">Expected demand in an average season month against the capacity of the suppliers your options leave open. <b>Implied utilization</b> is demand divided by open capacity: above 100% means some demand cannot be supplied however you plan.</p>
-    <svg viewBox="0 0 ${W} 40" style="width:100%;height:auto" role="img" aria-label="Expected demand ${num(x.dem,0)}k a month against ${num(x.open,0)}k of open capacity"><defs><pattern id="utilHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--sunk)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--muted)" stroke-width="2"/></pattern></defs>${bar}<line x1="${dx}" x2="${dx}" y1="0" y2="40" stroke="var(--ink)" stroke-width="3"/></svg>
-    <p style="margin:8px 0 0"><b class="utp ${cls}">${utilPct(u)}%</b> implied utilization: ${num(x.dem,0)}k expected against ${num(x.open,0)}k open. ${verdict}${base?` <span class="tag2">(With no options: ${utilPct(base.u)}%.)</span>`:""}</p>
-    ${blocked.length?`<p class="tag2">Hatched, because your options cannot be built there: ${blocked.join(", ")}.</p>`:""}
-    <div class="utlg">${SUPS0.map((s,i)=>`<span><i class="su${i}"></i>${s.n} ${s.cap}k</span>`).join("")}<span><i class="mk"></i>expected demand</span></div></div>`;}
 /** The Board room card "Why you fell short", for a year with lost sales. */
 function shortRender(R){const host=$("#shortB");if(!host)return;host.innerHTML="";
   if(!utilOn()||R.y!==G.y||!G.hist||!G.hist.length||!R.lostMonth)return;

@@ -1,10 +1,9 @@
-"""How full are your suppliers? The four utilization views, and the rules that govern them.
+"""How full are your suppliers? The three utilization views, and the rules that govern them.
 (1) None of it is shown at the Off help level, on any screen or track; changing the header's help dropdown shows or hides it at once; and the game records the highest help level used in a year, as the Guide says.
 (2) Production room: each supplier card's peak share, monthly strip, free capacity and the line for all suppliers together equal an independent calculation from the plan and the capacities, update when the plan changes, leave out suppliers a design blocks, and report reserved capacity.
-(3) Design room: implied utilization equals expected demand over the capacity the options leave open, for all 14 options and combinations, with the blocked suppliers hatched.
-(4) Board room: "Why you fell short" lists exactly the months with lost sales, the fast capacity left unordered, the verdicts and the premium arithmetic; it is absent with no lost sales and says capacity was the limit when it was.
-(5) Director Track, Planner level: take-or-pay terms equal the engine's, the three states read correctly, and a chosen contract shows the engine's own settlement.
-(6) Layout holds at five widths, light and dark, at normal and the largest text.   (7) Accessibility.   (8) Display only: results are identical at every help level.   (9) No page errors."""
+(3) Board room: "Why you fell short" lists exactly the months with lost sales, the fast capacity left unordered, the verdicts and the premium arithmetic; it is absent with no lost sales and says capacity was the limit when it was.
+(4) Director Track, Planner level: take-or-pay terms equal the engine's, the three states read correctly, and a chosen contract shows the engine's own settlement.
+(5) Layout holds at five widths, light and dark, at normal and the largest text.   (6) Accessibility.   (7) Display only: results are identical at every help level.   (8) No page errors."""
 import os,sys,tempfile,math,json
 from playwright.sync_api import sync_playwright
 from common import *
@@ -45,20 +44,20 @@ with sync_playwright() as p:
             if r['strips']!=want_strips or r['sum']!=(lvl>0) or r['top']!=want_top:bad.append((track,'production',lvl,r))
         pg.close()
     for lvl in (0,1,2):
-        pg=fresh(b);pg.evaluate("""({lvl})=>{const vc=window.__vc;vc.newGame({events:false,help:lvl,seed:'ppl1',track:'analyst',fire:false});vc.G().opts=[11];vc.render();updDesign&&updDesign()}""",{'lvl':lvl});pg.wait_for_timeout(300)
-        has=pg.evaluate("()=>!!document.querySelector('#implCard')")
-        if has!=(lvl>0):bad.append(('analyst','design',lvl,has))
-        pg.close()
-    for lvl in (0,1,2):
         pg=fresh(b);begin(pg,help=lvl);pg.evaluate(FINISH);pg.wait_for_timeout(300)
         has=pg.evaluate("()=>!!document.querySelector('#shortCard')")
         if has!=(lvl>0):bad.append(('analyst','board',lvl,has))
+        pg.close()
+    # the Design room has no capacity card at any level (the implied-utilization card was tried and removed)
+    for lvl in (0,1,2):
+        pg=fresh(b);pg.evaluate("""({lvl})=>{const vc=window.__vc;vc.newGame({events:false,help:lvl,seed:'ppl1',track:'analyst',fire:false});vc.G().opts=[11];vc.render();updDesign()}""",{'lvl':lvl});pg.wait_for_timeout(300)
+        if pg.evaluate("()=>!!(document.querySelector('#implCard')||document.querySelector('#implD')||/Can your suppliers make it/.test(document.body.textContent))"):bad.append(('analyst','design',lvl,'a capacity card is present'))
         pg.close()
     # the help level is recorded as the highest used in the year, and a later change cannot lower the year's record
     pg=fresh(b);begin(pg,help=0);setHelp(pg,0);d0=pg.evaluate(DATA);setHelp(pg,2);d1=pg.evaluate(DATA);setHelp(pg,1);d2=pg.evaluate(DATA)
     pg.evaluate(FINISH);pg.wait_for_timeout(200);rh=pg.evaluate("()=>window.__vc.G().results[0].help");setHelp(pg,0);rh2=pg.evaluate("()=>window.__vc.G().results[0].help");pg.close()
     rec_ok=d0['helpAt'][0]==0 and d1['helpAt'][0]==2 and d2['helpAt'][0]==2 and rh==2 and rh2==2
-    report('Off sees none of it: no capacity strip, no line of totals, no Design room card, no Board room card and no take-or-pay card, in both tracks; switching the header dropdown shows or hides each view at once (Coach shows the first three, Planner adds take-or-pay on the Director Track only); and the game records the highest help level used in the year, which a later change cannot lower',not bad and rec_ok,f"problems {bad[:3]}; recorded levels after Off, Planner, Coach: {[d['helpAt'][:1] for d in (d0,d1,d2)]}; the year's result says {rh}, then {rh2} after switching to Off")
+    report('Off sees none of it: no capacity strip, no line of totals, no Board room card and no take-or-pay card, in both tracks (and no capacity card in the Design room at any level); switching the header dropdown shows or hides each view at once (Coach shows the first two, Planner adds take-or-pay on the Director Track only); and the game records the highest help level used in the year, which a later change cannot lower',not bad and rec_ok,f"problems {bad[:3]}; recorded levels after Off, Planner, Coach: {[d['helpAt'][:1] for d in (d0,d1,d2)]}; the year's result says {rh}, then {rh2} after switching to Off")
     # ---------------------------------------------------------------- 2. Production room
     def expect_prod(d,rows):
         out={}
@@ -95,16 +94,6 @@ with sync_playwright() as p:
     r2=pg.evaluate("()=>document.querySelector('#ut0').textContent");pg.close()
     resv_ok=r1['cap']==80 and 'Reserved +10k' in r1['txt'] and 'builds 25k bikes above the base capacity' in r1['txt'] and '94%' in r1['txt'] and 'nothing above the base capacity yet, so the deposit would be lost' in r2
     report('Production room: each supplier card shows its peak share of capacity, the month-by-month strip and the free capacity, and the line above the cards gives the total, all equal to an independent calculation from the plan and capacities; they follow the plan as it changes, leave out suppliers a design blocks, and on the Director Track count reserved capacity and say whether it is being used',ok2 and ok_sum and live_ok and blk_ok and resv_ok,f"cards {ok2} {why[:2]}; total line {ok_sum} ({sumpct}% of {tot}k); live {live_ok}; blocked {blk_ok}; reserved {resv_ok} {r1['txt'][-90:]!r}")
-    # ---------------------------------------------------------------- 3. Design room: implied utilization
-    pg=fresh(b);pg.evaluate("""()=>{const vc=window.__vc;vc.newGame({events:false,help:1,seed:'ppl1',track:'analyst',fire:false});vc.render()}""");pg.wait_for_timeout(300)
-    sets=[[],[1],[11]]+[[k] for k in range(14) if k not in (1,11)]+[[0,2],[1,3],[11,5],[2,4,6]]
-    R3=pg.evaluate("""(sets)=>sets.map(sel=>{const G=window.__vc.G();G.opts=sel;updDesign();const c=document.querySelector('#implCard'),D=calcDesign(sel,G.y),ml=Math.min(99,...sel.map(k=>OPTS[k].maxLead==null?99:OPTS[k].maxLead));
-      const open=SUPS0.reduce((a,s)=>a+(s.L>ml?0:s.cap),0),dem=D.C.mu+D.T.mu;return {sel,shown:c.querySelector('b.utp').textContent,want:Math.round(100*dem/open)+'%',hatched:c.querySelectorAll('rect[fill="url(#utilHatch)"]').length,wantHatched:SUPS0.filter(s=>s.L>ml).length,open,txt:c.textContent}})""",sets)
-    bad3=[r for r in R3 if r['shown']!=r['want'] or r['hatched']!=r['wantHatched'] or f"against {r['open']}k open" not in r['txt'] and f"{r['open']}k open" not in r['txt']]
-    ex_ok={tuple(r['sel']):(r['open'],r['shown']) for r in R3};facts=ex_ok[()][0]==180 and ex_ok[(1,)][0]==110 and ex_ok[(11,)][0]==65 and int(ex_ok[(11,)][1][:-1])>100
-    tag_ok=all((('With no options' in r['txt'])==bool(r['sel'])) for r in R3)
-    pg.close()
-    report('Design room: "Can your suppliers make it?" shows implied utilization equal to expected demand over the capacity the options leave open, with the blocked suppliers hatched, for all 14 options and several combinations (no options 180k open, Smart display 110k, Designer collab 65k and over 100%), and compares with the no-options figure only when options are chosen',not bad3 and facts and tag_ok,f"{len(R3)} option sets; wrong: {[(r['sel'],r['shown'],r['want']) for r in bad3][:3]}; designer collab {ex_ok[(11,)]}")
     # ---------------------------------------------------------------- 4. Board room: why you fell short
     BO=r"""()=>{const G=window.__vc.G(),R=G.results[0];return {lost:R.lostMonth,dem:R.demM,rec:G.hist.map(h=>h.rec.C+h.rec.T),margin:M$(R.lostMargin),prod:SUPS.map((s,i)=>({C:[...G.prod[i].C],T:[...G.prod[i].T]})),cap:SUPS.map((s,i)=>capOf(i)),L:SUPS.map(s=>s.L),prem:SUPS.map(s=>s.prem),blocked:SUPS.map(s=>!!s.blocked),names:SUPS.map(s=>s.n),
       fmt:[M$(0),M$(1000)],rows:[...document.querySelectorAll('#shortCard tbody tr')].map(tr=>[...tr.cells].map(c=>c.textContent.trim())),sum:(document.querySelector('#shortCard .sumbox')||{}).textContent||'',card:!!document.querySelector('#shortCard')}}"""
@@ -162,29 +151,27 @@ with sync_playwright() as p:
     # ---------------------------------------------------------------- 6. layout
     lay=[]
     LAYJS=r"""()=>{const de=document.documentElement,vw=de.clientWidth,res={over:de.scrollWidth-vw,bad:[]};
-      document.querySelectorAll('.ut,#utSum,#implCard,#shortCard,#topCard,.tprow,.tpbar').forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&(r.right>vw+1||r.left<-1||(e.scrollWidth>e.clientWidth+1&&!e.closest('.scroll'))))res.bad.push((e.id||e.className)+' '+Math.round(r.left)+'-'+Math.round(r.right)+' of '+vw)});return res}"""
+      document.querySelectorAll('.ut,#utSum,#shortCard,#topCard,.tprow,.tpbar').forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&(r.right>vw+1||r.left<-1||(e.scrollWidth>e.clientWidth+1&&!e.closest('.scroll'))))res.bad.push((e.id||e.className)+' '+Math.round(r.left)+'-'+Math.round(r.right)+' of '+vw)});return res}"""
     for scheme in ('light','dark'):
         for big in (False,True):
             for w in (1280,900,560,390,320):
                 q=fresh(b,w,scheme,big);begin(q,track='director',plan='q220');q.evaluate("()=>{const G=window.__vc.G();G.act.contract[0]={type:'top',tier:1};window.__vc.render()}");q.wait_for_timeout(200);r1=q.evaluate(LAYJS)
                 q.close()
-                q=fresh(b,w,scheme,big);q.evaluate("""()=>{const vc=window.__vc;vc.newGame({events:false,help:2,seed:'ppl1',track:'analyst',fire:false});vc.G().opts=[11];vc.render();updDesign()}""");q.wait_for_timeout(250);r2=q.evaluate(LAYJS);q.close()
                 q=fresh(b,w,scheme,big);begin(q);q.evaluate(FINISH);q.wait_for_timeout(300);r3=q.evaluate(LAYJS);q.close()
-                for nm,r in (('production+director',r1),('design',r2),('board',r3)):
+                for nm,r in (('production+director',r1),('board',r3)):
                     if r['over']>1 or r['bad']:lay.append((f"{scheme}{' big' if big else ''} {w}px",nm,r['over'],r['bad'][:2]))
-    report('layout: the supplier cards with their strips, the Design room card, the Board room card and the take-or-pay card have nothing past the edge at 1280, 900, 560, 390 and 320 px wide, in light and dark, at normal text and at the largest text with extra spacing',not lay,f"20 combinations by 3 screens; problems ({len(lay)}): {lay[:4]}")
+    report('layout: the supplier cards with their strips, the Board room card and the take-or-pay card have nothing past the edge at 1280, 900, 560, 390 and 320 px wide, in light and dark, at normal text and at the largest text with extra spacing',not lay,f"20 combinations by 2 screens; problems ({len(lay)}): {lay[:4]}")
     # ---------------------------------------------------------------- 7. accessibility
     pg=fresh(b);begin(pg,track='director',plan='q220');pg.evaluate("()=>{window.__vc.render()}");a1=pg.evaluate("""()=>({strips:[...document.querySelectorAll('.ut9')].map(e=>({role:e.getAttribute('role'),n:(e.getAttribute('aria-label').match(/\\d+%/g)||[]).length,hidden:e.closest('.ut').hidden})),bars:[...document.querySelectorAll('#topCard .tpbar')].every(e=>e.getAttribute('role')==='img'&&/season capacity/.test(e.getAttribute('aria-label')))})""");pg.close()
     pg=fresh(b);begin(pg);pg.evaluate(FINISH);pg.wait_for_timeout(300);a2=pg.evaluate("""()=>{const t=document.querySelector('#shortCard table');return {cap:!!t.querySelector('caption'),th:[...t.querySelectorAll('thead th')].every(h=>h.getAttribute('scope')==='col')}}""")
-    pg.close();pg=fresh(b);pg.evaluate("""()=>{const vc=window.__vc;vc.newGame({events:false,help:2,seed:'ppl1',track:'analyst',fire:false});vc.G().opts=[11];vc.render();updDesign()}""");pg.wait_for_timeout(250)
-    a3=pg.evaluate("()=>{const s=document.querySelector('#implCard svg');return s.getAttribute('role')==='img'&&/open capacity/.test(s.getAttribute('aria-label'))}");pg.close()
-    report('accessibility: every capacity strip is an image with a text alternative that names all twelve months, the take-or-pay bars and the Design room bar have text alternatives, the Board room table has a caption and scoped column headings, and every view states its numbers in words, so nothing depends on colour',all(s['role']=='img' and s['n']==12 for s in a1['strips'] if not s['hidden']) and a1['bars'] and a2['cap'] and a2['th'] and a3,f"strips {[ (s['role'],s['n']) for s in a1['strips']]}; bars {a1['bars']}; table {a2}; design bar {a3}")
+    pg.close()
+    report('accessibility: every capacity strip is an image with a text alternative that names all twelve months, the take-or-pay bars have text alternatives, the Board room table has a caption and scoped column headings, and every view states its numbers in words, so nothing depends on colour',all(s['role']=='img' and s['n']==12 for s in a1['strips'] if not s['hidden']) and a1['bars'] and a2['cap'] and a2['th'],f"strips {[ (s['role'],s['n']) for s in a1['strips']]}; bars {a1['bars']}; table {a2}")
     # ---------------------------------------------------------------- 8. display only: the same plan gives the same year at every help level
     outs=[]
     for lvl in (0,1,2):
         pg=fresh(b);begin(pg,help=lvl);pg.evaluate(FINISH);pg.wait_for_timeout(200)
         outs.append(pg.evaluate("()=>{const R=window.__vc.G().results[0];return JSON.stringify({profit:R.profit,fill:R.fill,sold:R.sold,dem:R.dem,left:R.left,lost:R.lostMonth,stars:R.stars,perfect:R.perfect,hold:R.hold,prem:R.prem})}"));pg.close()
-    pg=fresh(b);begin(pg);before=pg.evaluate("()=>JSON.stringify(window.__vc.G().prod)+JSON.stringify(window.__vc.G().inv)+window.__vc.G().m");pg.evaluate("()=>{utilRenderP();implRender();}");after=pg.evaluate("()=>JSON.stringify(window.__vc.G().prod)+JSON.stringify(window.__vc.G().inv)+window.__vc.G().m");pg.close()
+    pg=fresh(b);begin(pg);before=pg.evaluate("()=>JSON.stringify(window.__vc.G().prod)+JSON.stringify(window.__vc.G().inv)+window.__vc.G().m");pg.evaluate("()=>{utilRenderP();}");after=pg.evaluate("()=>JSON.stringify(window.__vc.G().prod)+JSON.stringify(window.__vc.G().inv)+window.__vc.G().m");pg.close()
     report('display only: the same plan produces exactly the same year at the Off, Coach and Planner levels (profit, fill rate, sales, leftovers, lost sales by month, ratings), and drawing the views changes nothing in the game\'s state',outs[0]==outs[1]==outs[2] and before==after,f"profits {[json.loads(o)['profit'] for o in outs]}; state unchanged by drawing: {before==after}")
     report('no page errors',not errs,str(errs[:2]))
     b.close()
