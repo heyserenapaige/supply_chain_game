@@ -4,15 +4,15 @@
 var KEY="vc_a11y",root=document.documentElement,dlg=document.getElementById("a11y"),btn=document.getElementById("a11yBtn");
 if(!dlg||!btn)return;
 var mm=function(q){try{return window.matchMedia(q).matches;}catch(e){return false;}};
-var DEF={size:"100",space:"std",font:"inter",contrast:"std",theme:"auto",motion:"auto",target:"std"};
+var DEF={size:"100",space:"std",font:"inter",contrast:"std",theme:"auto",motion:"auto",target:"std",portraits:"on"};
 var S=Object.assign({},DEF),sv={};try{sv=JSON.parse(localStorage.getItem(KEY)||"{}")||{};}catch(e){}
 Object.keys(DEF).forEach(function(k){if(sv&&typeof sv[k]==="string")S[k]=sv[k];});
 if(!sv.contrast&&mm("(prefers-contrast: more)"))S.contrast="high";
 function scheme(){return S.theme==="dark"||(S.theme==="auto"&&mm("(prefers-color-scheme: dark)"))?"dark":"light";}
-function apply(){root.dataset.size=S.size;root.dataset.space=S.space;root.dataset.font=S.font;root.dataset.contrast=S.contrast;root.dataset.motion=S.motion;root.dataset.target=S.target;root.dataset.scheme=scheme();}
+function apply(){root.dataset.size=S.size;root.dataset.space=S.space;root.dataset.font=S.font;root.dataset.contrast=S.contrast;root.dataset.motion=S.motion;root.dataset.target=S.target;root.dataset.portraits=S.portraits;root.dataset.scheme=scheme();}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 var msg=document.getElementById("a11yMsg");
-function sync(){["size","space","font","contrast","theme","motion","target"].forEach(function(k){var r=dlg.querySelector("input[name=a_"+k+"][value='"+S[k]+"']");if(r)r.checked=true;});}
+function sync(){["size","space","font","contrast","theme","motion","target","portraits"].forEach(function(k){var r=dlg.querySelector("input[name=a_"+k+"][value='"+S[k]+"']");if(r)r.checked=true;});}
 function say(t){msg.textContent=t;}
 dlg.addEventListener("change",function(e){var n=e.target.name||"";if(n.indexOf("a_")!==0)return;S[n.slice(2)]=e.target.value;apply();save();say("Saved on this device only.");});
 document.getElementById("a11yReset").addEventListener("click",function(){S=Object.assign({},DEF);apply();save();sync();say("Back to standard. Saved on this device only.");});

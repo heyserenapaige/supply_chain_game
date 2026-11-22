@@ -20,6 +20,8 @@
 <link rel="stylesheet" href="css/10-design-room.css">
 <link rel="stylesheet" href="css/11-accessibility-options.css">
 <link rel="stylesheet" href="css/12-brand-layer.css">
+<link rel="stylesheet" href="css/13-people.css">
+<link rel="stylesheet" href="css/14-utilization.css">
 
 <script src="js/00a-early-accessibility.js"></script>
 
@@ -42,6 +44,7 @@
 <script src="js/00-preamble.js"></script>
 <script src="js/01-helpers.js"></script>
 <script src="js/02-game-data.js"></script>
+<script src="js/02b-people.js"></script>
 <script src="js/03-random-world.js"></script>
 <script src="js/04-design-maths.js"></script>
 <script src="js/05-storage.js"></script>
@@ -69,6 +72,7 @@
 <script src="js/25-carry-over-and-track-record.js"></script>
 <script src="js/26-market-insights.js"></script>
 <script src="js/27-planner-tools.js"></script>
+<script src="js/28b-utilization.js"></script>
 <script src="js/28-playtest-log.js"></script>
 
 <dialog id="a11y" aria-labelledby="a11yT" aria-describedby="a11yD">
@@ -90,6 +94,9 @@
   <fieldset class="opt"><legend>Motion</legend><div class="seg" role="group">
    <label><input type="radio" name="a_motion" value="auto"><span>Match my device</span></label><label><input type="radio" name="a_motion" value="reduce"><span>Always reduce</span></label></div>
    <p class="hint" id="a11yMo"></p></fieldset>
+  <fieldset class="opt"><legend>Portraits</legend><div class="seg" role="group">
+   <label><input type="radio" name="a_portraits" value="on"><span>Show faces</span></label><label><input type="radio" name="a_portraits" value="off"><span>Text only</span></label></div>
+   <p class="hint">Illustrated faces for the founders, the board and the analysts. Choose text only for the plainest screens; nothing else changes.</p></fieldset>
   <fieldset class="opt"><legend>Buttons and controls</legend><div class="seg" role="group">
    <label><input type="radio" name="a_target" value="std"><span>Standard</span></label><label><input type="radio" name="a_target" value="big"><span>Bigger</span></label></div></fieldset>
  </div>

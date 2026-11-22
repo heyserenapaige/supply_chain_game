@@ -7,7 +7,7 @@ CHK="""(sel)=>{const W=document.documentElement.clientWidth,c=document.querySele
  const bgOf=e=>{let n=e;while(n){const c=parse(getComputedStyle(n).backgroundColor);if(c.a>0.9)return c;n=n.parentElement}return {r:255,g:255,b:255}};
  let worst=99,minf=99;c.querySelectorAll('*').forEach(e=>{if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))return;const fg=parse(getComputedStyle(e).color),bg=bgOf(e),l1=lum(fg),l2=lum(bg),cr=(Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);if(cr<worst)worst=cr;minf=Math.min(minf,parseFloat(getComputedStyle(e).fontSize));});
  const k=[...c.children].filter(e=>e.getBoundingClientRect().height>0),g=[];for(let i=1;i<k.length;i++)g.push([k[i-1].tagName,k[i].tagName,Math.round(k[i].getBoundingClientRect().top-k[i-1].getBoundingClientRect().bottom)]);
- return {out,scroll:document.documentElement.scrollWidth>W,worst:+worst.toFixed(1),minf:+minf.toFixed(1),gaps:g,quotes:[...c.querySelectorAll('.gfquote')].map(q=>({t:q.firstChild.textContent.trim(),a:(q.querySelector('span')||{}).textContent||''}))}}"""
+ return {out,scroll:document.documentElement.scrollWidth>W,worst:+worst.toFixed(1),minf:+minf.toFixed(1),gaps:g,quotes:[...c.querySelectorAll('.gfquote')].map(q=>({t:[...q.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim(),a:(q.querySelector('span')||{}).textContent||''}))}}"""
 with sync_playwright() as p:
     b=p.chromium.launch();pg=b.new_page(viewport={'width':1280,'height':900});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)[:120]))
     pg.goto(PREVIEW);pg.wait_for_timeout(500);page=pg.content()
@@ -49,11 +49,11 @@ with sync_playwright() as p:
     pg.goto(PREVIEW);pg.wait_for_timeout(500)   # back to the start screen, with nothing saved
     heads=pg.evaluate("[...document.querySelectorAll('#g-company h3')].map(h=>h.textContent.trim())")
     origin=txt.split('Kenny Dombrowski, frame builder and racer')[0].split('How it started')[1]
-    report('the story starts in the classroom: the sections run How it started, then Kenny, then Six years on, and the group project is described once, not twice',heads==['How it started','Kenny Dombrowski, frame builder and racer','Six years on'] and txt.count('invent a company and defend it to the class')==1,str(heads))
+    report('the story starts in the classroom: the sections run How it started, then Kenny, then Six years on, then The people you will meet, and the group project is described once, not twice',heads==['How it started','Kenny Dombrowski, frame builder and racer','Six years on','The people you will meet'] and txt.count('invent a company and defend it to the class')==1,str(heads))
     need=['robotics engineer','blue-collar','part you can hold','how things work','make it better','a thousand','a bike to build','a system to model','on time and at a price']
     miss2=[w for w in need if w not in origin]
     report('the origin shows what each admires in the other and what they share: Rosa the robotics engineer, Kenny the blue-collar fabricator; both loving how things work and how to make them better; one making it better by hand, one asking how to make a thousand; and the scaling problem',not miss2 and 'Rosa admired that' in origin and 'tickled them both' in origin,f'missing {miss2}' if miss2 else 'all present')
-    qs=pg.evaluate("[...document.querySelectorAll('#g-company .gfquote')].map(q=>[q.firstChild.textContent.trim(),q.querySelector('span').textContent.trim()])")
+    qs=pg.evaluate("[...document.querySelectorAll('#g-company .gfquote')].map(q=>[[...q.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim(),q.querySelector('span').textContent.trim()])")
     report('each founder speaks about the other in the origin: Rosa on Kenny, Kenny on Rosa',any('Kenny can feel' in q[0] and q[1].startswith('Rosa') for q in qs) and any('Rosa asks' in q[0] and q[1].startswith('Kenny') for q in qs),str([q[1] for q in qs]))
     rows=[];allok=True
     for w,scheme,size in ((1280,'dark','100'),(768,'light','100'),(390,'light','100'),(390,'dark','150'),(320,'dark','100')):

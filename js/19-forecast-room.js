@@ -16,7 +16,7 @@ function rForecast(){
       <div class="plot" id="gF1" style="margin-top:6px"></div><div class="plot" id="gF2"></div></div>
       <div id="insF" style="margin-top:14px"></div><div class="actions"><button class="btn go" id="lockF" type="button">Lock forecast and go to production</button></div></div></div><div id="helpF" class="room-help"></div></div>`;
   let h=`<tr><th class="l">Analyst</th><th>Commuter<span class="model">Parkway</span></th><th>Trail<span class="model">Canton</span></th></tr>`;
-  ANALYSTS.forEach((n,i)=>{h+=`<tr><td class="l">${n}</td><td>${num(G.an.C[i],1)}</td><td>${num(G.an.T[i],1)}</td></tr>`;});
+  ANALYSTS.forEach((n,i)=>{h+=`<tr><td class="l"><span class="pf-nm">${peopleAvatar(peopleId(n),"neutral",34)}${n}</span></td><td>${num(G.an.C[i],1)}</td><td>${num(G.an.T[i],1)}</td></tr>`;});
   h+=`<tr><td class="l"><b>Consensus (average)</b></td><td><b>${num(G.cons.C,1)}</b></td><td><b>${num(G.cons.T,1)}</b></td></tr><tr><td class="l">Spread between analysts</td><td>${num(sd(G.an.C),1)}</td><td>${num(sd(G.an.T),1)}</td></tr>`;
   $("#an").innerHTML=h;
   KEYS.forEach(k=>ctl($("#fcc"),{label:`${NAME[k]} forecast (k/month)`,min:5,max:Math.round(D[k].mu*2),step:0.5,get:()=>G.fc[k],set:v=>G.fc[k]=v,after:fcRefresh}));
@@ -40,6 +40,6 @@ function fcRefresh(){
         {type:"vline",pts:[[G.fc[k],0],[G.fc[k],1]],color:"var(--amber)",w:3}],
       legend:[{color:"var(--muted)",text:"Analysts"},{color:"var(--teal)",text:"Consensus"},{color:"var(--blue)",dash:1,text:"Design expectation"},{color:"var(--amber)",text:"Your forecast"}]});});
   const cf=$("#coachF");cf.hidden=!(G.cfg.help>=1);
-  if((G.cfg.help>=1))cf.innerHTML=`<b>Coach.</b> The spread between analysts shows only their individual disagreement. They also share blind spots, so the true error is bigger. The consensus is usually much closer to reality than the design room expectation, though it tends to run a few percent high. A big gap between the two is worth a second look at the market report and the analysts\' track record.`;
+  if((G.cfg.help>=1))cf.innerHTML=peopleCoach(`<b>Coach.</b> The spread between analysts shows only their individual disagreement. They also share blind spots, so the true error is bigger. The consensus is usually much closer to reality than the design room expectation, though it tends to run a few percent high. A big gap between the two is worth a second look at the market report and the analysts\' track record.`);
 }
 

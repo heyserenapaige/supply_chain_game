@@ -166,8 +166,8 @@ function decisionSummary(L){
 function decisionsHTML(R){
   const L=R.decisions||[];if(!L.length)return "";
   return `<div class="card"><h3>The board on your decisions</h3><p class="cap">Each choice is judged two ways: what it was worth in the end (the season replayed without it) and whether it was sound on what the Planner's maths said when you made it.</p>
-    <div class="dec"><div class="dwho"><b>${BOARD[0].who}</b><span class="role">${BOARD[0].role}</span></div><div><p>${decisionSummary(L)}</p></div></div>
-    ${L.map(d=>{const v=decisionVoice(d),b=BOARD[v.who];return `<div class="dec"><div class="dwho"><b>${b.who}</b><span class="role">${b.role}</span></div><div><div class="dhead"><b>${MON[Math.min(d.m,11)]}: ${esc(d.txt)}</b> <span class="chip ${v.cls}">${v.tag}</span></div><p>${v.line}</p><p class="tag2">${d.kind==="event"&&d.isDef?"":`Worth ${nb(sgn$(d.v))} against not doing it. `}${d.kind==="closeout"?"":`The Planner's expectation when you chose: ${nb(sgn$(d.x))}.`}</p></div></div>`;}).join("")}</div>`;
+    <div class="dec"><div class="dwho">${peopleAvatar(peopleId(BOARD[0].who),"neutral",60)}<span class="pf-dn"><b>${BOARD[0].who}</b><span class="role">${BOARD[0].role}</span></span></div><div><p>${decisionSummary(L)}</p></div></div>
+    ${L.map(d=>{const v=decisionVoice(d),b=BOARD[v.who];return `<div class="dec"><div class="dwho">${peopleAvatar(peopleId(b.who),v.cls==="g"?"smile":v.cls?"concern":"neutral",60)}<span class="pf-dn"><b>${b.who}</b><span class="role">${b.role}</span></span></div><div><div class="dhead"><b>${MON[Math.min(d.m,11)]}: ${esc(d.txt)}</b> <span class="chip ${v.cls}">${v.tag}</span></div><p>${v.line}</p><p class="tag2">${d.kind==="event"&&d.isDef?"":`Worth ${nb(sgn$(d.v))} against not doing it. `}${d.kind==="closeout"?"":`The Planner's expectation when you chose: ${nb(sgn$(d.x))}.`}</p></div></div>`;}).join("")}</div>`;
 }
 /**
  * One-sentence board-member comment for a result.

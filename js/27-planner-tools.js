@@ -52,14 +52,14 @@ function helpDesign(){
   if(pos>=5)show.push({r:rows[pos],i:pos});
   if(!show.some(s=>s.r.key===""))show.push({r:none,i:rows.indexOf(none)});
   const D=calcDesign(G.opts,y),B=calcDesign([],y),mp=supplyFor(G.opts,y).minPrem,mpB=supplyFor([],y).minPrem;
-  host.innerHTML=`<div class="card"><h3>Planner: how good is this design?</h3>
+  host.innerHTML=`<div class="card"><h3 class="pf-h">${peopleAvatar("rosa","smile")}Planner: how good is this design?</h3>
     <p class="cap">Benchmark profit if you could supply a steady monthly rate from the cheapest supplier. It ignores lead times, capacity limits, sign-up fees and top-ups (it does price in the cheapest supplier still available, plus your picks' holding and returns costs), so use it to compare designs, not to predict your year. Only this year's menu is ranked.</p>
     <table class="tbl"><tr><th class="l">Rank</th><th class="l">Options</th><th>Benchmark profit</th><th>vs no options</th><th class="l">Supply effects</th></tr>
     ${show.map(s=>`<tr class="${s.r.key===key?"best":""}"><td class="l">#${s.i+1}</td><td class="l">${s.r.names}${s.r.key===key?" <span class='pill g'>your pick</span>":""}</td><td>${M$(s.r.profit)}</td><td>${s.r.profit>=none.profit?"+":"−"}${M$(Math.abs(s.r.profit-none.profit))}</td><td class="l tag2">${s.r.eff}</td></tr>`).join("")}</table>
     <p class="note" style="margin-top:8px">${pos>=0?`Your selection ranks #${pos+1} of ${rows.length}. `:""}Gaps of a few hundred thousand dollars are within the noise of a real year.</p></div>
     <div class="two"><div class="card"><h3>Commuter: profit by monthly supply rate</h3><div class="plot" id="hdC"></div></div>
     <div class="card"><h3>Trail: profit by monthly supply rate</h3><div class="plot" id="hdT"></div></div></div>
-    <div class="card"><h3>Planner: rules of thumb</h3><p class="cap">The textbook rate ignores holding cost, so the simulated best rate is usually a bit lower.</p><table class="tbl" id="hdR"></table></div>`;
+    <div class="card"><h3 class="pf-h pf-h2">${peopleAvatar("rosa","smile")}Planner: rules of thumb</h3><p class="cap">The textbook rate ignores holding cost, so the simulated best rate is usually a bit lower.</p><table class="tbl" id="hdR"></table></div>`;
   let t='<tr><th class="l">Bike</th><th>Profit per bike sold</th><th>Loss per leftover bike</th><th>Critical ratio</th><th>Textbook rate</th><th>Best steady rate</th><th>Expected demand</th></tr>';
   KEYS.forEach(k=>{
     const rmax=D[k].mu*(1+2.5*D[k].cv),cur=benchCurveG(D[k].P,D[k].c+mp,clearUnit(k,D),D[k].h,D[k].mu,D[k].cv,rmax,50),bas=benchCurveG(B[k].P,B[k].c+mpB,clearUnit(k,B),B[k].h,B[k].mu,B[k].cv,Math.max(rmax,B[k].mu*(1+2.5*B[k].cv)),50);
@@ -90,7 +90,7 @@ function buildHelpF(){
     rows+=`<tr><td class="l">${NAME[k]}</td><td>${num(mu,1)}</td><td>${num(consRaw,1)}${adj?` <span class="tag2">(adjusted ${num(cons,1)})</span>`:""}</td>${I?`<td>${num(I.est[k],1)}</td>`:""}<td>${pc(pd)} / ${pc(pa)}${I?" / "+pc(ps):""}</td><td><b>${num(sug,1)}</b></td></tr>`;
     work+=`<div class="fw"><b>${NAME[k]}</b><br>σ<sub>d</sub> = 0.80 × ${pc(cv)} × ${num(mu,1)} = ${num(sd,2)}<br>σ<sub>a</sub> = ${+FC_ERR.toFixed(3)} × ${num(cons,1)} = ${num(sa,2)}<br>`+(I?`σ<sub>s</sub> = ${+(I.sdPlan).toFixed(3)} × ${num(I.est[k],1)} = ${num(ss,2)}<br>`:"")+
       `Weights: design ${pd.toFixed(3)}, analysts ${pa.toFixed(3)}`+(I?`, study ${ps.toFixed(3)}`:"")+`<br>Forecast = ${pd.toFixed(3)} × ${num(mu,1)} + ${pa.toFixed(3)} × ${num(cons,1)}`+(I?` + ${ps.toFixed(3)} × ${num(I.est[k],1)}`:"")+` = <b>${num(sug,1)}</b></div>`;});
-  host.innerHTML=`<div class="card"><h3>Planner: blend the ${I?"three":"two"} signals</h3>
+  host.innerHTML=`<div class="card"><h3 class="pf-h">${peopleAvatar("rosa","smile")}Planner: blend the ${I?"three":"two"} signals</h3>
     <p class="cap">${I?"The design room expectation, the analyst consensus and the market study are":"The design room expectation and the analyst consensus are"} noisy views of the same number. Weighting each by how reliable it is gives a steadier forecast.</p>
     <div class="scroll"><table class="tbl"><tr><th class="l">Bike</th><th>Design expectation</th><th>Analyst consensus</th>${I?"<th>Study estimate</th>":""}<th>Weights (design / analysts${I?" / study":""})</th><th>Suggested forecast</th></tr>${rows}</table></div>
     <details class="formula" open><summary>How the suggestion is calculated</summary>
@@ -235,8 +235,8 @@ function readyBeforeApril(prod){let q=0;KEYS.forEach(k=>{for(let t=0;t<3;t++)SUP
 function buildHelpP(){
   const host=$("#helpP");if(!host)return;
   if(G.cfg.help<2){host.innerHTML="";return;}
-  host.innerHTML=`<div class="card"><h3>Planner: check this plan</h3><p class="cap" id="hpCap"></p><div class="status" id="hpStats"></div><div class="plot" id="hpHist" style="margin-top:8px"></div></div>
-    <div class="card" id="hpSearch"><h3>Planner: suggest a schedule</h3>
+  host.innerHTML=`<div class="card"><h3 class="pf-h">${peopleAvatar("rosa","smile")}Planner: check this plan</h3><p class="cap" id="hpCap"></p><div class="status" id="hpStats"></div><div class="plot" id="hpHist" style="margin-top:8px"></div></div>
+    <div class="card" id="hpSearch"><h3 class="pf-h pf-h2">${peopleAvatar("rosa","smile")}Planner: suggest a schedule</h3>
       <p class="cap">Tries every supplier combination available this year and tunes the monthly rates for both bikes to maximize expected profit given your forecast, including stock built ahead of the season. It builds a fixed schedule; you can do better by revising in season, at a fee.</p>
       <details class="formula"><summary>How the search works</summary>
         <ul class="list">
@@ -366,7 +366,7 @@ function stripCmp(mine,best,plan0){
 function buildHelpB(R){
   const host=$("#helpB");if(!host)return;
   if(G.cfg.help<2){host.innerHTML="";return;}
-  host.innerHTML=`<div class="card"><h3>Planner: hindsight lab</h3>
+  host.innerHTML=`<div class="card"><h3 class="pf-h">${peopleAvatar("rosa","smile")}Planner: hindsight lab</h3>
     <p class="cap">Now that the year is over, find the best fixed schedule a manager with perfect foresight could have chosen, and compare it with what you did, line by line. It ignores in-season revisions, so it is a yardstick, not a target.</p>
     <div class="actions"><button class="btn go" id="hlRun" type="button">Find the best schedule in hindsight</button></div><div id="hlRes"></div></div>`;
   $("#hlRun").addEventListener("click",()=>{

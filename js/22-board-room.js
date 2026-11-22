@@ -22,7 +22,7 @@ function rBoard(){
     ${badgeStrip(R)}
     <div class="card hero one"><div><div class="lbl">Profit this year</div><div class="big">${fmt(R.profit)}</div>
       <div class="delta">${pc(R.ratio)} of the ${fmt(R.perfect)} that perfect hindsight would have earned · gross margin ${pc(R.rev>0?R.profit/R.rev:0,1)} of revenue · <b>${R.votes} of 5</b> board votes of confidence${R.starCap<5?` · every rating capped at ${R.starCap} star${R.starCap>1?"s":""} by weak profit`:""}</div></div></div>
-    <div class="members">${BOARD.map((b,i)=>`<div class="mem"><div class="who">${b.who}</div><div class="role">${b.role}</div><div class="stars" aria-label="${R.stars[i]} of 5 stars">${stars(R.stars[i])}</div><p>${memberComment(i,R)}</p></div>`).join("")}</div>
+    <div class="members pf-conv">${BOARD.map((b,i)=>`<div class="mem">${peopleAvatar(peopleId(b.who),peopleMood(R.stars[i]))}<div class="pf-bub"><div class="pf-bh"><div class="who">${b.who}</div><div class="role">${b.role}</div><div class="stars" aria-label="${R.stars[i]} of 5 stars">${stars(R.stars[i])}</div></div><p>${memberComment(i,R)}</p></div></div>`).join("")}</div>
     ${decisionsHTML(R)}
     <div class="split"><div class="card"><h3>Where the profit went</h3><p class="cap">Starts from what a manager who knew demand perfectly would have made, then subtracts each leak. Each bar starts where the last one ended.</p>
       ${waterfallHTML(wf,fmt,{value:R.bestFixed,label:"Best fixed plan"})}</div>
@@ -35,13 +35,13 @@ function rBoard(){
       <tr><td class="l">Leftover at year end (k)</td><td>${num(R.left.C,1)}</td><td>${num(R.left.T,1)}</td></tr>
       <tr><td class="l">Lost sales (k)</td><td>${num(R.acc.lost.C,1)}</td><td>${num(R.acc.lost.T,1)}</td></tr>${R.retCost>0?`<tr><td class="l">Returns and warranty (inside revenue)</td><td colspan="2">${fmt(R.retCost)}</td></tr>`:""}</table>
       <p class="note" style="margin-top:10px">${ev} Market this year: <b>${R.theme}</b>.${R.ins?` ${insVerdict(R)}`:""}</p>${R.actLog&&R.actLog.length?`<h4 class="sub4">What you did this season</h4><ul class="list">${R.actLog.map(l=>`<li><b>${MON[Math.min(l.m,11)]}:</b> ${esc(l.txt)}</li>`).join("")}</ul>`:""}</div></div>
-    <div id="worthB"></div>
+    <div id="worthB"></div><div id="shortB"></div>
     <div class="card"><h3>Supply against demand, month by month</h3><p class="cap">The thick line is demand, which is what perfect foresight would have supplied. Where your blue line falls below it you ran out of bikes and lost sales; where it sits well above it, bikes piled up and some were left over.${G.cfg.help>=2?" The dashed teal line is the best fixed schedule in hindsight.":""}</p>
       <div class="split"><div><div class="plot" id="scC"></div><p class="tag2" id="scCn"></p></div><div><div class="plot" id="scT"></div><p class="tag2" id="scTn"></p></div></div><div class="legend" id="scLg"></div></div>
     <div class="card"><h3>Forecasts against reality</h3><p class="cap">Every estimate shown as a share of the demand that really happened. Dots to the right of the dashed line were too high; to the left, too low.</p><div class="plot" id="fcR"></div></div>
     <div id="flowB"></div> <div id="helpB" class="room-help"></div>
     <div class="actions"><button class="btn go" id="nxt" type="button">${last?"See final results":"Start year "+(R.y+2)}</button></div></div>`;
-  buildHelpB(R);drawSupply(R);drawForecastReality(R);flowRender("B");worthRender(R);
+  buildHelpB(R);drawSupply(R);drawForecastReality(R);flowRender("B");worthRender(R);shortRender(R);
   $("#nxt").addEventListener("click",()=>{if(last){finishGame();}else{G.y++;startYear();render();}});
 }
 /**

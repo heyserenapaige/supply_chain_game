@@ -28,9 +28,10 @@ When you are happy, run `python3 build.py`, which rebuilds the game page **and**
 Gradient_Foundry_Practice_Sim.html   the built game (made by build.py from the pieces below): the one file to share
 dev.html   the development page: loads every piece from its own file, for editing (generated; never send it)
 html/   the page shell: head, body markup (header, logo, containers), the tags that wrap the scripts
-css/    styles, in the order the browser reads them (the four embedded fonts are their own files; 04b is the Pooling card and 04c the What it was worth card)
-js/     the game, in 33 pieces, in the order the browser runs them
+css/    styles, in the order the browser reads them (the four embedded fonts are their own files; 04b is the Pooling card, 04c the What it was worth card, 13 the people's faces and 14 the utilization views)
+js/     the game, in 35 pieces, in the order the browser runs them
 tests/  the checks (they play the built page in a hidden browser)
+tools/  make_portraits.py: draws the 13 people as standalone SVG and PNG files, and is what tests/test_people.py compares the game's own drawing of each face against
 manifest.json   the order the pieces are joined in
 build.py        joins them
 ```
@@ -42,6 +43,7 @@ build.py        joins them
 | `00a-early-accessibility` | applies saved text-size and colour choices before the first paint |
 | `00-preamble` | the file's own overview comment |
 | `01` to `06` | helpers, game data, the seeded random world, design maths, saving to the browser, game state |
+| `02b-people` | the founders, the board and the analysts: a small parts library that draws each face in the browser, with the 13 people's traits. **Display only** |
 | `07-simulation-of-one-month` | how one month plays: sales, stock, holding cost, arrivals |
 | `08-season-end-stop` | the stop at the end of September and the leftover-bike choice |
 | `09-year-in-flow-card` | the Year in flow card, its accounting, and the plan-against-actual section |
@@ -54,6 +56,7 @@ build.py        joins them
 | `17-brand-layer` | Gradient Foundry names, logo and text, the Story tab and the company story, and how the start screen is put together. **Display only: no game logic** |
 | `18` to `24` | the Design, Forecast, Production, Director screens, Board and Final rooms; the design committee |
 | `25` to `28` | carry-over, market insights, the Planner tools, the playtest log |
+| `28b-utilization` | the utilization views: capacity use on each supplier card, implied utilization in the Design room, why you fell short in the Board room, and take-or-pay in the Director Track. **Display only**; none shown at the Off help level |
 | `90-late-accessibility-dialog` | the Accessibility dialog |
 
 ## Rules that keep it safe
@@ -75,6 +78,8 @@ build.py        joins them
 - **test_spacing:** every gap between neighbouring boxes is 24px, in both tracks, at six stages, at desktop and phone width.
 - **test_layout:** the new cards fit, stay readable (contrast at least 4.5:1, text at least 12px, or 18px at 150% text size) and never scroll sideways, at five combinations of width, colour scheme and text size.
 - **test_corrections:** the corrections from the arithmetic check of 21 November 2026 stay corrected: no amount that rounds to zero prints with a minus sign (28 games scanned); the Planner's bias constant matches the measured bias of the analysts' consensus; the design benchmark never asks for more than the open suppliers can make; the Director Track's clearance carries the salvage penalty of Custom colors and Designer collab, and the Design room and coaches value leftovers the way that track really clears them; the demand the game really draws (floored at 35%) matches 400,000 simulated draws, and the Pooling card agrees with simulation for a very uncertain design; every chart tooltip, on every screen at desktop and phone width, stays inside its own chart.
+- `tests/test_utilization.py` guards the utilization views: none of them is shown at the Off help level and the header dropdown shows or hides them at once; every figure equals an independent calculation from the plan, the capacities, the options' blocked suppliers, the season history and the engine's take-or-pay terms; the layout holds at five widths; and the same plan gives the same year at every help level.
+- `tests/test_people.py` guards the faces: the in-game drawing of every person equals `Gradient_Foundry_Portraits/make_portraits.py` exactly (13 people, every mood, both crops), expressions follow the star ratings, the board and the quotes show their faces, the "Show portraits" option removes them all, and the page stays within its weight budget.
 - **test_baseline:** 60 Analyst and 20 Director four-year games, with events and every in-season lever, play out identically on this page and on the earlier released game (`Volt_Cycles_Practice_Sim.html`, kept outside this folder): every result and every month of history. Most of those games end with leftover bikes, so the default "dump" path is covered.
 
 ## Needs

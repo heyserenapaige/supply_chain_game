@@ -1,0 +1,42 @@
+/* ===== Utilization: how full the suppliers are. Display only. Four views, none shown at the Off help level. ===== */
+:root{--su0:var(--blue);--su1:var(--teal);--su2:#5E5BA8;--su3:#8F5A06}
+html[data-scheme="dark"]{--su2:#9A97E0;--su3:#D79A3A}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+rect.su0{fill:var(--su0)}rect.su1{fill:var(--su1)}rect.su2{fill:var(--su2)}rect.su3{fill:var(--su3)}
+.utlg i.su0{background:var(--su0)}.utlg i.su1{background:var(--su1)}.utlg i.su2{background:var(--su2)}.utlg i.su3{background:var(--su3)}
+/* Production room: inside each supplier card */
+.ut{margin:8px 0 12px;padding-top:8px;border-top:1px solid var(--line);font-size:.8125rem}
+.ut[hidden],#utSum[hidden]{display:none}
+.utp{font-size:1.125rem;font-weight:700}
+.utp.bad{color:var(--brick)}.utp.ok{color:var(--teal)}
+.ut9{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;height:30px;align-items:end;margin:4px 0}
+.ut9 span{display:block;background:var(--teal);border-radius:2px 2px 0 0;min-height:2px}
+.ut9 span.z{background:var(--line)}
+.utm{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;font-size:.75rem;color:var(--muted);text-align:center}
+#utSum{margin:0 0 10px}
+/* cards that explain (Design room, Board room, Director) */
+.ux .bad{color:var(--brick);font-weight:600}.ux .ok{color:var(--teal);font-weight:600}
+.ux td.uc,.ux th.uc{text-align:center;font-variant-numeric:tabular-nums}
+.ux .sumbox{margin-top:12px;padding:10px 14px;border-left:3px solid var(--blue);background:var(--sunk);border-radius:0 8px 8px 0}
+.utlg{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;font-size:.8125rem;color:var(--muted);margin-top:8px}
+.utlg i{display:inline-block;width:22px;height:12px;border-radius:3px;vertical-align:middle;margin-right:5px}
+.utlg i.mk{width:3px;height:16px;border-radius:0;background:var(--ink)}
+/* Director Track: take-or-pay */
+.tprow{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,240px);gap:14px;align-items:center;margin:10px 0;padding:4px 8px;border-radius:8px}
+.tprow.mine{background:var(--sunk)}
+.tpbar{position:relative;height:26px}
+.tpbar:before{content:"";position:absolute;left:0;right:0;top:7px;height:12px;border-radius:6px;background:var(--grid)}
+.tpbar .pl{position:absolute;left:0;width:var(--plan);top:7px;height:12px;border-radius:6px;background:var(--blue)}
+.tpbar .mn,.tpbar .cq{position:absolute;top:0;width:3px;height:26px}
+.tpbar .mn{left:var(--min);background:var(--brick)}.tpbar .cq{left:var(--q);background:var(--ink)}
+.tpbar.edge .cq{left:calc(100% - 3px)}
+.tplg{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:.75rem;color:var(--muted);margin-top:3px}
+.tplg span:before{content:"";display:inline-block;width:3px;height:11px;margin-right:5px;vertical-align:-1px}
+.tplg .lmn:before{background:var(--brick)}.tplg .lcq:before{background:var(--ink)}
+@media(max-width:700px){.tprow{grid-template-columns:minmax(0,1fr)}}
+/* the slots the views are drawn into follow the room's 24px rhythm, like #flowB and #worthB; an empty slot takes no space */
+#shortB:empty,#topU:empty,#implD:empty{display:none}
+.room>#shortB:not(:empty){margin-bottom:var(--g5)}
+.room>#topU:not(:empty){margin-top:var(--g5)}
+
+.tprow .tpmine{display:block;width:fit-content;max-width:100%;margin-top:3px}

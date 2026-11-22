@@ -16,11 +16,12 @@ function rProduction(){
     <div class="card"><h3>Yearly planning</h3><p class="cap">Plain figures are actual; <i>italic</i> are planned deliveries and your forecast. Red means a shortage that month.</p><div class="scroll" id="ptab"></div></div>
     <div class="two"><div class="card"><h3>Commuter: deliveries, demand, stock</h3><div class="plot" id="gP1"></div></div>
       <div class="card"><h3>Trail: deliveries, demand, stock</h3><div class="plot" id="gP2"></div></div></div> <div id="flowP"></div>
-    <div id="conBox"></div><div id="leverBox"></div><div id="helpP" class="room-help"></div><h3 style="margin-top:4px">Suppliers</h3><div class="sgrid" id="sg"></div></div>`;
+    <div id="conBox"></div><div id="topU"></div><div id="leverBox"></div><div id="helpP" class="room-help"></div><h3 style="margin-top:4px">Suppliers</h3><p class="cap" id="utSum" hidden></p><div class="sgrid" id="sg"></div></div>`;
   SUPS.forEach((s,i)=>{
     const u=G.ui[i],card=document.createElement("div");card.className="sup";card.id="ps"+i;
     card.innerHTML=`<div class="hd"><b>${s.n}</b><span class="tag2" id="pt${i}"></span></div>
       <div class="meta">Lead time ${s.L} mo${s.L!==SUPS0[i].L?` <span class="flag-warn">(normally ${SUPS0[i].L})</span>`:""} · <span id="pcap${i}">capacity ${capOf(i)}k/month${capOf(i)>s.cap?` (${s.cap} + ${capOf(i)-s.cap} reserved)`:""}</span> for both bikes · +$${s.prem}/bike${s.prem!==SUPS0[i].prem?` <span class="flag-bad">(includes $${s.prem-SUPS0[i].prem} tariff)</span>`:""} · ${s.note}${s.blocked?`<br><b style="color:var(--brick)">Unavailable this year: it cannot build ${esc(s.blockedBy)}.</b>`:""}<br>Sign-up fee $${(s.K/1000).toFixed(2)}M when first used · change fee $${(s.F/1000).toFixed(2)}M per revision once the season clock starts</div>
+      <div class="ut" id="ut${i}" hidden></div>
       <div class="cg" id="cc${i}"></div><div class="tag2" id="cx${i}"></div>
       <table class="strip" id="stp${i}"></table>
       <div class="actions" style="margin-top:8px"><button class="btn" id="ap${i}" type="button">Apply to schedule</button><span class="tag2" id="pv${i}"></span></div>`;
@@ -73,7 +74,7 @@ function pNews(){
  * @param {string} [msg] - optional one-off status line (for example after Apply).
  */
 function pRefresh(msg){
-  saveGame();syncAll();flowRender("P");endRender();const m=G.m,a=G.acc,D=G.D;
+  saveGame();syncAll();utilRenderP();flowRender("P");endRender();const m=G.m,a=G.acc,D=G.D;
   if(!G.ins&&G.insShown!==studyOpen())renderInsP();   // swap the buy buttons for the "window closed" note when April arrives
   $("#plead").textContent=endPending()?"The selling season is over. Decide what to do with the leftover bikes below before October is played.":m===0?"Plan your schedule before the clock starts: changes are free until you press the first advance button. Production in a month arrives after the supplier's lead time, and nothing sells before April.":
     m<12?`It is ${FULL[m]}. You see results up to ${FULL[m-1]}. Revise future production if needed (each revision costs a change fee), then advance.${G.act?" Director Track: the levers below let you expedite a batch, spot-buy bikes or run a clearance sale.":""}`:"The season is over. Close the year to face the board."+((G.inv.C>0||G.inv.T>0)?" Bikes still in the warehouse are cleared at the year-end price.":"");
@@ -139,6 +140,6 @@ function pRefresh(msg){
       let sup=0;for(let t=3;t<=8;t++)sup+=proj[k].rec[t];
       const cr=critRatio(k,D,0),z=invN(cl(cr,0.01,0.99)),target=G.fc[k]*(1+z*D[k].cv)*6;
       return `${NAME[k]}: planned in-season deliveries ${num(sup)}k vs forecast demand ${num(G.fc[k]*6)}k. Critical ratio ${pc(cr)}, so a sensible total is about ${num(target)}k (before any top-up).`;});
-    cp.innerHTML=`<b>Coach.</b> ${lines.join("<br>")}<br>Fast suppliers let you add supply after you see real demand, but they cost more per bike and charge fees to change.${G.act?" On the Director Track, spot buys are a limited fast top-up (at most "+DR.SPOT_MAX_Q+"k, at a premium), so you can commit a little less up front than the critical ratio suggests, but they cannot rescue a plan that is badly short.":""}`;}
+    cp.innerHTML=peopleCoach(`<b>Coach.</b> ${lines.join("<br>")}<br>Fast suppliers let you add supply after you see real demand, but they cost more per bike and charge fees to change.${G.act?" On the Director Track, spot buys are a limited fast top-up (at most "+DR.SPOT_MAX_Q+"k, at a premium), so you can commit a little less up front than the critical ratio suggests, but they cannot rescue a plan that is badly short.":""}`);}
 }
 

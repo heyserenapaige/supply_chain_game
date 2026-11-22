@@ -15,7 +15,7 @@ function rDesign(){
       <div><div class="card"><h3>What your choices do</h3><p class="cap">Prices and costs are per bike; demand is thousands per month in season (April to September).</p>
         <table class="tbl" id="dsum"></table><div id="dchips" class="chips" style="margin-top:10px"></div><div class="callouts" id="deff"></div></div>
         <div class="card" style="margin-top:14px" id="comm"></div>
-        <div class="card" style="margin-top:14px" id="coachD" hidden></div> <div id="poolD"></div>
+        <div class="card" style="margin-top:14px" id="coachD" hidden></div> <div id="implD"></div><div id="poolD"></div>
         <div class="card" style="margin-top:14px"><h3>Your strategy (optional)</h3><p class="cap">One line on why. You will see it again at the end.</p>
         <textarea id="note" aria-label="Your strategy note" maxlength="240" placeholder="e.g. Chase margin on the Trail, keep the Commuter simple."></textarea></div>
         <div class="actions"><button class="btn go" id="lockD" type="button">Lock design and go to forecasting</button></div></div></div><div id="helpD" class="room-help"></div></div>`;
@@ -69,7 +69,7 @@ function updDesign(){
     {const co=COM.opts.find(x=>x.i===i);const gap=co.per.map((p,ki)=>(p.l>0.02&&Math.abs(p.mean/p.l-1)>0.25)?`${NAME[KEYS[ki]]} ${p.mean>p.l?"above":"below"} advertised`:null).filter(Boolean).join(", ");
       ex+=`<span class="chip c">Committee read: Commuter ${pctS(co.per[0].mean)} · Trail ${pctS(co.per[1].mean)}</span><span class="chip ${co.level==="agree"?"g":co.level==="mixed"?"a":"r"}">Analysts ${co.level}</span>${gap?`<span class="chip a">${gap}</span>`:""}`;}
     $("#sx"+i).innerHTML=ex;});
-  $("#comm").innerHTML=committeeHTML(COM,G.opts,y);drawCommittee(COM,G.opts,y);poolRender();
+  $("#comm").innerHTML=committeeHTML(COM,G.opts,y);drawCommittee(COM,G.opts,y);implRender();poolRender();
   const mp=supplyFor(G.opts,y).minPrem,mpB=supplyFor([],y).minPrem;
   const row=(l,f)=>`<tr><td class="l">${l}</td><td>${f("C")}</td><td>${f("T")}</td></tr>`;
   const w=(a,b,fm)=>fm(a)+(Math.abs(a-b)>1e-9?` <span class="tag2">(base ${fm(b)})</span>`:"");
@@ -85,6 +85,6 @@ function updDesign(){
   if((G.cfg.help>=1)){
     const a=benchD(D,G.opts,y),b=benchD(B,[],y);
     const pa=a[0].profit+a[1].profit,pb=b[0].profit+b[1].profit,cr=k=>critRatio(k,D,mp);
-    cd.innerHTML=`<div class="coach"><b>Coach.</b> Rough benchmark profit if you could supply a steady rate at the cheapest cost: <b>${M$(pa)}</b> with these options vs <b>${M$(pb)}</b> with none (${pa>=pb?"+":"−"}${M$(Math.abs(pa-pb))}). Critical ratios: Commuter ${pc(cr("C"))}, Trail ${pc(cr("T"))}. Above 50% means supply a bit more than demand; below means a bit less.</div>`;}
+    cd.innerHTML=`<div class="coach">${peopleCoach(`<b>Coach.</b> Rough benchmark profit if you could supply a steady rate at the cheapest cost: <b>${M$(pa)}</b> with these options vs <b>${M$(pb)}</b> with none (${pa>=pb?"+":"−"}${M$(Math.abs(pa-pb))}). Critical ratios: Commuter ${pc(cr("C"))}, Trail ${pc(cr("T"))}. Above 50% means supply a bit more than demand; below means a bit less.`)}</div>`;}
 }
 
