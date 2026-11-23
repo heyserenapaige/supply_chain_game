@@ -1,0 +1,29 @@
+/* ===== Course lens: the Board room card "Through the course's eyes". Display only. ===== */
+.lens{padding:0}
+.room>#lensB{margin:var(--g5) 0}
+#lensB:empty{display:none}
+.lens>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;min-height:48px;font-size:1rem}
+.lens>summary::-webkit-details-marker{display:none}.lens>summary::before{content:"\25B8";font-size:1.125rem;line-height:1}.lens[open]>summary::before{content:"\25BE"}
+.lens>summary .sub,.lens-s>summary .sub{font-weight:400;color:var(--muted);font-size:.9375rem}
+.lens>summary:focus-visible,.lens-s>summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+.lens-body{padding:var(--g3,12px) var(--g5,24px) var(--g5,24px)}
+.lens-s{border-top:1px solid var(--line);padding:2px 0}
+.lens-s>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 2px;min-height:44px}
+.lens-s>summary::-webkit-details-marker{display:none}.lens-s>summary::before{content:"\25B8";font-size:1rem}.lens-s[open]>summary::before{content:"\25BE"}
+.lens-b{padding:2px 4px 16px}
+.lens-b p{margin:0 0 10px}.lens-b table{margin:6px 0 12px}
+.lens-b .tbl td.l,.lens-b .tbl th.l{text-align:left}
+.lens-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+.lens-box{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--sunk)}
+.lens-box .list{margin:6px 0 0;padding-left:18px}.lens-box .list li{margin-bottom:6px}
+.lens-plot{max-width:460px;margin:6px 0 10px}.lens-svg{display:block;min-width:360px}
+.lens-calc{border:1px solid var(--line);border-radius:10px;padding:8px 14px 12px;margin:10px 0;background:var(--sunk)}
+.lens-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:6px 0;align-items:end}
+.lens-fields label,.lens-ta{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:.875rem;font-weight:600}
+.lens-fields input{font:inherit;font-weight:400;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:var(--ink)}
+.lens-fields input:focus-visible,.lens-ta textarea:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.lens-out{margin:6px 0;padding:8px 12px;border-left:3px solid var(--blue);background:var(--surface,#fff);border-radius:0 8px 8px 0}
+.lens-ta{margin:0 0 12px}.lens-ta textarea{font:inherit;font-weight:400;min-height:76px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:var(--ink);resize:vertical}
+.lens-act{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.lens code{font-size:.8125rem;background:var(--sunk);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+@media (max-width:640px){.lens-grid{grid-template-columns:minmax(0,1fr)}.lens-body{padding:8px 10px 14px}}

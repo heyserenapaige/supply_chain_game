@@ -46,8 +46,8 @@ with sync_playwright() as p:
     # ---------------- the Updates
     pg.goto(SCR);pg.wait_for_timeout(500);pg.click('#tab-changes');pg.wait_for_timeout(300)
     ent=pg.evaluate("[...document.querySelectorAll('#tp-changes details.about')].map(d=>({t:d.querySelector('summary').textContent.trim(),open:d.open,why:d.textContent.includes('Why.'),where:d.textContent.includes('Where.'),src:[...d.querySelectorAll('p.tag2 a')].map(a=>[a.textContent.trim().slice(0,40),a.href])}))")
-    expected=['Plain-English notes, and your plan against what happened','A stop at the end of September, and the closeout in both tracks','The Pooling card','Even spacing on every screen','The story: a new start, in its own tab','What it was worth: your order against every other order size','The supplier fee is now the sign-up fee',"Corrections from a check of the game's arithmetic",'Chart tooltips stay inside the chart','The people have faces','Kenny coaches, Rosa plans','How full are your suppliers?']
-    report('the Updates list has 32 entries in order, the twelve new ones last, each with a Why and a Where, and the newest three open',len(ent)==32 and all(f'Update {21+i}: {t}' in ent[20+i]['t'] for i,t in enumerate(expected)) and all(e['why'] and e['where'] for e in ent) and [e['open'] for e in ent[-3:]]==[True]*3 and not any(e['open'] for e in ent[:20]) and all(any(c in e['t'] for c in ('Both tracks','Analyst Track','Director Track')) for e in ent),f"{len(ent)} entries; last: {ent[-1]['t'][:60]}")
+    expected=['Plain-English notes, and your plan against what happened','A stop at the end of September, and the closeout in both tracks','The Pooling card','Even spacing on every screen','The story: a new start, in its own tab','What it was worth: your order against every other order size','The supplier fee is now the sign-up fee',"Corrections from a check of the game's arithmetic",'Chart tooltips stay inside the chart','The people have faces','Kenny coaches, Rosa plans','How full are your suppliers?','Through the course\u2019s eyes']
+    report('the Updates list has 33 entries in order, the thirteen new ones last, each with a Why and a Where, and the newest three open',len(ent)==33 and all(f'Update {21+i}: {t}' in ent[20+i]['t'] for i,t in enumerate(expected)) and all(e['why'] and e['where'] for e in ent) and [e['open'] for e in ent[-3:]]==[True]*3 and not any(e['open'] for e in ent[:20]) and all(any(c in e['t'] for c in ('Both tracks','Analyst Track','Director Track')) for e in ent),f"{len(ent)} entries; last: {ent[-1]['t'][:60]}")
     # the closeout entry quotes the same numbers
     pg.click('#chgOpen');pg.wait_for_timeout(200);upd=pg.inner_text('#tp-changes')
     report('the closeout entry in the Updates quotes the rules\' own numbers and says that dumping leaves results unchanged',rule in upd and 'If you dump, results are exactly as before' in upd)
@@ -56,10 +56,11 @@ with sync_playwright() as p:
     report('the story entry lists its eight sources, and each link goes to the right reference',[x[1] for x in story]==want,str([x[0] for x in story][:3]))
     # ---------------- the References
     rl=pg.evaluate("[...document.querySelectorAll('#g-refs li')].map((li,i)=>({id:li.id,href:li.querySelector('a').href,rel:li.querySelector('a').rel,tgt:li.querySelector('a').target,sup:li.querySelector('.tag2').textContent.includes('Supports:'),chips:[...li.querySelectorAll('.chip')].map(c=>c.textContent.trim())}))")
-    new=rl[30:]
-    okfmt=len(rl)==len(refs)==38 and all(r['id']==f'ref-{i+1}' and r['rel']=='noopener noreferrer' and r['tgt']=='_blank' and r['sup'] and r['href'].startswith('https://') for i,r in enumerate(rl))
+    new=rl[30:38];newer=rl[38:]
+    okfmt=len(rl)==len(refs)==45 and all(r['id']==f'ref-{i+1}' and r['rel']=='noopener noreferrer' and r['tgt']=='_blank' and r['sup'] and r['href'].startswith('https://') for i,r in enumerate(rl))
     status=[r['chips'][-1] for r in new]
-    report('the reference list has 38 numbered sources; each opens in a new tab safely; all eight new pages were opened and say "Opened and checked"',okfmt and status==['Opened and checked']*8,str(status))
+    status2=[r['chips'][-1] for r in newer]
+    report('the reference list has 45 numbered sources; each opens in a new tab safely; the eight sources added for the story and the seven added for the real-world examples were all opened and say "Opened and checked"',okfmt and status==['Opened and checked']*8 and status2==['Opened and checked']*7,str(status)+str(status2))
     s=lambda k:next(r for r in refs if r['k']==k)['s']
     facts=[('canton','213 feet'),('canton','21 feet'),('canton','37%'),('canton','steepest officially recorded'),('dd','50-mile'),('dd','13 of the steepest hills'),('dd','dismounting'),('bud','half-mile oval'),('aca','Tuesday and Wednesday'),('aca','April to September'),('acanow','Tuesday Night and Wednesday Night'),('acanow','April to July'),('cx','mud'),('cx','Riverview Park'),('hr','Healthy Ride'),('hr','400 cyclists'),('wesa13','continuous forward motion'),('wesa13','cobblestones'),('wesa13','front wheel'),('wesa13','one-tenth of a mile')]
     bad=[f for f in facts if f[1] not in s(f[0])]

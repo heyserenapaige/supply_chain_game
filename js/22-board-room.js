@@ -35,13 +35,13 @@ function rBoard(){
       <tr><td class="l">Leftover at year end (k)</td><td>${num(R.left.C,1)}</td><td>${num(R.left.T,1)}</td></tr>
       <tr><td class="l">Lost sales (k)</td><td>${num(R.acc.lost.C,1)}</td><td>${num(R.acc.lost.T,1)}</td></tr>${R.retCost>0?`<tr><td class="l">Returns and warranty (inside revenue)</td><td colspan="2">${fmt(R.retCost)}</td></tr>`:""}</table>
       <p class="note" style="margin-top:10px">${ev} Market this year: <b>${R.theme}</b>.${R.ins?` ${insVerdict(R)}`:""}</p>${R.actLog&&R.actLog.length?`<h4 class="sub4">What you did this season</h4><ul class="list">${R.actLog.map(l=>`<li><b>${MON[Math.min(l.m,11)]}:</b> ${esc(l.txt)}</li>`).join("")}</ul>`:""}</div></div>
-    <div id="worthB"></div><div id="shortB"></div>
+    <div id="worthB"></div><div id="shortB"></div><div id="lensB"></div>
     <div class="card"><h3>Supply against demand, month by month</h3><p class="cap">The thick line is demand, which is what perfect foresight would have supplied. Where your blue line falls below it you ran out of bikes and lost sales; where it sits well above it, bikes piled up and some were left over.${G.cfg.help>=2?" The dashed teal line is the best fixed schedule in hindsight.":""}</p>
       <div class="split"><div><div class="plot" id="scC"></div><p class="tag2" id="scCn"></p></div><div><div class="plot" id="scT"></div><p class="tag2" id="scTn"></p></div></div><div class="legend" id="scLg"></div></div>
     <div class="card"><h3>Forecasts against reality</h3><p class="cap">Every estimate shown as a share of the demand that really happened. Dots to the right of the dashed line were too high; to the left, too low.</p><div class="plot" id="fcR"></div></div>
     <div id="flowB"></div> <div id="helpB" class="room-help"></div>
     <div class="actions"><button class="btn go" id="nxt" type="button">${last?"See final results":"Start year "+(R.y+2)}</button></div></div>`;
-  buildHelpB(R);drawSupply(R);drawForecastReality(R);flowRender("B");worthRender(R);shortRender(R);
+  buildHelpB(R);drawSupply(R);drawForecastReality(R);flowRender("B");worthRender(R);shortRender(R);lensRender(R);
   $("#nxt").addEventListener("click",()=>{if(last){finishGame();}else{G.y++;startYear();render();}});
 }
 /**

@@ -174,6 +174,7 @@ function rFinal(){
     ${shareCardHTML()}
     <div class="card"><h3>What to take away</h3><p class="cap">Built from your own results, biggest dollar impact first.</p>
       <div class="tks">${tk.map(x=>`<div class="tk t-${x.tone}"><b>${x.title}</b><p>${x.what}</p><p class="try"><b>${x.lab||"Try next time"}:</b> ${x.tip}</p></div>`).join("")}</div></div>
+    ${lensOn()?lensFinalHTML():""}
     <div class="card"><h3>Financial summary</h3><p class="cap">Costs are production and holding. Administrative costs are sign-up fees, change fees and market research. Gross margin is revenue minus costs and administrative costs.${S(r=>r.retCost||0)>0?` Revenue is net of ${M$(S(r=>r.retCost||0))} of returns and warranty costs.`:""}</p>
       <h4 class="sub4">Cumulative totals</h4>
       <div class="scroll"><table class="tbl"><tr><th class="l"></th><th>Commuter<span class="model">Parkway</span></th><th>Trail<span class="model">Canton</span></th><th>Total</th></tr>
