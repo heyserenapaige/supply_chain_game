@@ -41,7 +41,7 @@ with sync_playwright() as p:
     b=p.chromium.launch()
     # ================= 1. gating and the help dropdown
     pg=fresh(b);play(pg,help=0);s0=pg.evaluate(SECS);setHelp(pg,1);s1=pg.evaluate(SECS);setHelp(pg,2);s2=pg.evaluate(SECS);setHelp(pg,0);s3=pg.evaluate(SECS)
-    FULL_=['concepts','fit','svc','var','dual','real','board','notes']
+    FULL_=['concepts','fit','svc','var','bw','dual','real','board','notes']
     report('Off shows only the notes and downloads; Coach and Planner show every analysis section; changing the help dropdown shows or hides it at once',s0==['notes'] and s1==FULL_ and s2==FULL_ and s3==['notes'],f'Off {s0}; Coach {s1}; Planner {s2}; Off again {s3}')
     # ================= 2. display only
     pg=fresh(b);play(pg,help=2);before=pg.evaluate("()=>JSON.stringify([window.__vc.G().results,window.__vc.G().prod,window.__vc.G().fc,window.__vc.G().cfg])");pg.evaluate("()=>{const G=window.__vc.G();lensRender(G.results[0]);lensRender(G.results[0]);lensDual(G.results[0]);lensBike(G.results[0],'C')}");after=pg.evaluate("()=>JSON.stringify([window.__vc.G().results,window.__vc.G().prod,window.__vc.G().fc,window.__vc.G().cfg])")
@@ -122,6 +122,78 @@ with sync_playwright() as p:
     cited={tr['keys'][n-1] for n in tr['on']['n']}
     report('the tariff example appears only in a Tariff year, and cites the two sources that were opened',len(onT)==1 and not offT and {'nrf','komo'}<=cited,f"{tr['on']['heads']} / {tr['off']['heads']}; cites {sorted(cited)}")
     q.close()
+    # ================= 4c. the Production room's advice and the course card use the same cost
+    CONS=r"""()=>{const G=window.__vc.G(),D=G.D,out={};for(const k of ['C','T']){const c=lensCalc(D[k].P,G.cmin[k],clearUnit(k,D),G.fc[k]*6,D[k].cv);
+        out[k]={line:`Critical ratio ${pc(c.cr)}`,tail:`so a sensible total is about ${num(c.target)}k`,old:pc(critRatio(k,D,0)),mp:G.cmin[k]-D[k].c}}
+      return {exp:out,text:document.querySelector('#coachP').textContent}}"""
+    res=[]
+    for label,opts in (('normal',(0,2)),('smart display blocks the free supplier',None)):
+        q=fresh(b)
+        if opts is None:opts=(q.evaluate("()=>OPTS.findIndex(o=>o.n==='Smart display')"),)
+        play_start=q.evaluate(START,{'seed':'lens1','track':'analyst','opts':list(opts),'plan':'fast','help':2,'fresh':True});q.wait_for_timeout(200)
+        r=q.evaluate(CONS);ok=all(v['line'] in r['text'] and v['tail'] in r['text'] for v in r['exp'].values())
+        note='counting the cheapest supplier open to you' in r['text'];premium=any(v['mp']>0.005 for v in r['exp'].values())
+        differs=any(v['old']!=v['line'].replace('Critical ratio ','') for v in r['exp'].values())
+        res.append((label,ok,note==premium,premium,differs));q.close()
+    report('the Production room\u2019s Coach advice gives the same critical ratio and target as the course card, including when a blocked supplier raises the cheapest cost (and says so only then)',
+      res[0][1] and res[0][2] and not res[0][3] and not res[0][4] and res[1][1] and res[1][2] and res[1][3] and res[1][4],str(res))
+
+    # ================= 4d. the bullwhip meter: did your orders amplify demand?
+    RAW=r"""()=>window.__vc.G().hist.map(h=>({dem:h.dem,lots:(h.lots||[]).map(l=>({k:l.k,q:l.q,t:l.t}))}))"""
+    PAGE=r"""()=>{const d=document.querySelector('#lensCard details[data-lens=bw]');if(!d)return null;
+      const row=k=>[...d.querySelector('tr[data-k='+k+']').children].map(c=>c.textContent.trim());
+      const ps=[...d.querySelectorAll('p')].map(p=>p.textContent),li=[...d.querySelectorAll('ul.list li')].map(l=>l.textContent);
+      return {C:row('C'),T:row('T'),B:row('B'),box:(d.querySelector('.sumbox')||{}).textContent,ps,li,
+        months:[...d.querySelectorAll('tr[data-m]')].map(r=>[...r.children].map(c=>c.textContent.trim()))}}"""
+    def cvp(a):
+        n=len(a);m=sum(a)/n
+        return None if m<=0 else (sum((x-m)**2 for x in a)/n)**.5/m
+    def indep(bw_raw):
+        bw_ser={k:{'d':[0]*12,'o':[0]*12} for k in 'CT'};lq=lw=0
+        for m,h in enumerate(bw_raw):
+            for k in 'CT':bw_ser[k]['d'][m]=(h['dem'] or {}).get(k,0) or 0
+            for l in h['lots']:
+                t=l['t'] if isinstance(l['t'],(int,float)) else m;t=max(0,min(11,t));bw_ser[l['k']]['o'][t]+=l['q'];lq+=l['q'];lw+=l['q']*max(0,m-t)
+        bo=[bw_ser['C']['o'][i]+bw_ser['T']['o'][i] for i in range(12)];bd=[bw_ser['C']['d'][i]+bw_ser['T']['d'][i] for i in range(12)]
+        return bw_ser,{'o':bo,'d':bd},(lw/lq if lq else None),sum(1 for v in bo if v>0.05),(max(bo)/sum(bo) if sum(bo) else 0)
+    def bw_close(a,b_,tol=0.006):return a is not None and abs(a-b_)<=tol
+    ok_num=[];bw_verd=[]
+    q=fresh(b);play(q,seed='lens1',plan='A',opts=(0,2));q.evaluate(OPEN)
+    bw_raw=q.evaluate(RAW);pg_=q.evaluate(PAGE);bw_ser,bw_both,bw_lag,bw_months,bw_peak=indep(bw_raw)
+    import re as _re
+    def flt(t):return float(t.replace('\u00d7','').replace(',',''))
+    for k,sr in (('C',bw_ser['C']),('T',bw_ser['T']),('B',bw_both)):
+        sr_d=sr['d'];sr_o=sr['o'];cd,co=cvp(sr_d),cvp(sr_o)
+        bw_cells=pg_[k];ok_num.append(bw_close(co,flt(bw_cells[1])) and bw_close(cd,flt(bw_cells[2])) and bw_close(co/cd,flt(bw_cells[3])))
+    bw_tot=_re.findall(r'(\d+)k',[p for p in pg_['ps'] if p.startswith('You ordered')][0])
+    ok_tot=[int(x) for x in bw_tot]==[round(sum(bw_ser['C']['o'])),round(sum(bw_ser['T']['o'])),round(sum(bw_ser['C']['d'])),round(sum(bw_ser['T']['d']))]
+    bw_li=' '.join(pg_['li']);ok_li=(f'took {bw_lag:.1f} months' in bw_li) and (f'orders in {bw_months} of 12 months' in bw_li) and (f'held {round(bw_peak*100)}%' in bw_li)
+    ok_m=all(bw_close(float(pg_['months'][i][1]) if pg_['months'][i][1]!='\u2013' else 0,bw_ser['C']['d'][i],0.06) and bw_close(float(pg_['months'][i][2]) if pg_['months'][i][2]!='\u2013' else 0,bw_ser['C']['o'][i],0.06) for i in range(12))
+    q.close()
+    report('the bullwhip meter equals an independent calculation from the raw monthly history: bunching of orders and of demand, the ratio (each bike and both), the totals, the lead time, the months ordered in, the biggest month, and every month of the table',
+      all(ok_num) and ok_tot and ok_li and ok_m,f'numbers {ok_num}; totals {ok_tot} {bw_tot}; list {ok_li} ({bw_lag:.2f}, {bw_months}, {bw_peak:.2f}); bw_months {ok_m}')
+    # the three readings of the ratio, from three different ordering styles
+    BUILD=r"""(sch)=>{const vc=window.__vc;vc.newGame({events:true,help:2,seed:'bw1',track:'analyst',fire:false});const G=vc.G();G.opts=[0,2];G.D=vc.calcDesign(G.opts,G.y);document.getElementById('lockD').click();G.fc={C:G.cons.C,T:G.cons.T};document.getElementById('lockF').click();
+      sch.forEach(a=>vc.applySchedule(...a));while(vc.G().m<12)vc.stepMonth();vc.closeYear();G.phase='board';vc.render();}"""
+    for name,sch,word in (('bunched',[[0,0,4,120,0]],'more bunched than'),('spread',[[0,0,3,10,6],[0,0,4,10,6],[1,0,5,10,6],[2,2,6,10,6],[2,2,7,10,6],[3,3,8,10,6]],'more spread over'),('similar',[[0,0,4,27,12],[1,0,0,28,12],[1,1,6,21,9]],'about as bunched as')):
+        q=fresh(b);q.evaluate(BUILD,sch);q.evaluate(OPEN);r=q.evaluate(PAGE);bw_rat=flt(r['B'][3]);bw_bx=r['box'] or ''
+        bw_ok=(bw_rat>=1.1 and 'more bunched than' in bw_bx) if name=='bunched' else (bw_rat<=0.9 and 'spread over more months' in bw_bx) if name=='spread' else (0.9<bw_rat<1.1 and 'about as bunched as' in bw_bx)
+        bw_verd.append((name,bw_rat,bw_ok));q.close()
+    # it shows nothing, rather than guess, when the year's monthly history is not available
+    q=fresh(b);play(q,seed='lens1',plan='A',opts=(0,2))
+    bw_guard=q.evaluate("()=>{const G=window.__vc.G(),R=G.results[0];return [lensBullHTML(Object.assign({},R,{y:G.y+1})),(()=>{const h=G.hist;G.hist=null;const v=lensBullHTML(R);G.hist=h;return v})(),lensBullHTML(R).length>200]}")
+    q.close()
+    report('the bullwhip meter reads the three styles correctly (one early bunch, spread across months, and about the same as demand) and shows nothing when the year\u2019s monthly history is missing',
+      all(v[2] for v in bw_verd) and bw_guard==['', '', True],f'{bw_verd}; bw_guard {bw_guard[:2]} {bw_guard[2]}')
+    # bw_both tables stay whole on phones: every cell inside its box and text at 12px or more
+    WHOLE=r"""()=>{const d=document.querySelector('#lensCard details[data-lens=bw]');d.open=true;d.querySelector('details.lens-m').open=true;
+      return [...d.querySelectorAll('.bw-t')].map(t=>{const s=t.closest('.scroll').getBoundingClientRect();return {over:[...t.querySelectorAll('th,td')].some(c=>c.getBoundingClientRect().right>s.right+1),font:Math.min(...[...t.querySelectorAll('th,td')].map(c=>parseFloat(getComputedStyle(c).fontSize)))}})}"""
+    bw_fit=[]
+    for w in (320,360,390,768,1280):
+        q=fresh(b,w=w);play(q,seed='lens1',plan='rich',opts=(0,2));q.evaluate(OPEN);r=q.evaluate(WHOLE);bw_fit.append((w,[x['over'] for x in r],min(x['font'] for x in r)));q.close()
+    report('both bullwhip tables show every column without sideways scrolling at 320, 360, 390, 768 and 1280 px, with text at 12px or more',
+      all(not any(o) and f>=12 for _,o,f in bw_fit),str(bw_fit))
+
     # ================= 5. strategic fit
     pg=fresh(b);play(pg,seed='lens1',plan='fast',opts=(13,));pg.evaluate(OPEN)
     F=pg.evaluate(r"""()=>{const G=window.__vc.G(),R=G.results[0],S=lensShares(R),pts=lensFrontier(R);const lots={C:0,T:0};G.hist.forEach(h=>h.lots.forEach(l=>lots[l.k]+=l.q));
@@ -187,8 +259,8 @@ with sync_playwright() as p:
     fin=pg.evaluate(r"""()=>{const G=window.__vc.G(),by={};G.results.forEach(R=>lensConcepts(R).forEach(c=>{(by[c.id]=by[c.id]||[]).push(R.y+1)}));const host=document.querySelector('#lensFinal');return {phase:G.phase,n:G.results.length,exp:Object.keys(by).map(id=>[lensConcepts(G.results[by[id][0]-1]).find(c=>c.id===id).term,by[id].join(', ')]),got:host?[...host.querySelectorAll('tbody tr')].map(r=>[r.children[0].textContent.trim(),r.children[1].textContent.trim()]):null}}""")
     report('the final screen lists each idea your game used and the years it appeared, equal to an independent tally of the four results',fin['phase']=='final' and fin['n']==4 and fin['got']==fin['exp'],str(fin)[:200]);pg.close()
     # ================= 11. guide, glossary, updates
-    pg=fresh(b);g=pg.evaluate("()=>({guide:guideHTML(),upd:changesHTML()})");terms=['In-stock probability','Strategic fit','Efficient frontier','Push\u2013pull boundary','Dual price','Bias and noise','Days of supply']
-    report('the Guide has the "what is real and what is a game setting" card, the glossary has the seven new terms, and Updates has the new entry',('id="g-real"' in g['guide']) and all('<dt>'+t+'</dt>' in g['guide'] for t in terms) and 'Through the course\u2019s eyes' in g['upd'] and 'Update 33' in g['upd'],'');pg.close()
+    pg=fresh(b);g=pg.evaluate("()=>({guide:guideHTML(),upd:changesHTML()})");terms=['In-stock probability','Strategic fit','Efficient frontier','Push\u2013pull boundary','Dual price','Bias and noise','Days of supply','Bullwhip effect']
+    report('the Guide has the "what is real and what is a game setting" card, the glossary has the eight new terms, and Updates has the new entry',('id="g-real"' in g['guide']) and all('<dt>'+t+'</dt>' in g['guide'] for t in terms) and 'Through the course\u2019s eyes' in g['upd'] and 'Update 33' in g['upd'],'');pg.close()
     # ================= 12. layout, contrast, keyboard, chart labels
     CONTRAST=r"""(root)=>{const parse=s=>{const m=s.match(/rgba?\(([^)]+)\)/);const a=m[1].split(/[ ,\/]+/).map(Number);return {r:a[0],g:a[1],b:a[2],a:a.length>3?a[3]:1}};
  const lum=c=>{const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b)};

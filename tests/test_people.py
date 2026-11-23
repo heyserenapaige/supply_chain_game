@@ -7,7 +7,7 @@
 (6) Accessibility: every face is hidden from screen readers and sits beside the person's name as text.
 (7) The "Show portraits" option hides every face, restores the plain layouts, is saved on the device, and Reset brings the faces back.
 (8) Layout: nothing past the edge at five widths, light and dark, at normal and at the largest text with extra spacing; the avatar size and the closing row's columns follow the width.
-(9) The page stays within its weight budget (no more than 100 KB over the original 753,016 bytes; the faces took about 30 KB, the utilization views about 17 KB and the course lens about 38 KB).   (10) No page errors."""
+(9) The page stays within its weight budget (no more than 130 KB over the original 753,016 bytes; the faces took about 30 KB, the utilization views about 17 KB, the course lens about 38 KB and, with the real-world examples and the bullwhip meter, about 60 KB).   (10) No page errors."""
 import os,sys,tempfile,json
 from playwright.sync_api import sync_playwright
 from common import *
@@ -163,7 +163,7 @@ with sync_playwright() as p:
     report('layout: the Board room and the Story tab have nothing past the edge at 1280, 900, 560, 390 and 320 px wide, in light and dark, at normal text and at the largest text with extra spacing; the Board avatar is 84 px wide and 56 px on a phone, the quote faces 72 px (56 px on a phone), and the closing row has 7, 4 or 2 columns (4 or 2 at larger text)',not lay,f"20 combinations by 2 screens; problems ({len(lay)}): {lay[:6]}")
     # ---------------------------------------------------------------- 9. page weight, 10. errors
     size=os.path.getsize(GAME)
-    report('the page stays within its weight budget of 100 KB over the original (the people\'s parts library is shared, not repeated for each of the 13 people; the budget was raised from 30 KB when the utilization views were added, and from 50 KB when the course lens was added)',size-BASE_BYTES<=100000,f"{size:,} bytes, {size-BASE_BYTES:+,} on {BASE_BYTES:,} ({(size-BASE_BYTES)/BASE_BYTES:+.1%})")
+    report('the page stays within its weight budget of 130 KB over the original (the people\'s parts library is shared, not repeated for each of the 13 people; the budget was raised from 30 KB when the utilization views were added, from 50 KB when the course lens was added, and from 100 KB when Package C began, since it adds new teaching content)',size-BASE_BYTES<=130000,f"{size:,} bytes, {size-BASE_BYTES:+,} on {BASE_BYTES:,} ({(size-BASE_BYTES)/BASE_BYTES:+.1%})")
     report('no page errors',not errs,str(errs[:2]))
     b.close()
 finish()

@@ -57,10 +57,10 @@ with sync_playwright() as p:
     # ---------------- the References
     rl=pg.evaluate("[...document.querySelectorAll('#g-refs li')].map((li,i)=>({id:li.id,href:li.querySelector('a').href,rel:li.querySelector('a').rel,tgt:li.querySelector('a').target,sup:li.querySelector('.tag2').textContent.includes('Supports:'),chips:[...li.querySelectorAll('.chip')].map(c=>c.textContent.trim())}))")
     new=rl[30:38];newer=rl[38:]
-    okfmt=len(rl)==len(refs)==45 and all(r['id']==f'ref-{i+1}' and r['rel']=='noopener noreferrer' and r['tgt']=='_blank' and r['sup'] and r['href'].startswith('https://') for i,r in enumerate(rl))
+    okfmt=len(rl)==len(refs)==47 and all(r['id']==f'ref-{i+1}' and r['rel']=='noopener noreferrer' and r['tgt']=='_blank' and r['sup'] and r['href'].startswith('https://') for i,r in enumerate(rl))
     status=[r['chips'][-1] for r in new]
     status2=[r['chips'][-1] for r in newer]
-    report('the reference list has 45 numbered sources; each opens in a new tab safely; the eight sources added for the story and the seven added for the real-world examples were all opened and say "Opened and checked"',okfmt and status==['Opened and checked']*8 and status2==['Opened and checked']*7,str(status)+str(status2))
+    report('the reference list has 47 numbered sources; each opens in a new tab safely; the eight sources added for the story, the seven added for the real-world examples and the two added for the port queue were all opened and say "Opened and checked"',okfmt and status==['Opened and checked']*8 and status2==['Opened and checked']*9,str(status)+str(status2))
     s=lambda k:next(r for r in refs if r['k']==k)['s']
     facts=[('canton','213 feet'),('canton','21 feet'),('canton','37%'),('canton','steepest officially recorded'),('dd','50-mile'),('dd','13 of the steepest hills'),('dd','dismounting'),('bud','half-mile oval'),('aca','Tuesday and Wednesday'),('aca','April to September'),('acanow','Tuesday Night and Wednesday Night'),('acanow','April to July'),('cx','mud'),('cx','Riverview Park'),('hr','Healthy Ride'),('hr','400 cyclists'),('wesa13','continuous forward motion'),('wesa13','cobblestones'),('wesa13','front wheel'),('wesa13','one-tenth of a mile')]
     bad=[f for f in facts if f[1] not in s(f[0])]
@@ -68,7 +68,7 @@ with sync_playwright() as p:
     # every citation in the Guide and Play tab resolves to the right reference, and each new source is cited somewhere
     pg.click('#tab-play');pg.wait_for_timeout(200);c1=pg.evaluate("[...document.querySelectorAll('#tp-play sup.ref a')].map(a=>[a.textContent,a.href])");pg.click('#tab-story');pg.wait_for_timeout(200);c1+=pg.evaluate("[...document.querySelectorAll('#tp-story sup.ref a')].map(a=>[a.textContent,a.href])")
     pg.click('#tab-guide');pg.wait_for_timeout(200);c2=pg.evaluate("[...document.querySelectorAll('#tp-guide sup.ref a')].map(a=>[a.textContent,a.href])")
-    cites=c1+c2;badc=[c for c in cites if not (re.fullmatch(r'\[(\d+)\]',c[0]) and 1<=int(c[0][1:-1])<=38 and rl[int(c[0][1:-1])-1]['href']==c[1])]
+    cites=c1+c2;badc=[c for c in cites if not (re.fullmatch(r'\[(\d+)\]',c[0]) and 1<=int(c[0][1:-1])<=len(rl) and rl[int(c[0][1:-1])-1]['href']==c[1])]
     used={int(c[0][1:-1]) for c in cites}|{int(re.search(r'\[(\d+)\]',x[0]).group(1)) if re.search(r'\[(\d+)\]',x[0]) else 0 for e in ent for x in e['src']}
     unused=[n for n in range(31,39) if n not in used and n not in {rl.index(r)+1 for r in rl if r['href'] in [x[1] for x in story]}]
     report('every numbered citation in the Story, Play and Guide tabs points at the reference with that number, and each of the eight new sources is cited',not badc and not unused,f'{len(cites)} citations; bad {badc[:2]}; unused {unused}')

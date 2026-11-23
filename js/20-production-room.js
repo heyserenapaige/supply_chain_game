@@ -83,7 +83,7 @@ function pRefresh(msg){
   let hp=null;if(G.cfg.help>=2){hp=evalFuture(G.prod,600);stats.push(["If unchanged: expected profit",M$(hp.mean)],["Chance of a failed review",riskPct(hp.pFail,600)]);}
   $("#pst").innerHTML=stats
     .map(x=>`<div class="stat"><div class="k">${x[0]}</div><div class="v">${x[1]}</div></div>`).join("");
-  $("#pnews").innerHTML=pNews()+(msg?`<div class="news good">${msg}</div>`:"");
+  $("#pnews").innerHTML=pNews()+(msg?`<div class="news good">${msg}</div>`:"")+pqMonthHTML();
   $("#insP").hidden=!(G.ins||m<=3);
   $("#adv").hidden=m>=12;$("#advAll").hidden=m>=12;$("#close").hidden=m<12;
   if(m<12)$("#adv").textContent="Advance: simulate "+FULL[m];
@@ -138,8 +138,8 @@ function pRefresh(msg){
   if((G.cfg.help>=1)){
     const lines=KEYS.map(k=>{
       let sup=0;for(let t=3;t<=8;t++)sup+=proj[k].rec[t];
-      const cr=critRatio(k,D,0),z=invN(cl(cr,0.01,0.99)),target=G.fc[k]*(1+z*D[k].cv)*6;
-      return `${NAME[k]}: planned in-season deliveries ${num(sup)}k vs forecast demand ${num(G.fc[k]*6)}k. Critical ratio ${pc(cr)}, so a sensible total is about ${num(target)}k (before any top-up).`;});
+      const mp=G.cmin?Math.max(0,G.cmin[k]-D[k].c):0,cr=critRatio(k,D,mp),z=invN(cl(cr,0.01,0.99)),target=G.fc[k]*(1+z*D[k].cv)*6;   // mp: the premium on the cheapest supplier open to you (0 when the free one is open), the same cost the Worth card and the course card use
+      return `${NAME[k]}: planned in-season deliveries ${num(sup)}k vs forecast demand ${num(G.fc[k]*6)}k. Critical ratio ${pc(cr)}${mp>0.005?" (counting the cheapest supplier open to you)":""}, so a sensible total is about ${num(target)}k (before any top-up).`;});
     cp.innerHTML=peopleCoach(`<b>Coach.</b> ${lines.join("<br>")}<br>Fast suppliers let you add supply after you see real demand, but they cost more per bike and charge fees to change.${G.act?" On the Director Track, spot buys are a limited fast top-up (at most "+DR.SPOT_MAX_Q+"k, at a premium), so you can commit a little less up front than the critical ratio suggests, but they cannot rescue a plan that is badly short.":""}`);}
 }
 

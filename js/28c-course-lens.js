@@ -107,6 +107,44 @@ function lensVarHTML(R){
   <p class="sumbox">${rows.map(hint).join(" ")}</p>
   <p class="tag2">Group forecasts go wrong in familiar ways: a dominant voice pulls everyone, groupthink hides doubts, one outlier drags the average, and people stop thinking for themselves once there is a consensus to lean on.</p>`;}
 
+/* ---------- 4b. Did your orders amplify demand? (the bullwhip meter, stage 1) ---------- */
+/** One stage only: your orders to your suppliers against customer demand, month by month, from the year's own history. No new mechanics; display only.
+ *  Orders are counted in the month they were placed (each delivered batch remembers it), demand in the month customers wanted the bike.
+ *  Bunching is the coefficient of variation of the twelve monthly figures; the amplification ratio is bunching of orders over bunching of demand. */
+function lensBull(R){
+  if(R.y!==G.y||!G.hist||G.hist.length<12)return null;
+  const cv=a=>{const m=a.reduce((s,v)=>s+v,0)/a.length;if(!(m>0))return null;return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length)/m;};
+  const per={},lag={q:0,w:0};
+  KEYS.forEach(k=>{const d=Array(12).fill(0),o=Array(12).fill(0);
+    G.hist.forEach((h,m)=>{d[m]=(h.dem&&h.dem[k])||0;(h.lots||[]).forEach(l=>{if(l.k!==k)return;const t0=Number.isFinite(l.t)?Math.max(0,Math.min(11,l.t)):m;o[t0]+=l.q;lag.q+=l.q;lag.w+=l.q*Math.max(0,m-t0);});});
+    per[k]={d,o};});
+  const both={d:per.C.d.map((v,i)=>v+per.T.d[i]),o:per.C.o.map((v,i)=>v+per.T.o[i])};
+  const sum=a=>a.reduce((s,v)=>s+v,0),row=s=>{const cd=cv(s.d),co=cv(s.o);return {d:s.d,o:s.o,totD:sum(s.d),totO:sum(s.o),cvD:cd,cvO:co,ratio:cd&&co!=null?co/cd:null};};
+  const rows={C:row(per.C),T:row(per.T),B:row(both)};
+  const months=both.o.filter(v=>v>0.05).length,peak=sum(both.o)>0?Math.max(...both.o)/sum(both.o):0;
+  return {rows,months,peak,lag:lag.q>0?lag.w/lag.q:null};}
+function lensBullHTML(R){const B=lensBull(R);if(!B)return "";
+  const f=v=>v==null?"\u2013":num(v,2),x=v=>v==null?"\u2013":num(v,2)+"\u00d7",cell=v=>v>0.05?num(v,1):"\u2013";
+  const r=B.rows.B.ratio,word=v=>v==null?"":v>=1.1?"more bunched than":v<=0.9?"more spread out than":"about as bunched as";
+  const verdict=r==null?"There was not enough ordering or demand this year to compare.":r>=1.1?`Your orders were more bunched than customer demand (ratio ${num(r,2)}). Orders piling into a few months while demand is spread out is where the bullwhip effect starts, and batching and long lead times both push that way.`
+    :r<=0.9?`Your orders were spread over more months than customer demand (ratio ${num(r,2)}), so they smoothed demand instead of amplifying it. Ordering ahead does that; the price is stock you carry before the season starts.`
+    :`Your orders were about as bunched as customer demand (ratio ${num(r,2)}).`;
+  const names={C:"Commuter",T:"Trail",B:"Both bikes"};
+  const fee=R.revFees>0?` (fees ${M$(R.revFees)})`:"";
+  return `<p>In a supply chain, orders tend to swing more than the demand behind them, and the swings grow as you move upstream. That is the <b>bullwhip effect</b>. This is a one-stage version: your orders to your suppliers against customer demand, month by month.</p>
+  <div class="scroll"><table class="tbl bw-t"><caption>Bunching of your orders and of customer demand, and the ratio between them</caption><thead><tr><th scope="col" class="l">Bike</th><th scope="col" class="uc">Orders</th><th scope="col" class="uc">Demand</th><th scope="col" class="uc">Ratio</th></tr></thead><tbody>
+  ${["C","T","B"].map(k=>{const s=B.rows[k];return `<tr data-k="${k}"><td class="l"><b>${names[k]}</b></td><td class="uc">${f(s.cvO)}</td><td class="uc">${f(s.cvD)}</td><td class="uc"><b>${x(s.ratio)}</b></td></tr>`;}).join("")}</tbody></table></div>
+  <p class="sumbox">${verdict}</p>
+  <p>You ordered ${num(B.rows.C.totO,0)}k Commuter and ${num(B.rows.T.totO,0)}k Trail bikes this year, for customer demand of ${num(B.rows.C.totD,0)}k and ${num(B.rows.T.totD,0)}k.</p>
+  <details class="lens-m"><summary>Month by month</summary><div class="scroll"><table class="tbl bw-t"><caption class="vh">Customer demand and bikes ordered, thousands, by month</caption><thead><tr><th scope="col" rowspan="2" class="l">Month</th><th scope="colgroup" colspan="2" class="uc">Commuter</th><th scope="colgroup" colspan="2" class="uc">Trail</th></tr><tr><th scope="col" class="uc">Demand</th><th scope="col" class="uc">Orders</th><th scope="col" class="uc">Demand</th><th scope="col" class="uc">Orders</th></tr></thead><tbody>
+  ${MON.map((m,i)=>`<tr data-m="${i}"><td class="l">${m}</td><td class="uc">${cell(B.rows.C.d[i])}</td><td class="uc">${cell(B.rows.C.o[i])}</td><td class="uc">${cell(B.rows.T.d[i])}</td><td class="uc">${cell(B.rows.T.o[i])}</td></tr>`).join("")}</tbody></table></div></details>
+  <p><b>Where amplification comes from, and where you can see it in your year.</b></p>
+  <ul class="list"><li><b>Lead times.</b> ${B.lag==null?"Nothing you ordered arrived this year.":`What you ordered took ${num(B.lag,1)} months on average from order to arrival. The longer the delay, the further ahead you must guess and the less you can react.`}</li>
+  <li><b>Batching.</b> You placed orders in ${B.months} of 12 months, and your biggest month held ${pc(B.peak,0)} of everything you ordered.</li>
+  <li><b>Forecast updating.</b> ${R.revCount>0?`You revised your plan ${R.revCount} time${R.revCount>1?"s":""}${fee}. Each revision reacts to the latest signal, which is how small changes in demand turn into larger changes in orders.`:"You did not revise your plan this year, so your orders did not chase the latest sales."}</li>
+  <li><b>Shortage gaming and price swings.</b> Not in this game: suppliers never ration you, and your orders do not trigger price rushes, so these two causes cannot show up here.</li></ul>
+  <p class="tag2">How to read this. Bunching is the spread of the twelve monthly figures divided by their average. A ratio above 1 means your orders were more bunched than demand; below 1, more spread out. Customer demand follows a season, so several months have none, and ordering ahead spreads your orders across more months, which usually gives a ratio below 1. This compares one company with its own customers. The classic bullwhip effect compounds across several stages, which this game does not model.</p>`;}
+
 /* ---------- 5. Where capacity limited you, and what one more thousand bikes was worth ---------- */
 function lensDual(R){
   if(R.y!==G.y||!G.prod||!R.lostMonth||typeof replayDetail!=="function")return null;
@@ -176,6 +214,7 @@ function lensRender(R){const host=$("#lensB");if(!host)return;host.innerHTML="";
       +lensDet("fit","Strategic fit and the cost of speed","Is your supply chain as responsive as each bike needs?",lensFitHTML(R))
       +lensDet("svc","Service levels and the hand calculation","In-stock probability, expected against actual, and a calculator",lensServiceHTML(R))
       +lensDet("var","Where the variability came from","Demand, supply and judgement, with bias and noise",lensVarHTML(R))
+      +(lensBullHTML(R)?lensDet("bw","Did your orders amplify demand?","A first look at the bullwhip effect, from your own orders",lensBullHTML(R)):"")
       +(lensDualHTML(R)?lensDet("dual","Where capacity limited you","What one more thousand bikes of capacity would have earned",lensDualHTML(R)):"")
       +(lensWorldHTML(R)?lensDet("real","The same ideas in the real world","A company or event that matches an idea your year used, with sources",lensWorldHTML(R)):"")
       +lensDet("board","How a different board would see this year","Forecasting, option risk, balance and flexibility",lensBoardHTML(R)):""}

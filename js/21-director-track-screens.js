@@ -44,7 +44,7 @@ function renderDirector(){
     dec.innerHTML=`<div class="card warn" role="group" aria-labelledby="wnH"><h3 id="wnH" tabindex="-1">Shipping watch: possible port strike in ${FULL[wn.t0]}</h3>
       <p>Dockworkers are threatening a strike in ${FULL[wn.t0]}. If it goes ahead, deliveries due that month from suppliers with a lead time of 2+ months (Qingdao, Penang) will slip by a month. Warnings like this have proved right about ${Math.round(WARN.p*100)}% of the time.</p>
       <p>${ex.C+ex.T>0?`Due that month from those suppliers: <b>${num(ex.C,1)}k Commuter</b> and <b>${num(ex.T,1)}k Trail</b>.`:"Nothing from those suppliers is due that month."} You have until then to move batches earlier with the expedite lever below (batches due in ${FULL[wn.t0]} are marked), spot-buy from Local Assembly, or simply take the risk.${planner?` The expected-profit figures below count the strike at ${Math.round(WARN.p*100)}%.`:""}</p>
-      ${coach?`<p class="note">${COACH_LEV.warn}</p>`:""}</div>`;
+      ${coach?`<p class="note">${COACH_LEV.warn}</p>`:""}${pqWatchHTML(wn)}</div>`;
   }else if(!pd)dec.innerHTML="";
   // --- decision card ---
   if(pd){
