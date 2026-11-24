@@ -11,7 +11,7 @@
 function closeYear(){
   const a=G.acc,D=G.D,R={y:G.y,left:{},md:{},perfect:0,lostMargin:0,over:0,upl:0};
   // Start from the fixed charges, then add each bike's results. prof = revenue + clearance of leftovers - goods received - holding - fees.
-  const cc=contractCosts(G.prod,G.act);let prof=-G.led.setup-G.led.fees-G.led.research-(G.led.promo||0)-(G.led.hedge||0)-(G.led.resv||0)-cc.forfeit-cc.short+cc.rebate,prem=0,hold=0,rev=0,cogs=0,sold=0,dem=0,left=0,rec=0;
+  const cc=contractCosts(G.prod,G.act);let prof=-G.led.setup-(G.led.run||0)-G.led.fees-G.led.research-(G.led.promo||0)-(G.led.hedge||0)-(G.led.resv||0)-cc.forfeit-cc.short+cc.rebate,prem=0,hold=0,rev=0,cogs=0,sold=0,dem=0,left=0,rec=0;
   KEYS.forEach(k=>{
     // Leftovers are cleared at the clearance price (md).
     // perfect = margin on all demand that exists WITHOUT the player's own levers (dem0), at the cheapest supplier, so levers cannot move the yardstick.
@@ -28,7 +28,7 @@ function closeYear(){
   if(R.shockInfo){const sh=G.act.shock;KEYS.forEach(k=>{let pre=Infinity,post=Infinity;SUPS.forEach((s,i)=>{if(s.blocked)return;const c0=costOf(k,i);pre=Math.min(pre,c0);post=Math.min(post,c0+(s.L>=2?sh.S:0));});
     let dem=0;if(a.d0m)for(let t=sh.t0;t<12;t++)dem+=(a.d0m[k][t]||0);R.shockAdj+=Math.max(0,post-pre)*dem;});R.perfect-=R.shockAdj;}
   // Headline results: fill rate (demand served), leftover share of bikes received, gross margin, and ratio = profit as a share of perfect hindsight.
-  Object.assign(R,{profit:prof,prem,hold,setup:G.led.setup,fees:G.led.fees,rev,cogs,sold,dem,leftTot:left,recTot:rec,
+  Object.assign(R,{profit:prof,prem,hold,setup:G.led.setup+(G.led.run||0),fees:G.led.fees,rev,cogs,sold,dem,leftTot:left,recTot:rec,
     fill:dem>0?sold/dem:1,leftPct:rec>0?left/rec:0,gm:rev-cogs,ratio:R.perfect>0?prof/R.perfect:0});
   R.acc=JSON.parse(JSON.stringify(a));R.Lreal={C:G.L.C,T:G.L.T};R.fc=G.fc0||G.fc;R.fcLive=G.fc;R.opts=G.opts.slice();R.ev=W().ev;R.D=D;
   // Forecast accuracy: compare the locked forecast (fc0) and the analyst consensus with the average realised monthly demand over the 6 season months.
@@ -40,7 +40,7 @@ function closeYear(){
   R.fcBias=((FC.C-mean[0])/mean[0]+(FC.T-mean[1])/mean[1])/2;
   R.consBias=((G.cons.C-mean[0])/mean[0]+(G.cons.T-mean[1])/mean[1])/2;
   R.promo=G.led.promo||0;R.hedge=G.led.hedge||0;R.contr=(G.led.resv||0)+cc.forfeit+cc.short;R.rebate=cc.rebate;R.decisions=boardDecisions(R);{const seen={};R.late={n:0,q:0};G.hist.forEach(x=>(x.late||[]).forEach(l=>{R.late.q+=l.q;if(!seen[x.m+"|"+l.i]){seen[x.m+"|"+l.i]=1;R.late.n++;}}));}R.conc=a.conc?a.conc.C+a.conc.T:0;R.actLog=(G.act?G.act.log.slice():[]).concat(Object.keys(R.closeout||{}).map(k=>({m:11,txt:`Closeout of the ${NAME[k]}: ${num(R.closeout[k].sold,1)}k of ${num(R.closeout[k].q,1)}k sold over October to December at ${Math.round(R.closeout[k].disc*100)}% off${R.closeout[k].rest>0.05?`, ${num(R.closeout[k].rest,1)}k dumped at year end`:""}.`})));
-  R.costPct=rev>0?(Math.max(0,prem-(R.shockAdj||0))+G.led.setup+G.led.fees+G.led.research+R.promo+R.hedge+R.contr)/rev:0;   // the board does not count the part of a freight shock that no manager could avoid (the same allowance the hindsight potential makes)
+  R.costPct=rev>0?(Math.max(0,prem-(R.shockAdj||0))+G.led.setup+(G.led.run||0)+G.led.fees+G.led.research+R.promo+R.hedge+R.contr)/rev:0;   // the board does not count the part of a freight shock that no manager could avoid (the same allowance the hindsight potential makes)
   // Board scoring: star() turns a higher-is-better metric into 1-5 stars, low() does the same for lower-is-better metrics (thresholds in STAR_T).
   const star=(v,t)=>v>=t[0]?5:v>=t[1]?4:v>=t[2]?3:v>=t[3]?2:1;
   const low=(v,t)=>v<=t[0]?5:v<=t[1]?4:v<=t[2]?3:v<=t[3]?2:1;
@@ -50,7 +50,7 @@ function closeYear(){
   R.votes=R.stars.filter(s=>s>=3).length;
   // Snapshot of the year's inputs and outputs for the Board, Final and lessons screens.
   R.note=G.note[G.y]||"";R.help=(G.helpAt&&G.helpAt[G.y])||0;R.cmin=Object.assign({},G.cmin);R.theme=themeOf(G.y).n;
-  R.research=G.led.research;R.admin=G.led.setup+G.led.fees+G.led.research+R.promo+R.hedge;
+  R.research=G.led.research;R.admin=G.led.setup+(G.led.run||0)+G.led.fees+G.led.research+R.promo+R.hedge;if(batchOn())R.run=G.led.run||0;
   R.m={};KEYS.forEach(k=>{R.m[k]={rev:a.rev[k]+R.md[k],cost:a.cogs[k]+a.hold[k],cogs:a.cogs[k],hold:a.hold[k],sold:a.sold[k],lost:a.lost[k],dem:a.dem[k],rec:a.rec[k],left:R.left[k]};});
   R.retCost=KEYS.reduce((s,k)=>s+(D[k].ret||0)*a.sold[k],0);R.bySup=a.bySup.slice();R.an={C:G.an.C.slice(),T:G.an.T.slice()};
   R.lostMonth={C:G.hist.map(h=>h.lost.C),T:G.hist.map(h=>h.lost.T)};

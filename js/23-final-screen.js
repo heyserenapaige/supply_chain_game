@@ -146,7 +146,7 @@ function rFinal(){
     <tr><td class="l">Share of potential captured</td>${yc(r=>pc(r.ratio,0))}<td>${pc(perfect>0?gm/perfect:0,0)}</td></tr>
     <tr><td class="l">Best fixed plan in hindsight</td>${yc(r=>D$(r.bestFixed))}<td>${D$(best)}</td></tr>
     <tr><td class="l">Gap to best fixed plan</td>${yc(r=>D$(r.bestFixed-r.profit))}<td>${D$(best-gm)}</td></tr></table></div>`;
-  const leaks=[["Perfect hindsight profit",perfect,"var(--muted)",0],["Margin lost to stockouts",S(r=>r.lostMargin),"var(--brick)",1],["Loss on leftover bikes",S(r=>r.over),"var(--amber)",1],["Holding cost",S(r=>r.hold),"var(--amber)",1],["Speed premiums and tariffs",S(r=>r.prem),"var(--amber)",1],["Sign-up and change fees",S(r=>r.setup+r.fees),"var(--amber)",1]];
+  const leaks=[["Perfect hindsight profit",perfect,"var(--muted)",0],["Margin lost to stockouts",S(r=>r.lostMargin),"var(--brick)",1],["Loss on leftover bikes",S(r=>r.over),"var(--amber)",1],["Holding cost",S(r=>r.hold),"var(--amber)",1],["Speed premiums and tariffs",S(r=>r.prem),"var(--amber)",1],[G.cfg.batch?"Sign-up, change and setup costs":"Sign-up and change fees",S(r=>r.setup+r.fees),"var(--amber)",1]];
   if(research>0)leaks.push(["Market research",research,"var(--amber)",1]);
   if(S(r=>r.promo||0)>0)leaks.push(["Dealer promotion",S(r=>r.promo),"var(--amber)",1]);
   if(S(r=>r.hedge||0)>0)leaks.push(["Freight rate lock fee",S(r=>r.hedge),"var(--amber)",1]);
@@ -212,8 +212,8 @@ function rFinal(){
     legend:[{color:"var(--blue)",text:"Commuter"},{color:"var(--brick)",text:"Trail"}],
     tip:x=>{const q=lm[cl(Math.round(x)-3,0,5)];return `<b>${MON[q[0]]}</b><br>Commuter ${num(q[1],1)}k · Trail ${num(q[2],1)}k lost`;}});
   wireShare();
-  $("#again").addEventListener("click",()=>newGame({events:G.cfg.events,fire:G.cfg.fire,help:G.cfg.help,track:G.cfg.track,seed:""}));
-  $("#replay").addEventListener("click",()=>newGame({events:G.cfg.events,fire:G.cfg.fire,help:G.cfg.help,track:G.cfg.track,seed:G.cfg.seed}));
-  $("#home").addEventListener("click",()=>{G={phase:"start",cfg:{events:G.cfg.events,fire:G.cfg.fire,help:G.cfg.help,track:G.cfg.track,seed:""}};render();});
+  $("#again").addEventListener("click",()=>newGame({events:G.cfg.events,fire:G.cfg.fire,queue:G.cfg.queue,batch:G.cfg.batch,help:G.cfg.help,track:G.cfg.track,seed:""}));
+  $("#replay").addEventListener("click",()=>newGame({events:G.cfg.events,fire:G.cfg.fire,queue:G.cfg.queue,batch:G.cfg.batch,help:G.cfg.help,track:G.cfg.track,seed:G.cfg.seed}));
+  $("#home").addEventListener("click",()=>{G={phase:"start",cfg:{events:G.cfg.events,fire:G.cfg.fire,queue:G.cfg.queue,batch:G.cfg.batch,help:G.cfg.help,track:G.cfg.track,seed:""}};render();});
 }
 

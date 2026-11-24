@@ -27,8 +27,8 @@ function rProduction(){
       <div class="actions" style="margin-top:8px"><button class="btn" id="ap${i}" type="button">Apply to schedule</button><span class="tag2" id="pv${i}"></span></div>`;
     $("#sg").appendChild(card);
     const cc=$("#cc"+i);
-    ctl(cc,{label:"Commuter (k/month)",min:0,maxFn:()=>s.blocked?0:capOf(i),step:1,get:()=>u.rC,set:v=>{u.rC=v;u.rT=Math.min(u.rT,capOf(i)-v);},after:pRefresh});
-    ctl(cc,{label:"Trail (k/month)",min:0,maxFn:()=>s.blocked?0:capOf(i)-u.rC,step:1,get:()=>u.rT,set:v=>u.rT=v,after:pRefresh});
+    ctl(cc,{label:"Commuter (k/month)",min:0,maxFn:()=>s.blocked?0:(batchOn()?rateMaxFor(i,0):capOf(i)),step:1,get:()=>u.rC,set:v=>{u.rC=v;u.rT=Math.min(u.rT,batchOn()?rateMaxFor(i,v):capOf(i)-v);},after:pRefresh});
+    ctl(cc,{label:"Trail (k/month)",min:0,maxFn:()=>s.blocked?0:(batchOn()?rateMaxFor(i,u.rC):capOf(i)-u.rC),step:1,get:()=>u.rT,set:v=>u.rT=v,after:pRefresh});
     const sel=(label,key)=>{const r=document.createElement("div");r.className="row";r.style.gridTemplateColumns="1fr auto";const id="v"+(uid++);
       r.innerHTML=`<label for="${id}">${label}</label><select class="sel" id="${id}"></select>`;cc.appendChild(r);const el=$("select",r);
       el.addEventListener("change",()=>{const v=+el.value;if(key==="through"){u.through=v;u.wish=v;}else{u.from=v;u.through=Math.max(u.wish==null?u.through:u.wish,u.from);}pRefresh();});
@@ -60,7 +60,7 @@ function pNews(){
     const dr=!!G.act;   // the Director Track is told the size of the effect, because it must decide how to respond
     if(ev.type==="viral")n.push(["good",`${FULL[ev.t0]}: a popular reviewer praises the Trail. ${dr?"Trail demand is up about 18%.":"Dealers expect stronger Trail demand."}`]);
     if(ev.type==="discount")n.push(["bad",`${FULL[ev.t0]}: a competitor launches a deep discount on commuter bikes. ${dr?"Commuter demand is down about 12%.":"Expect weaker Commuter demand."}`]);
-    if(ev.type==="strike")n.push(["bad",`${FULL[ev.t0]}: port strike. Deliveries due that month from suppliers with a lead time of 2+ months slip by a month.`]);
+    if(ev.type==="strike")n.push(["bad",`${FULL[ev.t0]}: port strike. Deliveries due that month from suppliers with a lead time of 2+ months ${strikeSlipClause()}.`]);
     if(G.act&&G.act.choice)n.push(["good",`Your response: ${eventOptions(G.act.choice.type).find(o=>o.opt===G.act.choice.opt).label}.`]);}
   if(G.act&&G.act.shock&&m>=G.act.shock.t0){n.push(["bad",`${FULL[G.act.shock.t0]}: ocean freight rates have spiked. Overseas bikes arriving now cost about $${SHOCK.S} more each${G.act.choice&&G.act.choice.type==="freight"?`. Your response: ${eventOptions("freight").find(o=>o.opt===G.act.choice.opt).label}.`:"."}`]);}
   {const w=shippingWarning();if(w){if(warnActive())n.push(["bad",`Shipping watch: dockworkers are threatening a strike in ${FULL[w.t0]}. See the warning below.`]);else if(!w.real&&G.m>w.t0)n.push(["good",`The strike threatened for ${FULL[w.t0]} was called off. No deliveries slipped.`]);}}
@@ -78,7 +78,7 @@ function pRefresh(msg){
   if(!G.ins&&G.insShown!==studyOpen())renderInsP();   // swap the buy buttons for the "window closed" note when April arrives
   $("#plead").textContent=endPending()?"The selling season is over. Decide what to do with the leftover bikes below before October is played.":m===0?"Plan your schedule before the clock starts: changes are free until you press the first advance button. Production in a month arrives after the supplier's lead time, and nothing sells before April.":
     m<12?`It is ${FULL[m]}. You see results up to ${FULL[m-1]}. Revise future production if needed (each revision costs a change fee), then advance.${G.act?" Director Track: the levers below let you expedite a batch, spot-buy bikes or run a clearance sale.":""}`:"The season is over. Close the year to face the board."+((G.inv.C>0||G.inv.T>0)?" Bikes still in the warehouse are cleared at the year-end price.":"");
-  const rev=a.rev.C+a.rev.T,cost=a.cogs.C+a.cogs.T+a.hold.C+a.hold.T+G.led.setup+G.led.fees+G.led.research+(G.led.promo||0);
+  const rev=a.rev.C+a.rev.T,cost=a.cogs.C+a.cogs.T+a.hold.C+a.hold.T+G.led.setup+(G.led.run||0)+G.led.fees+G.led.research+(G.led.promo||0);
   const stats=[["Month",m<12?FULL[m]:"Year end"],["Stock: Commuter",num(G.inv.C,1)+"k"],["Stock: Trail",num(G.inv.T,1)+"k"],["Sales so far",M$(rev)],["Costs so far",M$(cost)],["Profit so far",M$(profitToDate())]];
   let hp=null;if(G.cfg.help>=2){hp=evalFuture(G.prod,600);stats.push(["If unchanged: expected profit",M$(hp.mean)],["Chance of a failed review",riskPct(hp.pFail,600)]);}
   $("#pst").innerHTML=stats
@@ -125,11 +125,11 @@ function pRefresh(msg){
     let txt="Production by month shown above (the month it is made; "+(s.L===0?"it arrives the same month":"it arrives "+s.L+" month"+(s.L===1?"":"s")+" later")+").";
     if(u.rC+u.rT>0||f.changed){
       txt=`Writes ${num(u.rC)}k Commuter and ${num(u.rT)}k Trail for ${u.from===u.through?MON[Math.min(u.from,11)]:MON[Math.min(u.from,11)]+" to "+MON[Math.min(u.through,11)]}. First delivery ${first>11?"after December":MON[first]}. `+
-        (f.kind==="setup"?`Sign-up fee ${M$(f.fee)}.`:f.kind==="change"?`Change fee ${M$(f.fee)}.`:f.kind==="flex"?`Inside your flexibility band: the change fee is waived (saves ${M$(f.saved)}).`:f.kind==="deferred"?`Sign-up fee ${M$(s.K)} is charged when the clock starts.`:f.kind==="none"?"No change from the current schedule.":"Free for now.");}
+        (f.kind==="setup"?`Sign-up fee ${M$(f.fee)}.`:f.kind==="change"?`Change fee ${M$(f.fee)}.`:f.kind==="flex"?`Inside your flexibility band: the change fee is waived (saves ${M$(f.saved)}).`:f.kind==="deferred"?`Sign-up fee ${M$(s.K)} is charged when the clock starts.`:f.kind==="none"?"No change from the current schedule.":"Free for now.")+(batchOn()&&f.runs?runNote(f):"");}
     if(s.blocked)txt="Unavailable this year: it cannot build "+s.blockedBy+".";
     $("#pv"+i).textContent=txt;
     $("#ap"+i).disabled=m>=12||s.blocked;
-    {const pcp=$("#pcap"+i);if(pcp)pcp.textContent=`capacity ${capOf(i)}k/month${capOf(i)>s.cap?` (${s.cap} + ${capOf(i)-s.cap} reserved)`:""}`;}
+    {const pcp=$("#pcap"+i);if(pcp)pcp.textContent=`capacity ${capOf(i)}k/month${capOf(i)>s.cap?` (${s.cap} + ${capOf(i)-s.cap} reserved)`:""}${batchOn()?` \u00b7 each run uses ${RUN.CAP}k for setup`:""}`;}
     {const cx=$("#cx"+i);if(cx){if(G.act&&G.act.slipU&&s.L>=2&&!G.clock&&G.cfg.help>=2&&used){const gn=leverGain(a=>{a.carrier[i]=a.carrier[i]?0:1;},null,300,0);cx.textContent=`Expected profit if you switch to the ${G.act.carrier[i]?"standard":"reliable"} carrier: ${sgn$(gn)}`;}else cx.textContent="";}}
   });
   if(hp)helpPRefresh(hp);

@@ -13,6 +13,7 @@ function plannedRec(k,t){let q=0;SUPS.forEach((s,i)=>{const tau=t-s.L;if(tau>=0)
 function startClock(){
   if(G.clock)return;G.clock=true;G.plan0=G.prod.map(p=>({C:p.C.slice(),T:p.T.slice()}));
   SUPS.forEach((s,i)=>{if(G.prod[i].C.some(x=>x>0)||G.prod[i].T.some(x=>x>0)){G.used[i]=true;G.led.setup+=s.K;}});
+  if(batchOn())G.led.run=runCost(G.prod);   // production runs with a setup cost: the whole plan is charged when the clock starts
   if(G.act&&G.act.contract)G.act.contract.forEach((c,i)=>{if(c&&SUPS[i].blocked)G.act.contract[i]=null;});   // no contract with a supplier that is unavailable this year
   if(G.act&&G.act.contract&&DR.REAL&&G.act.contract.some(c=>c)){const cc=contractCosts(G.prod,G.act);G.led.resv=(G.led.resv||0)+cc.fee+cc.fin;
     G.act.contract.forEach((c,i)=>{if(!c)return;const one=contractCosts(G.prod,G.act,null,i);
@@ -20,6 +21,20 @@ function startClock(){
   if(G.act&&G.act.carrier&&G.act.carrier.some(c=>c)){const which=G.act.carrier.map((c,i)=>c?i:-1).filter(i=>i>=0);
     noteDec({kind:"carrier",x:-leverGain(z=>{z.carrier=[0,0,0,0];},null,500,0),which,txt:`Reliable carrier chosen for ${which.map(i=>SUPS[i].n).join(" and ")}`});}
 }
+/**
+ * The waiting-line rule for a port strike: an opt-in game setting (G.cfg.queue, off by default, so the November 20 results are unchanged).
+ * The port is one line served first come, first served. It normally runs at U of its capacity; a strike closes it for DAYS*(1-U) days, which is just long enough
+ * that the backlog is gone after DAYS days (U and the closure are calibration, not facts). A ship arriving s days after the strike starts waits
+ *   (D - s) + U*s   if it arrives while the port is closed, and   max(0, U*D - (1-U)*(s - D))   once it has reopened (D is the closure in days).
+ * strikeShare(j) is the share of month j's overseas deliveries (j = 0 is the strike month) that fall after the month end because of that wait: the average wait
+ * over the month divided by the month's 30 days. Deliveries are treated as arriving evenly through the month.
+ */
+const STRIKEQ={U:0.87,DAYS:30};STRIKEQ.D=STRIKEQ.DAYS*(1-STRIKEQ.U);
+function strikeWaitDays(s){const U=STRIKEQ.U,D=STRIKEQ.D;return s<D?(D-s)+U*s:Math.max(0,U*D-(1-U)*(s-D));}
+const strikeShareMemo=[];
+/** The strike rule in words: the old month-sized slip, or the waiting-line share. Used by the screens that describe a strike. */
+const strikeSlipClause=()=>G.cfg.queue?`queue behind the port\u2019s backlog, and about ${pc(strikeShare(0),1)} of them arrive a month late`:"slip by a month";
+function strikeShare(j){if(!(j>=0))return 0;if(strikeShareMemo[j]==null){const N=600,a=j*STRIKEQ.DAYS,h=STRIKEQ.DAYS/N;let t=0;for(let i=0;i<N;i++)t+=strikeWaitDays(a+(i+0.5)*h)*h;strikeShareMemo[j]=t/(STRIKEQ.DAYS*STRIKEQ.DAYS);}return strikeShareMemo[j];}
 /**
  * SHARED SALES CORE. Every simulator (the live game, the Monte Carlo forecast, the hindsight replay and the design benchmark) uses these three
  * functions, so the rules for arrivals and sales exist in exactly one place.
@@ -43,7 +58,12 @@ function monthLots(m,prod,ev,defIn,defOut,act){
       if(exps.length)exps.forEach(e=>{if(e.i===i&&e.k===k&&e.tau===tau)q-=e.qty;});   // batches already expedited have left this month
       if(exps.length?!(q>1e-9):!(q>0))return;
       const lot={k,q,c:costOf(k,i)+sur+prem,cmin:G.cmin[k],i,t:tau};   // a freight shock adds a surcharge to overseas bikes arriving from its start month; a reliable carrier costs a little more
-      if(ev&&ev.type==="strike"&&m===ev.t0&&far){
+      let stk=!!(ev&&ev.type==="strike"&&far&&m>=ev.t0);
+      if(stk&&G.cfg.queue){const f=strikeShare(m-ev.t0);   // each batch waits its own turn: only the share that falls after the month end goes to the next month, the rest arrives on time
+        if(f>1e-9){const late=Object.assign({},lot,{q:q*f});if(air>0)aff.push(late);else(defOut[m+1]=defOut[m+1]||[]).push(late);lot.q=q-late.q;}
+        stk=false;}
+      else stk=stk&&m===ev.t0;
+      if(stk){
         if(air>0)aff.push(lot);else(defOut[m+1]=defOut[m+1]||[]).push(lot);}
       else if(expect&&pS>0){lot.sl=pS;lot.c0=costOf(k,i)+prem;lots.push(lot);}   // forecast: keep the batch whole and flag it; each simulated year decides whether it slips
       else if(lt&&pS>0&&defOut&&act.slipU[i][tau]<pS){lot.slip=m;lot.c=costOf(k,i)+((sh&&m+1>=sh.t0&&far)?shockSurch(act):0)+prem;(defOut[m+1]=defOut[m+1]||[]).push(lot);}

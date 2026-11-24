@@ -12,7 +12,7 @@ const b64u=s=>{const by=new TextEncoder().encode(String(s));let t="";by.forEach(
 const unb64u=t=>{try{const s=atob(String(t).replace(/-/g,"+").replace(/_/g,"/"));return new TextDecoder().decode(Uint8Array.from(s,c=>c.charCodeAt(0)));}catch(e){return null;}};
 /** Four-character check value (FNV-1a hash, 16 bits). It catches typing mistakes and casual edits of a code; it cannot stop a determined cheat in a game that runs in the browser. */
 const codeChk=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return (h&0xFFFF).toString(16).toUpperCase().padStart(4,"0");};
-const flagStr=(e,f,h)=>`E${e?1:0}F${f?1:0}H${h}`;
+const flagStr=(e,f,h,q,b)=>`E${e?1:0}F${f?1:0}H${h}${q?"Q1":""}${b?"B1":""}`;
 /** Clips player-typed text to letters, digits, underscore, space and hyphen, at most 16 characters (used for nicknames). */
 const cleanNick=s=>String(s||"").replace(/[^\w \-]/g,"").slice(0,16);
 
@@ -153,12 +153,12 @@ function trophyHTML(){
 /** The facts a result card needs, drawn from the finished game. */
 function resultSummary(){
   const rs=G.results,TT=computeTitle(rs),t=totals(),best=rs.reduce((b,r)=>r.ratio>b.ratio?r:b,rs[0]);
-  return {track:G.cfg.track||"analyst",world:G.cfg.seed,events:G.cfg.events!==false,fire:G.cfg.fire!==false,help:Math.max(0,...rs.map(r=>r.help)),years:rs.length,
+  return {track:G.cfg.track||"analyst",world:G.cfg.seed,events:G.cfg.events!==false,fire:G.cfg.fire!==false,queue:!!G.cfg.queue,batch:!!G.cfg.batch,help:Math.max(0,...rs.map(r=>r.help)),years:rs.length,
     profit:t.profit,capture:TT.cap,stars:TT.avg,title:TT.title,tier:TT.fired?5:TT.tier,fired:TT.fired,bestYear:best.y+1,bestRatio:best.ratio,
     fcMiss:avgOf(rs.map(r=>r.fcErr)),fill:avgOf(rs.map(r=>r.fill))};
 }
 /** Challenge code: lets someone else play the same world with the same settings. Format C1.track.flags.world.check (world is URL-safe base64). */
-function challengeCode(track,world,events,fire,help){const body=`C1.${TRACKS[track].code}.${flagStr(events,fire,help)}.${b64u(world)}`;return body+"."+codeChk(body);}
+function challengeCode(track,world,events,fire,help,queue,batch){const body=`C1.${TRACKS[track].code}.${flagStr(events,fire,help,queue,batch)}.${b64u(world)}`;return body+"."+codeChk(body);}
 /**
  * Reads a challenge code. Rejects codes that fail their check, are malformed, or are for a track that is not available.
  * @returns {{ok:true,track,events,fire,help,world}|{ok:false,why:string}}
@@ -167,23 +167,23 @@ function decodeChallenge(str){
   const p=String(str||"").trim().split("."),why=m=>({ok:false,why:m});
   if(p.length!==5||p[0]!=="C1")return why("That does not look like a challenge code.");
   if(codeChk(p.slice(0,4).join("."))!==p[4].toUpperCase())return why("This code failed its check, so it may have been mistyped or edited.");
-  const tk=Object.keys(TRACKS).find(k=>TRACKS[k].code===p[1]),m=/^E([01])F([01])H([012])$/.exec(p[2]),world=unb64u(p[3]);
+  const tk=Object.keys(TRACKS).find(k=>TRACKS[k].code===p[1]),m=/^E([01])F([01])H([012])(Q1)?(B1)?$/.exec(p[2]),world=unb64u(p[3]);
   if(!tk||!m||!world||world.length>400)return why("That challenge code is not valid.");
   if(!TRACKS[tk].ready)return why(`That challenge is for the ${TRACKS[tk].name}, which is not available yet.`);
-  return {ok:true,track:tk,events:m[1]==="1",fire:m[2]==="1",help:+m[3],world};
+  return {ok:true,track:tk,events:m[1]==="1",fire:m[2]==="1",help:+m[3],queue:!!m[4],batch:!!m[5],world};
 }
 /** Result code: the whole result in one line, for the compare tool. Format R1.track.flags.world.years.profit($k).capture(%).stars(x10).tier.nickname.check */
 function resultCode(s,nick){
-  const body=["R1",TRACKS[s.track].code,flagStr(s.events,s.fire,s.help),b64u(s.world),s.years,Math.round(s.profit),Math.round(s.capture*100),Math.round(s.stars*10),s.tier,b64u(cleanNick(nick))].join(".");
+  const body=["R1",TRACKS[s.track].code,flagStr(s.events,s.fire,s.help,s.queue,s.batch),b64u(s.world),s.years,Math.round(s.profit),Math.round(s.capture*100),Math.round(s.stars*10),s.tier,b64u(cleanNick(nick))].join(".");
   return body+"."+codeChk(body);
 }
 /** Reads a result code. checkOk is false when the check value does not match (edited or mistyped). */
 function parseResultCode(str){
   const p=String(str||"").trim().split(".");
   if(p.length!==11||p[0]!=="R1")return {ok:false,why:"not a result code"};
-  const tk=Object.keys(TRACKS).find(k=>TRACKS[k].code===p[1]),m=/^E([01])F([01])H([012])$/.exec(p[2]),world=unb64u(p[3]),nick=unb64u(p[9]),nums=p.slice(4,9).map(Number);
+  const tk=Object.keys(TRACKS).find(k=>TRACKS[k].code===p[1]),m=/^E([01])F([01])H([012])(Q1)?(B1)?$/.exec(p[2]),world=unb64u(p[3]),nick=unb64u(p[9]),nums=p.slice(4,9).map(Number);
   if(!tk||!m||world===null||nick===null||nums.some(x=>!Number.isFinite(x)))return {ok:false,why:"damaged"};
-  return {ok:true,checkOk:codeChk(p.slice(0,10).join("."))===p[10].toUpperCase(),track:tk,events:m[1]==="1",fire:m[2]==="1",help:+m[3],world,
+  return {ok:true,checkOk:codeChk(p.slice(0,10).join("."))===p[10].toUpperCase(),track:tk,events:m[1]==="1",fire:m[2]==="1",help:+m[3],queue:!!m[4],batch:!!m[5],world,
     years:nums[0],profit:nums[1],capture:nums[2]/100,stars:nums[3]/10,tier:nums[4],nick};
 }
 /** The plain-text result card, ready to paste into a message. */
@@ -195,7 +195,7 @@ function cardText(s,nick,badgeNames){
     `Best year: Y${s.bestYear} ${pct(s.bestRatio)} · Forecast miss ${(s.fcMiss*100).toFixed(1)}% · Fill ${pct(s.fill)}`];
   if(nk)lines.splice(1,0,`Player: ${nk}`);
   if(badgeNames.length)lines.push("Badges: "+badgeNames.join(", "));
-  lines.push("Play this world: "+challengeCode(s.track,s.world,s.events,s.fire,s.help));
+  lines.push("Play this world: "+challengeCode(s.track,s.world,s.events,s.fire,s.help,s.queue,s.batch));
   lines.push("Result: "+resultCode(s,nk));
   return lines.join("\n");
 }
@@ -242,7 +242,7 @@ function wireShare(){
   $("#nick").value=nick;refresh();
   $("#nick").addEventListener("input",e=>{nick=cleanNick(e.target.value);if(e.target.value!==nick)e.target.value=nick;const c=loadCareer();c.nick=nick;store.set(CAREER_KEY,c);refresh();});
   $("#cpText").addEventListener("click",async()=>msg((await copyText($("#cardTxt").value))?"Card text copied.":"Copying was blocked by the browser. Select the text above and copy it yourself."));
-  $("#cpChal").addEventListener("click",async()=>msg((await copyText(challengeCode(s.track,s.world,s.events,s.fire,s.help)))?"Challenge code copied. Anyone can paste it on the start screen to play this world.":"Copying was blocked by the browser. Copy the 'Play this world' line from the text above."));
+  $("#cpChal").addEventListener("click",async()=>msg((await copyText(challengeCode(s.track,s.world,s.events,s.fire,s.help,s.queue,s.batch)))?"Challenge code copied. Anyone can paste it on the start screen to play this world.":"Copying was blocked by the browser. Copy the 'Play this world' line from the text above."));
   $("#cpImg").addEventListener("click",()=>{drawCardImage(s,nick,names()).toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`gradient-foundry-${s.world.replace(/[^\w\-]+/g,"_").slice(0,30)}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);msg("Image downloaded.");});});
 }
 /**
@@ -279,7 +279,7 @@ function wireStartExtras(){
   if(go)go.addEventListener("click",()=>{
     const r=decodeChallenge($("#chal").value),m=$("#chalMsg");
     if(!r.ok){m.textContent=r.why;m.classList.add("bad");return;}
-    m.classList.remove("bad");$("#cfgSeed").value=r.world;$("#cfgEv").checked=r.events;$("#cfgFire").checked=r.fire;
+    m.classList.remove("bad");$("#cfgSeed").value=r.world;$("#cfgEv").checked=r.events;$("#cfgFire").checked=r.fire;$("#cfgQueue").checked=!!r.queue;$("#cfgBatch").checked=!!r.batch;
     const rd=document.querySelector(`input[name=help][value="${r.help}"]`);if(rd)rd.checked=true;
     const tr=document.querySelector(`input[name=track][value="${r.track}"]`);if(tr&&!tr.disabled)tr.checked=true;
     m.textContent=`Loaded world "${r.world}" with the settings from the code. Press Start to play it.`;

@@ -6,7 +6,7 @@
 function rBoard(){
   const R=G.results[G.results.length-1],last=G.y===3||R.fired;
   const fmt=M$;
-  const leaks=[["Margin lost to stockouts",R.lostMargin,"var(--brick)"],["Loss on leftover bikes",R.over,"var(--amber)"],["Holding cost",R.hold,"var(--amber)"],["Speed premiums and tariffs",R.prem,"var(--amber)"],["Sign-up and change fees",R.setup+R.fees,"var(--amber)"]];
+  const leaks=[["Margin lost to stockouts",R.lostMargin,"var(--brick)"],["Loss on leftover bikes",R.over,"var(--amber)"],["Holding cost",R.hold,"var(--amber)"],["Speed premiums and tariffs",R.prem,"var(--amber)"],[R.run!=null?"Sign-up, change and setup costs":"Sign-up and change fees",R.setup+R.fees,"var(--amber)"]];
   if(R.research>0)leaks.push(["Market research",R.research,"var(--amber)"]);
   if(R.promo>0)leaks.push(["Dealer promotion",R.promo,"var(--amber)"]);
   if(R.hedge>0)leaks.push(["Freight rate lock fee",R.hedge,"var(--amber)"]);

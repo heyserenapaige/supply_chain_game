@@ -164,7 +164,8 @@ function evalFuture(prod,N,evx){
   // If the clock has not started, sign-up fees for suppliers that will be used are still to come.
   let setupNew=0;
   if(!G.clock)SUPS.forEach((s,i)=>{if(prod[i].C.some(x=>x>0)||prod[i].T.some(x=>x>0))setupNew+=s.K;});
-  const cc0=contractCosts(prod,G.act),base=profitToDate()-setupNew-(G.clock?0:cc0.fee+cc0.fin)-cc0.forfeit-cc0.short+cc0.rebate,prof=new Float64Array(N),left=[0,0],lost=[0,0];let s1=0,s2=0,loss=0,fail=0;
+  const runNew=batchOn()?runCost(prod)-(G.led.run||0):0;   // setup cost of the runs in this plan that is not in the ledger yet
+  const cc0=contractCosts(prod,G.act),base=profitToDate()-setupNew-runNew-(G.clock?0:cc0.fee+cc0.fin)-cc0.forfeit-cc0.short+cc0.rebate,prof=new Float64Array(N),left=[0,0],lost=[0,0];let s1=0,s2=0,loss=0,fail=0;
   for(let n=0;n<N;n++){
     let p=base,perf=0,R=rec,Cg=cg;
     if(sb.length){R=rN;Cg=cN;KEYS.forEach(k=>{rN[k].set(rec[k]);cN[k].set(cg[k]);});for(let b=0;b<sb.length;b++){const x=sb[b],late=Z.su[n*64+x.u]<x.p,tt=late?x.t+1:x.t;rN[x.k][tt]+=x.q;cN[x.k][tt]+=x.q*(late?x.c1:x.c);}}
@@ -203,12 +204,13 @@ const setName=s=>s.map(i=>SUPS[i].n).join(" + ");
 function optimizeSched(set,N){
   const t0=SUPS.map(s=>Math.max(0,3-s.L)),hiM=SUPS.map(s=>8-s.L),win=SUPS.map((s,i)=>[t0[i],hiM[i]]);
   const prod=SUPS.map(()=>({C:new Array(12).fill(0),T:new Array(12).fill(0)})),rate=SUPS.map(()=>({C:0,T:0,pC:0,pT:0}));
+  const cyc=SUPS.map(()=>1);   // months between runs at each supplier (1 = every month). Only searched when runs have a setup cost: a longer gap means fewer, bigger runs
   const paint=()=>SUPS.forEach((s,i)=>{for(let t=0;t<12;t++){let c=0,tt=0;
-    if(set.includes(i)){if(t>=t0[i]&&t<=hiM[i]){c=rate[i].C;tt=rate[i].T;}else if(t<t0[i]){c=rate[i].pC;tt=rate[i].pT;}}
+    if(set.includes(i)){if(t>=t0[i]&&t<=hiM[i]){if((t-t0[i])%cyc[i]===0){c=rate[i].C;tt=rate[i].T;}}else if(t<t0[i]){if(t%cyc[i]===0){c=rate[i].pC;tt=rate[i].pT;}}}
     prod[i].C[t]=c;prod[i].T[t]=tt;}});
   // Starting point: forecast demand spread across the chosen suppliers in proportion to capacity.
-  const capSum=set.reduce((a,i)=>a+capOf(i),0),sc=Math.min(1,capSum/(G.fc.C+G.fc.T+1e-9));
-  set.forEach(i=>{const w=capOf(i)/capSum;rate[i].C=Math.round(G.fc.C*sc*w);rate[i].T=Math.round(G.fc.T*sc*w);});
+  const capSum=set.reduce((a,i)=>a+capPlan(i),0),sc=Math.min(1,capSum/(G.fc.C+G.fc.T+1e-9));
+  set.forEach(i=>{const w=capPlan(i)/capSum;rate[i].C=Math.round(G.fc.C*sc*w);rate[i].T=Math.round(G.fc.T*sc*w);});
   const f=()=>{paint();return evalFuture(prod,N).mean;};
   let best=f();
   // Decision variables: [supplier, bike being changed, the other bike]. Build-ahead variables exist only for suppliers with months before their window.
@@ -216,14 +218,19 @@ function optimizeSched(set,N){
   const vars=[];set.forEach(i=>{vars.push([i,"C","T"],[i,"T","C"]);if(t0[i]>0)vars.push([i,"pC","pT"],[i,"pT","pC"]);});
   for(let pass=0;pass<3;pass++){
     let imp=false;
+    if(batchOn())for(const i of set)for(const v of [1,2,3]){   // try producing every month, every second or every third month, scaling each run so the same bikes are made
+      if(v===cyc[i])continue;const was=cyc[i],old=Object.assign({},rate[i]),sc=v/was;
+      cyc[i]=v;rate[i].C=Math.min(rateMaxFor(i,0),Math.round(old.C*sc));rate[i].T=Math.min(rateMaxFor(i,rate[i].C),Math.round(old.T*sc));rate[i].pC=Math.min(rateMaxFor(i,0),Math.round(old.pC*sc));rate[i].pT=Math.min(rateMaxFor(i,rate[i].pC),Math.round(old.pT*sc));
+      const p=f();if(p>best+1e-6){best=p;imp=true;}else{cyc[i]=was;Object.assign(rate[i],old);}
+    }
     for(const [i,k,o] of vars){
-      const hi=Math.max(0,Math.floor(capOf(i)-rate[i][o])),step=k[0]==="p"?2:1;let bv=rate[i][k],bp=best;
+      const hi=Math.max(0,Math.floor(batchOn()?rateMaxFor(i,rate[i][o]):capOf(i)-rate[i][o])),step=k[0]==="p"?2:1;let bv=rate[i][k],bp=best;
       for(let v=0;v<=hi;v+=step){rate[i][k]=v;const p=f();if(p>bp+1e-6){bp=p;bv=v;}}
       rate[i][k]=bv;if(bp>best+1e-6){best=bp;imp=true;}
     }
     if(!imp)break;
   }
-  paint();return {set,t0,rate:rate.map(r=>({C:r.C,T:r.T,pC:r.pC,pT:r.pT})),prod:prod.map(p=>({C:p.C.slice(),T:p.T.slice()})),win};
+  paint();return Object.assign({set,t0,rate:rate.map(r=>({C:r.C,T:r.T,pC:r.pC,pT:r.pT})),prod:prod.map(p=>({C:p.C.slice(),T:p.T.slice()})),win},batchOn()?{cyc:cyc.slice()}:{});
 }
 /**
  * Total bikes (both types) that the plan will have delivered in January to March, i.e. stock waiting when the season opens.
@@ -290,7 +297,7 @@ function renderSugg(){
   const host=$("#hpRes");if(!host||!G.sugg)return;
   const rs=G.sugg.rows;
   host.innerHTML=`<table class="tbl" style="margin-top:10px"><tr><th class="l">Suppliers</th><th>Expected profit</th><th>Chance of loss</th><th>Chance of failed review</th><th>Bad year (10th pct)</th><th></th></tr>`+
-    rs.map((o,i)=>{const sm=o.set.filter(j=>o.rate[j].C+o.rate[j].T+o.rate[j].pC+o.rate[j].pT>0).map(j=>`${SUPS[j].n}: C ${o.rate[j].C}k, T ${o.rate[j].T}k`+((o.rate[j].pC+o.rate[j].pT)>0?` + build-ahead C ${o.rate[j].pC}k, T ${o.rate[j].pT}k in ${MON[0]}${o.t0[j]>1?" to "+MON[o.t0[j]-1]:""}`:"")).join(" · ")+` · stock ready before April: ${num(readyBeforeApril(o.prod))}k`;
+    rs.map((o,i)=>{const sm=o.set.filter(j=>o.rate[j].C+o.rate[j].T+o.rate[j].pC+o.rate[j].pT>0).map(j=>`${SUPS[j].n}: C ${o.rate[j].C}k, T ${o.rate[j].T}k`+(o.cyc&&o.cyc[j]>1?` every ${o.cyc[j]===2?"second":"third"} month`:"")+((o.rate[j].pC+o.rate[j].pT)>0?` + build-ahead C ${o.rate[j].pC}k, T ${o.rate[j].pT}k in ${MON[0]}${o.t0[j]>1?" to "+MON[o.t0[j]-1]:""}`:"")).join(" · ")+` · stock ready before April: ${num(readyBeforeApril(o.prod))}k`;
       return `<tr class="${i===0?"best":""}"><td class="l">${setName(o.set)}<div class="tag2">${sm}</div></td><td>${M$(o.R.mean)}</td><td>${riskPct(o.R.pLoss,1000)}</td><td>${riskPct(o.R.pFail,1000)}</td><td>${M$(o.R.p10)}</td><td><button class="btn" data-ls="${i}" type="button">Load schedule</button></td></tr>`;}).join("")+"</table>";
   host.querySelectorAll("[data-ls]").forEach(b=>b.addEventListener("click",()=>loadSched(rs[+b.dataset.ls])));
 }
@@ -313,6 +320,7 @@ function replayDetail(prod,act){
   const D=G.D,ev=W().ev,def=[],inv={C:0,T:0};act=act||null;
   const o={avail:{C:[],T:[]},rev:0,md:0,cogs:0,hold:0,prem:0,setup:0,conc:0,promo:(act&&act.choice&&act.choice.type==="discount"&&act.choice.opt==="promo")?DR.PROMO_COST:0,hedge:(act&&act.choice&&act.choice.type==="freight"&&act.choice.opt==="lock")?SHOCK.lockFee:0,sold:{C:0,T:0},lost:{C:0,T:0},dem:{C:0,T:0},rec:{C:0,T:0},left:{C:0,T:0}};
   SUPS.forEach((s,i)=>{if(prod[i].C.some(x=>x>0)||prod[i].T.some(x=>x>0))o.setup+=s.K;});
+  o.setup+=runCost(prod);
   for(let m=0;m<12;m++){
     const lots=monthLots(m,prod,ev,def,def,act);
     KEYS.forEach(k=>{const t=lotTotals(lots,k),rq=t.q,rc=t.c,pr=t.pr;
@@ -338,7 +346,7 @@ function hindsightSearch(){
   const mk=p=>SUPS.map((s,i)=>{const o={C:new Array(12).fill(0),T:new Array(12).fill(0)};
     for(let t=t0[i];t<=hiM[i];t++){o.C[t]=p[4*i];o.T[t]=p[4*i+1];}
     for(let t=0;t<t0[i];t++){o.C[t]=p[4*i+2];o.T[t]=p[4*i+3];}return o;});
-  const clampP=p=>{for(let i=0;i<4;i++){for(const b of [0,2]){p[4*i+b]=Math.max(0,Math.min(caps[i],Math.round(p[4*i+b])));p[4*i+b+1]=Math.max(0,Math.min(caps[i]-p[4*i+b],Math.round(p[4*i+b+1])));}
+  const clampP=p=>{for(let i=0;i<4;i++){for(const b of [0,2]){p[4*i+b]=Math.max(0,Math.min(caps[i],Math.round(p[4*i+b])));p[4*i+b+1]=Math.max(0,Math.min(caps[i]-p[4*i+b],Math.round(p[4*i+b+1])));if(batchOn()){const L=legalRates(i,p[4*i+b],p[4*i+b+1]);p[4*i+b]=L.rC;p[4*i+b+1]=L.rT;}}
     if(t0[i]===0){p[4*i+2]=0;p[4*i+3]=0;}}return p;};
   let best=clampP([40,15,0,0, 10,5,0,0, 0,0,0,0, 0,0,0,0]),bv=replayProfit(mk(best),baseAct());
   // Seeded hill-climb: nudge 1-3 parameters at a time and keep the change if the replay profit (true demand) improves.

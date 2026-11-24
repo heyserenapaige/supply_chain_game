@@ -9,7 +9,7 @@
  * AIR_FEE/AIR_MAX_Q: air-freighting the batches a port strike would delay. PROMO_*: dealer promotion ($ thousand cost, demand lift, months).
  * RAISE/MATCH: the price move in the viral-review and competitor-discount responses.
  */
-const DR={REAL:true,ELAST_UP:3.2,EXP_FEE:150,EXP_FEE2:230,EXP_MAX_Q:8,EXP_MAX_N:3,SPOT_PREM:55,SPOT_MAX_Q:8,SPOT_MAX_N:3,SALE_FROM:5,SALE_TO:8,ELAST:2.2,AIR_FEE:150,AIR_MAX_Q:8,PROMO_COST:800,PROMO_UP:0.06,PROMO_LEN:3,RAISE:0.08,MATCH:0.08,SALE_STEPS:[0.1,0.2,0.3]};
+const DR={REAL:true,ELAST_UP:3.2,EXP_FEE:190,EXP_FEE2:270,EXP_MAX_Q:8,EXP_MAX_N:3,SPOT_PREM:55,SPOT_MAX_Q:8,SPOT_MAX_N:3,SALE_FROM:5,SALE_TO:8,ELAST:2.2,AIR_FEE:190,AIR_MAX_Q:8,PROMO_COST:800,PROMO_UP:0.06,PROMO_LEN:3,RAISE:0.08,MATCH:0.08,SALE_STEPS:[0.1,0.2,0.3]};
 /**
  * Shipping warning (Director Track). WARN.lead months before a port strike the player is warned of it. hit = chance a real strike is warned about; fa = chance of a
  * false alarm in a year from year 2 with no strike. p is the chance a warning is right, worked out from those and the strike's base rate (55% of years from year 2
@@ -19,8 +19,8 @@ const WARN={hit:0.8,fa:0.15,lead:2};
 WARN.p=(()=>{const s=0.55/3;return WARN.hit*s/(WARN.hit*s+WARN.fa*(1-s));})();
 /**
  * Realism settings (Director Track only; DR.REAL = false switches them all off so a Director game with no levers equals an Analyst game, which the tests rely on).
- * Expedite and air freight are priced from 2026 market rates: air from China to North America about $5.5 to $6.3 per kg and a boxed e-bike about 28 to 35 kg, so flying one
- * costs roughly $150 to $220, against about $12 to $40 by ocean. EXP_FEE is the air premium for arriving one month early; EXP_FEE2 adds factory rush for two months (an assumption).
+ * Expedite and air freight are priced from 2026 market rates: air from China to North America about $6.4 (April 2026) to $7.4 (February 2026) per kg, with the fees set at the midpoint ($6.9), and a boxed e-bike about 29 to 34 kg, so flying one
+ * costs roughly $190 to $250, about $190 more than the ocean freight it replaces (about $9 to $42 by ocean). They were raised from $150, $230 and $150 on 23 November 2026, when the January 2024 rate behind the old figure was found to be out of date. EXP_FEE is the air premium for arriving one month early; EXP_FEE2 adds $80 of factory rush for two months (an assumption).
  * EXP_MAX_Q and AIR_MAX_Q (thousand bikes) are what a few freighters can carry.
  * SHOCK: a freight-rate shock (ocean rates spike from May or June) in a share p of years from year 2 that have no other event: S per bike on bikes arriving from overseas
  * suppliers (lead time 2+ months); locking a rate costs lockFee ($ thousand) and leaves a share lock of S (it pays only above roughly lockFee / (S x (1 - lock)) thousand overseas bikes); passing it on raises prices by pass.

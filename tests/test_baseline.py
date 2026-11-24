@@ -26,7 +26,17 @@ if not os.path.exists(BASELINE_FILE):
     print('SKIPPED: the earlier baseline game was not found at '+BASELINE_FILE+'. Put Volt_Cycles_Practice_Sim.html next to this folder, or set GF_BASELINE to its path.');sys.exit(0)
 part=(sys.argv[1] if len(sys.argv)>1 else 'A').upper()
 games=[(f'ab{i}','analyst') for i in range(60)] if part=='A' else [(f'ad{i}','director') for i in range(20)]
-a=run(BASELINE,games);b=run(PREVIEW,games)
+# On 23 November 2026 the three air fees were raised (EXP_FEE 150 to 190, EXP_FEE2 230 to 270, AIR_FEE 150 to 190) on purpose, because the freight rates behind them were out of date.
+# Director games that fly bikes in would differ for that reason alone, so the frozen game is compared with exactly those three constants updated and nothing else.
+FEE_CHANGES={'EXP_FEE:150,EXP_FEE2:230,':'EXP_FEE:190,EXP_FEE2:270,','AIR_FEE:150,':'AIR_FEE:190,'}
+def baseline_with_new_fees():
+    import tempfile
+    text=open(BASELINE_FILE,encoding='utf-8').read()
+    for old,new in FEE_CHANGES.items():
+        assert text.count(old)==1,'the frozen game does not hold the expected fee constant: '+old
+        text=text.replace(old,new)
+    path=os.path.join(tempfile.gettempdir(),'gf_baseline_new_fees.html');open(path,'w',encoding='utf-8').write(text);return 'file://'+path
+a=run(baseline_with_new_fees(),games);b=run(PREVIEW,games)
 same=sum(1 for k in a if a[k]==b[k]);leftover=sum(1 for k in a if any(sum(r[20])>0.05 for r in json.loads(a[k])))
 report(f'{len(games)} four-year {"Analyst" if part=="A" else "Director (events, every lever)"} games match the baseline in every result and month',same==len(games),f'identical {same}/{len(games)}; {leftover} of them ended a year with bikes left over (the default dump path)')
 finish()

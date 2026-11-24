@@ -26,8 +26,8 @@ function logFlush(){
 /** Starts the record for a new game and stamps the game with its id. */
 function logBegin(){
   try{const L=logMem(),c=G.cfg;G.gid="g"+Date.now().toString(36)+(++LOGSEQ);
-    L.games.push({gid:G.gid,t0:Date.now(),track:c.track||"analyst",events:c.events!==false,fire:c.fire!==false,help:c.help,world:c.seed,status:"playing",ev:[],last:null});
-    logEv("start",{track:c.track||"analyst",events:c.events!==false,fire:c.fire!==false,help:c.help,world:c.seed});}catch(e){}
+    L.games.push({gid:G.gid,t0:Date.now(),track:c.track||"analyst",events:c.events!==false,fire:c.fire!==false,queue:!!c.queue,batch:!!c.batch,help:c.help,world:c.seed,status:"playing",ev:[],last:null});
+    logEv("start",{track:c.track||"analyst",events:c.events!==false,fire:c.fire!==false,queue:!!c.queue,batch:!!c.batch,help:c.help,world:c.seed});}catch(e){}
 }
 /** The record of the current game (one is made if an older save has none). */
 function logRec(){
@@ -134,7 +134,7 @@ logInstall();
 window.addEventListener("pagehide",logFlush);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")logFlush();});
 // "Main menu" link in the header: flush the autosave, then show the start screen. The game stays on the Resume card until the player discards it or starts another.
-$("#toMenu").addEventListener("click",()=>{logEv("leave",{});logFlush();saveNow();G={phase:"start",cfg:{events:G.cfg.events,fire:G.cfg.fire,help:G.cfg.help,track:G.cfg.track,seed:""}};startTab="play";render();});
+$("#toMenu").addEventListener("click",()=>{logEv("leave",{});logFlush();saveNow();G={phase:"start",cfg:{events:G.cfg.events,fire:G.cfg.fire,queue:G.cfg.queue,batch:G.cfg.batch,help:G.cfg.help,track:G.cfg.track,seed:""}};startTab="play";render();});
 $("#helpSel").addEventListener("change",e=>{G.cfg.help=+e.target.value;logEv("help",{help:G.cfg.help});store.set("vc_help",G.cfg.help);render();});
 window.__vc={flowCalc,flowMetrics,flowWhatIf,flowLots,FLOW,logEv,logMem,logExport,logClear,logFlush,logRec,LOG_MAX_EVENTS,TITLE_STARS,TITLE_STARS_DIR,titleStarsFor,BADGES,BADGE_PROOF,careerAward,loadCareer,trophyHTML,diffText,finishGame,recommendAsync,REFS,refsHTML,R,topTerms,conLine,REC,recommendContracts,recHTML,CON,capOf,contractCosts,contractCbar,qfOK,boardDecisions,decisionVoice,decisionSummary,DEC_T,noteDec,LT,slipP,yearSlips,OFF,closeoutPlan,closeoutCheck,doCloseout,yearEndRev,clearRev,clearFn,SHOCK,CLR,yearShock,shockSurch,actView,baseAct,expFee,localFree,WARN,shippingWarning,warnActive,futureMean,leverGain,eventGain,expediteCheck,spotCheck,saleCheck,expediteQty,eventSpots,eventDm,DR,actFx,newActions,doExpedite,doSpot,doSale,pendingDecision,eventOptions,chooseEvent,monthLots,lotTotals,sellMonth,BADGES,TRACKS,resultSummary,cardText,challengeCode,decodeChallenge,resultCode,parseResultCode,compareResults,loadCareer,careerAward,earnedBadges,LOW_RATIO,STAR_T,TITLE_STARS,TITLE_CAP,FAIL_RATIO,computeTitle,readyBeforeApril,committee,makeInsight,buyInsight,takeaways,INS_COST,INS_TIERS,replayDetail,THEMES,supplyFor,effectLines,buildMenu,benchD,themeOf,streakOf,evalFuture,optimizeSched,replayProfit,hindsightSearch,rankCombos,posterior,schedSets,G:()=>G,newGame,calcDesign,realized,stepMonth,runToEnd,applySchedule,feeFor,closeYear,startYear,SUPS,OPTS,render,genWorld,plannedRec,benchBest};
 // Flush any pending save when the page is hidden or closed, so the very last change is never lost.

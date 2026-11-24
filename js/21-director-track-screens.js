@@ -42,14 +42,14 @@ function renderDirector(){
   if(wn&&!pd){
     const lots=monthLots(wn.t0,G.prod,null,G.defLots,null,G.act).filter(l=>SUPS[l.i].L>=2),ex={C:0,T:0};lots.forEach(l=>{ex[l.k]+=l.q;});
     dec.innerHTML=`<div class="card warn" role="group" aria-labelledby="wnH"><h3 id="wnH" tabindex="-1">Shipping watch: possible port strike in ${FULL[wn.t0]}</h3>
-      <p>Dockworkers are threatening a strike in ${FULL[wn.t0]}. If it goes ahead, deliveries due that month from suppliers with a lead time of 2+ months (Qingdao, Penang) will slip by a month. Warnings like this have proved right about ${Math.round(WARN.p*100)}% of the time.</p>
+      <p>Dockworkers are threatening a strike in ${FULL[wn.t0]}. If it goes ahead, deliveries due that month from suppliers with a lead time of 2+ months (Qingdao, Penang) will ${strikeSlipClause()}. Warnings like this have proved right about ${Math.round(WARN.p*100)}% of the time.</p>
       <p>${ex.C+ex.T>0?`Due that month from those suppliers: <b>${num(ex.C,1)}k Commuter</b> and <b>${num(ex.T,1)}k Trail</b>.`:"Nothing from those suppliers is due that month."} You have until then to move batches earlier with the expedite lever below (batches due in ${FULL[wn.t0]} are marked), spot-buy from Local Assembly, or simply take the risk.${planner?` The expected-profit figures below count the strike at ${Math.round(WARN.p*100)}%.`:""}</p>
       ${coach?`<p class="note">${COACH_LEV.warn}</p>`:""}${pqWatchHTML(wn)}</div>`;
   }else if(!pd)dec.innerHTML="";
   // --- decision card ---
   if(pd){
     const opts=eventOptions(pd.type),name={strike:"Port strike",viral:"Viral review",discount:"Competitor discount",freight:"Freight-rate shock"}[pd.type];
-    const intro={strike:`${FULL[pd.t0]}: a port strike is under way. Deliveries due this month from suppliers with a lead time of 2+ months will slip by a month unless you act.`,
+    const intro={strike:`${FULL[pd.t0]}: a port strike is under way. Deliveries due this month from suppliers with a lead time of 2+ months will ${strikeSlipClause()} unless you act.`,
       viral:`${FULL[pd.t0]}: a popular reviewer praises the Trail. Trail demand is up about 18% from this month.`,
       discount:`${FULL[pd.t0]}: a competitor launches a deep discount on commuter bikes. Commuter demand is down about 12% from this month.`,
       freight:`${FULL[pd.t0]}: ocean freight rates have spiked. Bikes arriving from overseas suppliers (lead time 2+ months) cost about $${SHOCK.S} more each from this month.`}[pd.type];

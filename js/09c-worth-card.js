@@ -20,7 +20,7 @@ function worthCalc(R){
   const D=R.D||G.D,act=G.act||null,prod=G.prod,fees=(R.fees||0)+(R.research||0),months=[...Array(12).keys()].filter(inSeason).length;
   const caps=SUPS.map((s,i)=>s.blocked?0:capOf(i));
   // The same plan with one bike's volumes scaled by s. Going up, a supplier that would pass its shared capacity gives this bike only the room that is left (never less than it already had).
-  const scaled=(k,s)=>{const oth=k==="C"?"T":"C";return prod.map((sup,i)=>{const o={C:sup.C.slice(),T:sup.T.slice()};for(let t=0;t<12;t++){let v=sup[k][t]*s;if(s>1){const room=Math.max(0,caps[i]-sup[oth][t]);if(v>room)v=Math.max(sup[k][t],room);}o[k][t]=v;}return o;});};
+  const scaled=(k,s)=>{const oth=k==="C"?"T":"C";return prod.map((sup,i)=>{const o={C:sup.C.slice(),T:sup.T.slice()};for(let t=0;t<12;t++){let v=sup[k][t]*s;if(s>1){const room=Math.max(0,batchOn()?rateMaxFor(i,sup[oth][t]):caps[i]-sup[oth][t]);if(v>room)v=Math.max(sup[k][t],room);}o[k][t]=v;}return o;});};
   // Pack one replay into the figures the card shows, counting a chosen closeout the way the board counts it.
   const pack=(rd,k,s)=>{let adj=0,hold=rd.hold;const over={},lost={};
     KEYS.forEach(j=>{const q=rd.left[j],cm=R.cmin[j];let ov=cm*q-clearRev(j,q,D);const disc=(R.closeout&&R.closeout[j])?R.closeout[j].disc:null;

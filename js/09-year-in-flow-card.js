@@ -66,7 +66,7 @@ function flowWhatIf(){
   const si=SUPS[best];let all=0;KEYS.forEach(k=>G.prod[best][k].forEach(v=>all+=v));
   const tryMove=j=>{const sj=SUPS[j],d=si.L-sj.L;let moved=0,want=0,bikeMonths=0,dollars=0,prem=0;
     for(let t=0;t<12;t++){const t2=t+d;if(t2>11)continue;
-      const room=Math.max(0,capOf(j)-(G.prod[j].C[t2]+G.prod[j].T[t2])),w={};let tot=0;
+      const room=Math.max(0,capPlan(j)-(G.prod[j].C[t2]+G.prod[j].T[t2])),w={};let tot=0;
       KEYS.forEach(k=>{w[k]=Math.round(G.prod[best][k][t]*0.3);tot+=w[k];});if(tot<=0)continue;
       want+=tot;const f=tot>room?room/tot:1;
       KEYS.forEach(k=>{const q=w[k]*f;if(q<=0)return;moved+=q;bikeMonths+=q*d;dollars+=q*costOf(k,best)*d;prem+=q*(sj.prem-si.prem);});}
@@ -277,5 +277,5 @@ function runToEnd(){while(G.m<12){const before=G.m;stepMonth();if(G.m===before)b
  * Profit booked so far: revenue minus goods received, holding cost, sign-up fees, change fees and research. Excludes year-end clearance of
  * leftovers (added in closeYear). Used as the starting point for the Monte Carlo forecast.
  */
-function profitToDate(){const a=G.acc;let p=-G.led.setup-G.led.fees-G.led.research-(G.led.promo||0)-(G.led.hedge||0)-(G.led.resv||0);KEYS.forEach(k=>{p+=a.rev[k]-a.cogs[k]-a.hold[k];});return p;}
+function profitToDate(){const a=G.acc;let p=-G.led.setup-G.led.fees-G.led.research-(G.led.promo||0)-(G.led.hedge||0)-(G.led.resv||0)-(G.led.run||0);KEYS.forEach(k=>{p+=a.rev[k]-a.cogs[k]-a.hold[k];});return p;}
 
