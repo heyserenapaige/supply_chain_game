@@ -871,6 +871,45 @@ html[data-size="125"] .pf-castgrid,html[data-size="150"] .pf-castgrid{grid-templ
 @media (max-width:480px){#g-batch .tbl.pq-tbl{font-size:.8125rem}#g-batch .tbl.pq-tbl th,#g-batch .tbl.pq-tbl td{padding:var(--g2,8px) 3px}}
 @media (max-width:360px){#g-batch .tbl.pq-tbl{font-size:.75rem}#g-batch .tbl.pq-tbl th,#g-batch .tbl.pq-tbl td{padding:var(--g2,8px) 2px}}
 @media (max-width:400px){#g-batch .pq-tbl th:nth-child(2),#g-batch .pq-tbl td:nth-child(2){display:none}}   /* on a phone the order count is left out of the table so that it fits; the cards above show it for the best size */
+/* ===== The supplier's side (R25). Display only. Reuses the port queue's panel and table styles. ===== */
+#supB .tbl.pq-tbl{display:table;width:100%}
+#supB .pq-b h4{margin:16px 0 4px}
+@media (max-width:480px){#supB .tbl.pq-tbl{font-size:.8125rem}#supB .tbl.pq-tbl th,#supB .tbl.pq-tbl td{padding:var(--g2,8px) 3px}}
+@media (max-width:400px){#supB .sup-t1 th:nth-child(2),#supB .sup-t1 td:nth-child(2){display:none}}   /* on a phone the bike count is left out of the first table so that it fits */
+/* the slot follows the room's 24px rhythm, like #worthB and #lensB; an empty slot takes no space */
+.room>#supB{margin:var(--g5) 0}
+#supB:empty{display:none}
+#supB>.pq{margin:0}
+/* the Guide calculator (R25) */
+#g-supcalc .tbl.pq-tbl{display:table;width:100%}
+#ccG>p,#ccG>.pq-note{margin:12px 0}
+@media (max-width:480px){#g-supcalc .tbl.pq-tbl{font-size:.8125rem}#g-supcalc .tbl.pq-tbl th,#g-supcalc .tbl.pq-tbl td{padding:var(--g2,8px) 3px}}
+@media (max-width:360px){#g-supcalc .tbl.pq-tbl{font-size:.75rem}#g-supcalc .tbl.pq-tbl th,#g-supcalc .tbl.pq-tbl td{padding:var(--g2,8px) 2px}}
+/* ===== The Guide in frames: each block under its own title, in its own iframe. ===== */
+details.gframe{padding:0}
+details.gframe>summary{cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 24px;font-weight:700;font-size:1.1875rem;list-style:none}
+details.gframe>summary::-webkit-details-marker{display:none}
+details.gframe>summary::before{content:"\25B8";display:inline-block;width:1em;transition:transform .15s}
+details.gframe[open]>summary::before{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){details.gframe>summary::before{transition:none}}
+.gframe-host{min-height:2px;padding:0 24px 8px}
+iframe.gframe-f{display:block;width:100%;border:0;background:transparent}   /* no colour-scheme override: when the frame's scheme differs from the page's, browsers paint the frame an opaque colour (a dark box that did not match the card) */
+@media (max-width:480px){details.gframe>summary{padding:8px 16px}.gframe-host{padding:0 16px 8px}}
+/* inside a frame: only the block, with none of the page around it */
+html.gf-card,html.gf-card body{background:transparent;margin:0}
+html.gf-card .skip,html.gf-card header,html.gf-card #a11y,html.gf-card dialog{display:none!important}
+html.gf-card #view{padding:0 0 12px;max-width:none}
+html.gf-card .room{padding:0;margin:0}
+html.gf-card input[type=range]{margin-left:0;margin-right:0;max-width:100%}   /* the browser's 2px side margins pushed the sliders 2px past a narrow frame */
+html.gf-card .card.guide{margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;padding:0}
+html.gf-card .card.guide>h2:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* the title is the summary in the page; it stays for screen readers */
+
+/* the Guide's navigation stays on screen while you read: one row that scrolls sideways, below the tab bar on a wide screen */
+nav.gframe-nav{position:sticky;top:var(--gf-tabs,0px);z-index:25;display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;margin:12px 0 0;padding:8px 0;background:var(--paper);border-bottom:1px solid var(--line);scrollbar-width:thin}
+nav.gframe-nav .btn{flex:none;white-space:nowrap}
+nav.gframe-nav .gf-sep{flex:1 0 8px}
+@media (min-width:521px){.room>.tabs{position:sticky;top:0;z-index:30;background:var(--paper);margin-top:0;padding-top:12px}}
+.card.guide,details.gframe{scroll-margin-top:calc(var(--gf-stick,0px) + 12px)}
 </style>
 <script>/* Apply saved accessibility choices before the first paint so the page never flashes the wrong size or colours. Reads only. */
 (function(){try{var s={};try{s=JSON.parse(localStorage.getItem("vc_a11y")||"{}")||{};}catch(e){}
@@ -1597,8 +1636,8 @@ function flooredDemand(cv){
 /** Storage wrapper: uses localStorage, but falls back to an in-memory object if the browser blocks it (private mode, file:// restrictions). */
 const mem={};
 const store={get(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return mem[k]||null;}},
-             set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){mem[k]=v;}},
-             del(k){try{localStorage.removeItem(k);}catch(e){}delete mem[k];}};
+             set(k,v){if(window.GF_CARD)return;try{localStorage.setItem(k,JSON.stringify(v));}catch(e){mem[k]=v;}},   // a Guide frame is a second copy of the game and must never write to the player's saves or logs
+             del(k){if(window.GF_CARD)return;try{localStorage.removeItem(k);}catch(e){}delete mem[k];}};
 
 /* ===== game state ===== */
 /**
@@ -3547,7 +3586,10 @@ function guideHTML(){
     ["Setup cost","What it costs to start one order or production run, however big it is: getting a line ready, booking the shipping, filing the paperwork. It is not the sign-up fee, which is paid once a year for using a supplier."],
     ["Economic order quantity","The order size with the lowest total of starting costs and holding costs. It is the square root of 2 times the bikes needed times the setup cost, divided by the holding cost for the period. Orders a little bigger or smaller cost very little more."],
     ["Cycle stock","The stock held because bikes arrive in batches. With steady sales the average is half a batch."],
-    ["Production run","One supplier making one bike model in one month. With the start-screen setting on, each run has a setup cost and uses some of that supplier\u2019s capacity that month."]];
+    ["Production run","One supplier making one bike model in one month. With the start-screen setting on, each run has a setup cost and uses some of that supplier\u2019s capacity that month."],
+    ["Supplier's profit","What a supplier earns on your orders: its income (the price of the bikes plus any fees and contract money) less its costs. The game does not model supplier costs, so the Board room shows an assumed model of them."],
+    ["Chain profit","The profit of you and your supplier added together. Money one pays the other cancels out, so a contract changes it only by changing what is made or what capacity is wasted."],
+    ["Transfer payment","Money that moves from one firm to the other without any bike being made or sold: a fee, a forfeited deposit, a shortfall payment or a rebate. It changes who has the money, not how much the two firms have between them."]];
   return `
   <div class="card guide" id="g-play"><h2>How to play</h2>
     <p class="lead">You run Gradient Foundry for four years. Each year has four rooms. Your job is to get the right number of the right bikes to customers at the right time, at a sensible cost.</p>
@@ -3671,6 +3713,7 @@ function guideHTML(){
     <p class="tag2">Look for a number in brackets, such as [1]: the References tab says where it came from and how it was checked. If a figure has no bracketed source, treat it as a game setting, not a fact about the world.</p></div>
 
   ${bcGuideCardHTML()}
+  ${ccGuideCardHTML()}
   ${pqGuideCardHTML()}
 
   <div class="card guide" id="g-gloss"><h2>Glossary</h2>
@@ -3691,6 +3734,7 @@ function selectTab(k,focus){
   startTab=k;
   START_TABS.forEach(([key])=>{const t=$("#tab-"+key),p=$("#tp-"+key),on=key===k;if(!t||!p)return;t.setAttribute("aria-selected",on?"true":"false");t.tabIndex=on?0:-1;p.hidden=!on;});
   if(focus){const t=$("#tab-"+k);if(t)t.focus();}
+  if(typeof gfStick==="function")gfStick();
 }
 /** Connects the tab buttons: click to switch; Left and Right arrows, Home and End move between tabs (tabs activate as they receive focus). */
 function wireTabs(){
@@ -3753,7 +3797,8 @@ const REFS=[
  {k:"sea677",n:"Sea-Intelligence, Aug 2024",t:"Impact of potential ILA strike (Sunday Spotlight 677)",p:"Sea-Intelligence press release, 13 August 2024 (its footer says 14 August)",u:"https://sea-intelligence.com/images/press_docs/ss677/20240813_-_Sea-Intelligence_Sunday_Spotlight_677_Press_Release.pdf",s:"US East Coast ports had about 13% excess capacity in October 2024, so it would take 6 days to clear the backlog from 1 day of strike (4 to 5 with a little more spare capacity); a 1-week strike would not be cleared until mid-November.",q:"Primary analyst release",o:true},
  {k:"marinelink",n:"Reuters via Marine Link, Aug 2024",t:"Potential US Seaport Strike May Cause Months-long Shipping Delays",p:"Reuters (Lisa Baertlein), published by Marine Link, 15 August 2024",u:"https://www.marinelink.com/news/potential-us-seaport-strike-may-cause-516005",s:"Maersk said a one-week shutdown could require up to six weeks of recovery time; Sea-Intelligence put the backlog at four to six days per day of strike.",q:"Wire report",o:true},
  {k:"decathlon",n:"Decathlon Ireland e-bike listing",t:"28-inch commuter e-bike, product listing (2026 model)",p:"Decathlon Ireland product page (a marketplace listing), 2026",u:"https://www.decathlon.ie/p/1100617315-3264780-men-s-women-s-2026-c7se150km-289se-bikegray.html",s:"A 28-inch commuter e-bike: carton 148 by 25 by 81 cm, net weight 26 kg, gross weight 34 kg.",q:"Retailer product listing",o:true},
- {k:"nbda",n:"NBDA survey via SBDCnet (2011 data)",t:"Bike Shop: industry overview and trends",p:"SBDCnet small business research report, summarising National Bicycle Dealers Association 2011 data (page dated 2012)",u:"https://www.sbdcnet.org/small-business-research-reports/bike-shop",s:"Specialty bike shops\u2019 gross margin on bicycles averaged 36% to 37% in the NBDA\u2019s 2011 data (break-even was typically 38.6%). Electric bikes were then 0.3% of sales, so the figure is old.",q:"Trade-association survey summary (2011 data)",o:true}];
+ {k:"nbda",n:"NBDA survey via SBDCnet (2011 data)",t:"Bike Shop: industry overview and trends",p:"SBDCnet small business research report, summarising National Bicycle Dealers Association 2011 data (page dated 2012)",u:"https://www.sbdcnet.org/small-business-research-reports/bike-shop",s:"Specialty bike shops\u2019 gross margin on bicycles averaged 36% to 37% in the NBDA\u2019s 2011 data (break-even was typically 38.6%). Electric bikes were then 0.3% of sales, so the figure is old.",q:"Trade-association survey summary (2011 data)",o:true},
+ {k:"brainmfg",n:"Giant, Ideal and Merida 2025 results",t:"Giant, Ideal and Merida report revenue declines in 2025",p:"Bicycle Retailer and Industry News (BRAIN), 13 March 2026",u:"https://bicycleretailer.com/international/2026/03/13/giant-ideal-and-tk-release-2025-earnings-reports-they-were",s:"Giant's group gross margin was 19.8% in 2025 and 19.0% in 2024, with its OEM (contract) business 33% of revenue in 2025. Ideal Bike's gross margin was \u22123.02% in 2025 and 4.56% in 2024.",q:"Trade press report of company results",o:true}];
 /** Numbered superscript links to the named sources, for use inside text. */
 const R=(...ks)=>ks.slice().sort((x,y)=>REFS.findIndex(r=>r.k===x)-REFS.findIndex(r=>r.k===y)).map(k=>{const i=REFS.findIndex(r=>r.k===k);if(i<0)throw new Error("unknown reference "+k);const r=REFS[i];return `<sup class="ref"><a href="${r.u}" target="_blank" rel="noopener noreferrer" title="${esc(r.n)}" aria-label="Source ${i+1}: ${esc(r.n)}">[${i+1}]</a></sup>`;}).join("");
 /** The full reference list, with what each source supports, its quality and whether the page was opened and checked. */
@@ -3800,7 +3845,10 @@ function changesHTML(){
  ["Through the course\u2019s eyes",B,"A new card at the bottom of the Board room. From the Coach level up it reads your year through the ideas your course uses: which ideas came up and what your textbook calls them; whether your supply chain was as responsive as each bike needed (strategic fit) and what speed cost (the efficient frontier); the newsvendor numbers worked step by step, with a calculator; where the variability came from (demand, supply and judgement, with bias and noise); where a full supplier limited you and what one more thousand bikes of capacity would have earned (the dual price); and how a board that judged forecasting method, option risk, the balance of too few against too many, and flexibility would see the year. At every help level the card also holds three boxes for your own notes and two downloads: every year so far as a CSV for Excel, and your decisions and notes as text. The final screen adds a table of the ideas your four years used, and the Guide gains a card on what is real and what is a game setting. It also asks whether your orders amplified demand, a first look at the bullwhip effect from your own monthly orders. In a year with a port strike it also adds a closed Port queue panel (in the Shipping Watch, from the strike month, and in the Board room) that explains why one strike keeps deliveries late for about a month, and the Guide gains a card on waiting lines. Where the year used one, it also shows a real company that applied the same idea (Zara, Benetton, a 2024 dock strike, the 2025 rush to import ahead of tariffs), with its sources. The card only reads your game: no result, score or saved game changes.","The game let you feel the trade-offs but never named them, so it was hard to connect what you did to what your course calls it. The notes and downloads help you write about your own decisions in your own words; nothing here writes for you.","Board room (the last card), the final screen and the Guide."],
     ["Port strikes can follow a waiting line",B,"A new start-screen setting, off by default. With it on, a port strike no longer delays all of a month's overseas deliveries by a month. The port is treated as a waiting line that runs at 87% of its capacity and is closed for 3.9 days, so each batch waits its own turn: about 6.5% of the strike month's overseas deliveries arrive a month late and the rest arrive on time. It changes the results of any year with a strike, so the setting is part of challenge and result codes (a Q1 ending) and only players who chose the same should compare scores. With it off, every result is exactly what it was. The Port queue panels and the strike messages describe whichever rule you chose.","In a queue model of a closure like the 2024 East Coast strike, the backlog takes about a month to clear, but a ship waits only a few days, not a month. The old rule was a deliberately simple stand-in; this one lets a student see why an ordinary strike is milder than it looks and a long one is not.","Game settings on the start screen, the strike lines in the Production room and the Shipping Watch, and the Port queue panels."],
     ["A guide card on batch size and setup cost",B,"A new Guide card, How big should an order be?, shows the trade-off behind batching: every order costs something to start, and every bike in stock costs something to hold. Three sliders (the cost to start an order, the bikes needed in the season and the cost to hold a bike for a month) draw the two costs and their total, mark the cheapest order size (the economic order quantity) and compare it with ordering every month and with one order for the whole season. It changes nothing in the game itself: the game charges a sign-up fee for using a supplier but no cost for each order, and the starting cost on the card is an illustration because no published figure for an e-bike line was found. Four new words are in the Glossary.","Batching is the idea behind the course\u2019s lesson on order size and setup cost. The card shows why the cheapest order is neither the smallest nor the biggest, and how little a roughly right answer costs.","Guide tab: the card How big should an order be?, and the Glossary."],
-    ["Production runs can have a setup cost",B,"A new start-screen setting, off by default. With it on, every production run (one supplier making one bike model in one month) costs $1.0 million to set up and uses 3 thousand bikes of that supplier's capacity that month, so a supplier making both models has 6 thousand fewer bikes of room. The whole plan is charged when the season starts, a run added later costs another setup, and a run removed before it is made saves it. The Planner counts the cost and the lost room when it suggests a schedule, and it can suggest producing every second or third month in bigger runs, with each supplier concentrating on fewer models. The year's fees line includes it, and the Production room shows what a change does to the number of runs. Spot buys and expedites carry no setup cost. It changes the results of every year, so the setting is part of challenge and result codes (a B1 ending) and only players who chose the same should compare scores. With it off, every result is exactly what it was. The $1.0 million and the 3 thousand are illustrations, and the cost was set high enough that fewer, bigger runs clearly pay.","Real factories batch because getting a line ready costs money and time. Until now splitting a schedule into many small runs was free, so the best plan never had to weigh a setup against the cost of holding stock. This lets a student meet that trade-off in their own schedule, the same one the Guide card on order size draws.","Game settings on the start screen, the Production room (the schedule preview and each supplier's capacity line), the Planner and the board's fees line."]];
+    ["Production runs can have a setup cost",B,"A new start-screen setting, off by default. With it on, every production run (one supplier making one bike model in one month) costs $1.0 million to set up and uses 3 thousand bikes of that supplier's capacity that month, so a supplier making both models has 6 thousand fewer bikes of room. The whole plan is charged when the season starts, a run added later costs another setup, and a run removed before it is made saves it. The Planner counts the cost and the lost room when it suggests a schedule, and it can suggest producing every second or third month in bigger runs, with each supplier concentrating on fewer models. The year's fees line includes it, and the Production room shows what a change does to the number of runs. Spot buys and expedites carry no setup cost. It changes the results of every year, so the setting is part of challenge and result codes (a B1 ending) and only players who chose the same should compare scores. With it off, every result is exactly what it was. The $1.0 million and the 3 thousand are illustrations, and the cost was set high enough that fewer, bigger runs clearly pay.","Real factories batch because getting a line ready costs money and time. Until now splitting a schedule into many small runs was free, so the best plan never had to weigh a setup against the cost of holding stock. This lets a student meet that trade-off in their own schedule, the same one the Guide card on order size draws.","Game settings on the start screen, the Production room (the schedule preview and each supplier's capacity line), the Planner and the board's fees line."],
+    ["The supplier's side of your year",D,"On the Director Track the Board room has a new closed panel, The supplier's side of your year. It shows what your orders were worth to each supplier (its income, its costs and its profit) and, for each contract you signed, what it did for you, for the supplier and for the two of you together, against the same year without that contract. The game does not model suppliers' costs, so this is an assumed model: variable cost is 80% of the price and a capacity cost gives a 12% gross margin at 75% use, between Ideal Bike's 4.6% (2024) and Giant's 19.0% (2024). Money you pay the supplier cancels in the last column, so take-or-pay and flexibility are exactly zero for the pair: they move risk, not profit. A capacity reservation can add value (bikes that could not otherwise be made) or waste it (capacity paid for and unused). Nothing in the game changes; this only shows.","Contracts are usually taught as a negotiation between two firms. Seeing the supplier's side makes the difference between moving money and creating it visible, which is the point of chain profit.","Board room, Director Track: the panel The supplier's side of your year, and the Glossary.",["brainmfg"]],
+    ["A guide calculator for contracts",B,"A new Guide card, Who gains from a contract?, lets any student try the game's three supplier contracts without playing the Director Track. Pick a contract, say how many bikes were planned and how many are really made, and the card shows the profit of you, of the supplier and of the two together, against no contract at all. It uses the game's own contract terms and the same assumed supplier model as the Board room panel, on one fixed example (a Qingdao-like supplier, five production months, every bike sold at list price). It shows that a take-or-pay or flexibility contract only moves money between the two firms, while a capacity reservation creates value only if the reserved capacity is used. Nothing in the game changes.","The Board room panel needs a Director Track year with a contract. A calculator lets the same lesson be tried in a minute, on either track, and before any contract is signed.","Guide tab: the card Who gains from a contract?"],
+    ["The Guide opens one block at a time",B,"The Guide was about 15 screens long on a laptop and 38 on a phone. It is now a short list of block titles, and each block opens on its own, in its own frame, with the calculators and sliders working inside it. How to play starts open; the blocks you leave open are remembered. A bar of block names stays at the top of the screen while you read (and, on a wide screen, the tab bar stays above it); its buttons jump to a block, open it and stop just below the bars. A block's frame is built only when it is opened. Because find-in-page and printing do not reach inside a frame, the last button in the bar, Everything on one page, gives back the single long Guide, and remembers the choice. Settings from the accessibility dialog reach a block the next time it is opened. Nothing in the game changes.","A guide that is a wall of text does not get read. Short titles let a student open only what they need, and the one-page option keeps search and printing working.","Guide tab: the bar of block names, the list of blocks, and the last button in the bar."]];
   const chip=t=>`<span class="chip ${t===D?"g":""}">${t}</span>`;
   return `<div class="card guide" id="g-changes"><div class="top" style="align-items:center"><div><h2>Updates: what's new</h2><p class="cap" style="margin:2px 0 0">Every change made to the game since the first version, oldest first: what changed, why, and where to find it. Open any entry.</p></div>
       <div class="btns" style="margin:0"><button class="btn" id="chgOpen" type="button">Open all</button><button class="btn" id="chgClose" type="button">Close all</button></div></div>
@@ -3906,7 +3954,7 @@ function rStart(){
     <li>Leftover stock sells for far less than it cost. At the end of September you choose between dumping it and a closeout.</li>
     <li>You can revise your schedule mid-season, but it costs a fee.</li>
     <li>Every year brings a different market and a different menu of design options.</li></ul>
-    <div class="jump"><button class="btn" data-go="story" type="button">The story</button>${[["g-play","How to play"],["g-theory","The ideas behind it"],["g-score","How you are scored"],["g-dir","Director Track"],["g-help","Help levels"],["g-tips","First-game tips"],["g-gloss","Glossary"]].map(([id,l])=>`<button class="btn" data-to="${id}" type="button">${l}</button>`).join("")}</div></div>${guideHTML()}`;
+</div>${gfGuide()}`;
   view.innerHTML=`<div class="room">${notices}${tabs}${panel("story",storyHTML(sv))}${panel("guide",guide)}${panel("play",play)}${panel("changes",changesHTML())}${panel("trophies",trophyHTML())}${panel("compare",compareHTML())}</div>`;
   $("#begin").addEventListener("click",()=>{const hv=+$("input[name=help]:checked").value;store.set("vc_help",hv);newGame({events:$("#cfgEv").checked,fire:$("#cfgFire").checked,queue:$("#cfgQueue").checked,batch:$("#cfgBatch").checked,help:hv,track:($("input[name=track]:checked")||{}).value||"analyst",seed:$("#cfgSeed").value.trim()});});
   {const rb=$("#resume"),db=$("#discard");if(rb)rb.addEventListener("click",resumeGame);if(db)db.addEventListener("click",()=>{store.del(SAVE_KEY);rStart();});}
@@ -3914,11 +3962,13 @@ function rStart(){
   $("#toGuide").addEventListener("click",()=>{selectTab("guide");window.scrollTo({top:0});});
  $("#toCompany").addEventListener("click",()=>{selectTab("story");window.scrollTo({top:0});});
  view.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.go==="resume"){resumeGame();return;}selectTab(b.dataset.go);window.scrollTo({top:0});}));
-  view.querySelectorAll("[data-to]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.to).scrollIntoView({behavior:"smooth",block:"start"})));
-  $("#expAll").addEventListener("click",()=>view.querySelectorAll("#g-theory details").forEach(d=>d.open=true));
-  $("#chgOpen").addEventListener("click",()=>view.querySelectorAll("#g-changes details").forEach(d=>d.open=true));
-  $("#chgClose").addEventListener("click",()=>view.querySelectorAll("#g-changes details").forEach(d=>d.open=false));
-  $("#colAll").addEventListener("click",()=>view.querySelectorAll("#g-theory details").forEach(d=>d.open=false));
+  view.querySelectorAll("[data-to]").forEach(b=>b.addEventListener("click",()=>{const e=$("#"+b.dataset.to);if(!e)return;let smooth=true;if(e.matches("details.gframe")){const had=!!e.querySelector("iframe");e.open=true;if(!had){window.GF_PEND={id:e.id,t:Date.now()};smooth=false;}}   // a block that has to load first is jumped to at once: its frame is about to change the layout, and a running smooth scroll fights the corrective one
+    e.scrollIntoView({behavior:smooth?"smooth":"auto",block:"start"});}));
+  const wb=(s,f)=>{const e=$(s);if(e)e.addEventListener("click",f);};   // these buttons are in the Guide blocks; with the blocks in frames they are wired inside each frame instead
+  wb("#expAll",()=>view.querySelectorAll("#g-theory details").forEach(d=>d.open=true));
+  wb("#chgOpen",()=>view.querySelectorAll("#g-changes details").forEach(d=>d.open=true));
+  wb("#chgClose",()=>view.querySelectorAll("#g-changes details").forEach(d=>d.open=false));
+  wb("#colAll",()=>view.querySelectorAll("#g-theory details").forEach(d=>d.open=false));
 }
 
 /* ===== DESIGN ===== */
@@ -4353,13 +4403,13 @@ function rBoard(){
       <tr><td class="l">Leftover at year end (k)</td><td>${num(R.left.C,1)}</td><td>${num(R.left.T,1)}</td></tr>
       <tr><td class="l">Lost sales (k)</td><td>${num(R.acc.lost.C,1)}</td><td>${num(R.acc.lost.T,1)}</td></tr>${R.retCost>0?`<tr><td class="l">Returns and warranty (inside revenue)</td><td colspan="2">${fmt(R.retCost)}</td></tr>`:""}</table>
       <p class="note" style="margin-top:10px">${ev} Market this year: <b>${R.theme}</b>.${R.ins?` ${insVerdict(R)}`:""}</p>${R.actLog&&R.actLog.length?`<h4 class="sub4">What you did this season</h4><ul class="list">${R.actLog.map(l=>`<li><b>${MON[Math.min(l.m,11)]}:</b> ${esc(l.txt)}</li>`).join("")}</ul>`:""}</div></div>
-    <div id="worthB"></div><div id="shortB"></div><div id="portB"></div><div id="lensB"></div>
+    <div id="worthB"></div><div id="shortB"></div><div id="portB"></div><div id="supB"></div><div id="lensB"></div>
     <div class="card"><h3>Supply against demand, month by month</h3><p class="cap">The thick line is demand, which is what perfect foresight would have supplied. Where your blue line falls below it you ran out of bikes and lost sales; where it sits well above it, bikes piled up and some were left over.${G.cfg.help>=2?" The dashed teal line is the best fixed schedule in hindsight.":""}</p>
       <div class="split"><div><div class="plot" id="scC"></div><p class="tag2" id="scCn"></p></div><div><div class="plot" id="scT"></div><p class="tag2" id="scTn"></p></div></div><div class="legend" id="scLg"></div></div>
     <div class="card"><h3>Forecasts against reality</h3><p class="cap">Every estimate shown as a share of the demand that really happened. Dots to the right of the dashed line were too high; to the left, too low.</p><div class="plot" id="fcR"></div></div>
     <div id="flowB"></div> <div id="helpB" class="room-help"></div>
     <div class="actions"><button class="btn go" id="nxt" type="button">${last?"See final results":"Start year "+(R.y+2)}</button></div></div>`;
-  buildHelpB(R);drawSupply(R);drawForecastReality(R);flowRender("B");worthRender(R);shortRender(R);portRender(R);lensRender(R);
+  buildHelpB(R);drawSupply(R);drawForecastReality(R);flowRender("B");worthRender(R);shortRender(R);portRender(R);supRender(R);lensRender(R);
   $("#nxt").addEventListener("click",()=>{if(last){finishGame();}else{G.y++;startYear();render();}});
 }
 /**
@@ -5777,6 +5827,164 @@ function bcScan(){const g=$("#bcG");if(g&&!g.dataset.r)bcGuideRender();document.
   document.addEventListener("input",e=>{const t=e.target;if(!t||!t.id)return;if(t.id==="bcS")BC.S=+t.value;else if(t.id==="bcD")BC.D=+t.value;else if(t.id==="bch")BC.h=+t.value;else return;bcGuideRender();bcScan();});
   const go=()=>{let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;bcScan();});}).observe(document.body,{childList:true,subtree:true});bcScan();};
   if(document.body)go();else document.addEventListener("DOMContentLoaded",go);})();
+/* ==== The supplier's side (Package C, R25: supplier profit and chain profit under each contract) ====
+ * A closed panel in the Director Track's Board room. Display only: the engine, the results, the codes and the saved games are untouched.
+ * The game has no supplier costs, so this is a labelled MODEL, not data. For supplier i making q thousand bikes at the game's delivered cost per bike p (unit cost plus speed premium):
+ *   income  = q x p + the sign-up fee + change fees + the money its contract moves (fee, deposit lost, shortfall payment, the flexibility premium, less any rebate and the financing of a deposit)
+ *   costs   = variable cost SUPM.vc x q x p  +  capacity cost: F x (its monthly capacity x the months the buyer used it + any reserved capacity x the 6 reserved months)
+ * with F chosen so that a supplier running at SUPM.util of its capacity earns a gross margin of SUPM.gm: F = p x (1 - vc - gm) x util, per bike of monthly capacity per month.
+ * The 12% sits between a small contract maker (Ideal Bike, 4.6% gross margin in 2024) and the largest group (Giant, 19.0% in 2024 and 19.8% in 2025).
+ * The game does not separate freight and tariffs from the supplier's price, so the supplier's income here is overstated by that amount.
+ * Each contract is judged the way the Board judges it for the buyer: the year is compared with the same year without that contract (for a capacity reservation, with the bikes above the base capacity
+ * not made). You + supplier = the two firms together; money paid from one to the other cancels in that column, so a contract that only moves money (take-or-pay, flexibility) is exactly zero for the pair. */
+const SUPM={vc:0.80,gm:0.12,util:0.75};
+const supCapF=p=>p*(1-SUPM.vc-SUPM.gm)*SUPM.util;
+const SUP_CONNAME={cap:"Capacity reservation",qf:"Quantity flexibility",top:"Take-or-pay"};
+function supView(i,prod,c,extraFees){
+  const pr=prod[i];let rev=0,units=0,used=0;
+  KEYS.forEach(k=>{const p=costOf(k,i);pr[k].forEach(q=>{if(q>1e-9){rev+=q*p;units+=q;}});});
+  for(let t=0;t<12;t++)if(pr.C[t]+pr.T[t]>1e-9)used++;
+  const pbar=units>0?rev/units:contractCbar(i),R0=(c&&c.type==="cap")?c.R:0;
+  const vcost=rev*SUPM.vc,capCost=supCapF(pbar)*(SUPS[i].cap*used+R0*CON.cap.months);
+  const cc=c?contractCosts(prod,{contract:SUPS.map((s,j)=>j===i?c:null)},null,i):{fee:0,fin:0,forfeit:0,short:0,rebate:0};
+  const prem=(c&&c.type==="qf")?units*CON.qf.prem:0,signup=(units>0&&G.used[i])?SUPS[i].K:0;
+  const chg=(G.revs||[]).filter(r=>r.i===i&&r.kind==="change").reduce((s,r)=>s+r.fee,0)+(extraFees||0);
+  const money=cc.fee+cc.fin+cc.forfeit+cc.short-cc.rebate+prem+signup+chg;
+  return {bikes:units,rev,vcost,capCost,money,income:rev+money,costs:vcost+capCost,profit:rev-vcost-capCost+money};
+}
+function supBoardCalc(R){
+  if(!G.act||!R||R.y!==G.y||!G.prod)return null;
+  const rows=[];SUPS.forEach((s,i)=>{const v=supView(i,G.prod,(G.act.contract&&G.act.contract[i])||null,0);if(v.bikes>0)rows.push({i,v});});
+  const cons=boardDecisions(R).filter(d=>d.kind==="contract").map(d=>{
+    const c=G.act.contract[d.i];let cp=G.prod;
+    if(d.ctype==="cap"){cp=JSON.parse(JSON.stringify(G.prod));const cap=SUPS[d.i].cap;for(let t=0;t<12;t++){const tot=cp[d.i].C[t]+cp[d.i].T[t];if(tot>cap){const f=cap/tot;cp[d.i].C[t]*=f;cp[d.i].T[t]*=f;}}}
+    const w=supView(d.i,G.prod,c,0),wo=supView(d.i,cp,null,(G.act.saved&&G.act.saved[d.i])||0),sup=w.profit-wo.profit;
+    return {d,you:d.v,sup,chain:d.v+sup,w,wo};});
+  return {rows,cons};
+}
+function supHTML(c){
+  const t1=c.rows.map(({i,v})=>`<tr><td class="l">${SUPS[i].n}</td><td>${num(v.bikes,0)}k</td><td>${M$(v.income)}</td><td>${M$(v.costs)}</td><td><b>${M$(v.profit)}</b></td></tr>`).join("");
+  const t2=c.cons.length?`<h4>What each contract did, against the same year without it</h4>
+    <div class="scroll"><table class="tbl pq-tbl"><caption class="sronly">Effect of each contract on you, on the supplier and on the two together</caption><thead><tr><th scope="col" class="l">Contract</th><th scope="col" class="uc">You</th><th scope="col" class="uc">Supplier</th><th scope="col" class="uc">Both</th></tr></thead><tbody>${c.cons.map(x=>`<tr><td class="l">${SUP_CONNAME[x.d.ctype]||x.d.ctype}, ${SUPS[x.d.i].n}</td><td>${sgn$(x.you)}</td><td>${sgn$(x.sup)}</td><td><b>${sgn$(x.chain)}</b></td></tr>`).join("")}</tbody></table></div>
+    <p class="pq-note good">Money you pay the supplier is money it receives, so it cancels in the last column. What is left is real: bikes made and sold that could not otherwise have been, and capacity paid for but not used. A contract that only moves money, such as take-or-pay or flexibility, is exactly zero for the two of you together. It shifts who carries the risk, not how much the pair earns.</p>`
+    :`<p class="pq-note">You signed no supplier contract this year. With one, this panel shows what it did for you, for the supplier and for the two of you together.</p>`;
+  return `<details class="pq" data-pq-id="sup"${PQ.open.sup?" open":""}><summary><b>The supplier\u2019s side of your year</b><span class="sub">What your orders were worth to each supplier, and what each contract did for the pair of you</span></summary><div class="pq-b">
+    <div class="scroll"><table class="tbl pq-tbl sup-t1"><caption class="sronly">What your orders were worth to each supplier in the model</caption><thead><tr><th scope="col" class="l">Supplier</th><th scope="col" class="uc">Bikes</th><th scope="col" class="uc">Income</th><th scope="col" class="uc">Costs</th><th scope="col" class="uc">Profit</th></tr></thead><tbody>${t1}</tbody></table></div>
+    ${t2}
+    <p class="tag2">${pqPill("C")} The game does not model the supplier\u2019s costs, so this is an assumption: variable cost ${Math.round(SUPM.vc*100)}% of the price, and a capacity cost that gives a ${Math.round(SUPM.gm*100)}% gross margin at ${Math.round(SUPM.util*100)}% use. That sits between Ideal Bike (4.6% in 2024) and Giant (19.0% in 2024, 19.8% in 2025). The game\u2019s delivered cost per bike is treated as the supplier\u2019s price, so its income is slightly overstated.</p></div></details>`;
+}
+function supRender(R){const h=$("#supB");if(!h)return;h.innerHTML="";if(!G.act||!R||R.y!==G.y)return;const c=supBoardCalc(R);if(!c||!c.rows.length)return;h.innerHTML=supHTML(c);}
+
+/* ---------- the Guide calculator: who gains from a contract? ----------
+ * The same contract formulas (CON, as in contractCosts) and the same supplier model (SUPM) as the Board room panel, on one fixed illustrative case that works for every student, on either track:
+ * a Qingdao-like supplier (capacity SUPS0[0].cap a month, 5 production months), a plan that is 70% Commuter and 30% Trail, and every bike made sells at list price.
+ * The contract is compared with no contract at the same inputs (without a capacity reservation the supplier can make only its base capacity). Sign-up and change fees are left out: they are the same either way.
+ * You = sales less what you pay the supplier less the contract's money; Supplier = its income less its costs (the model); Both = You + Supplier, in which money paid from one to the other cancels. */
+const CCQ={type:"none",plan:60,make:60};
+const CC_OPTS=[["none","No contract"],["cap5","Capacity reservation, +5k a month"],["cap10","Capacity reservation, +10k a month"],["top0","Take-or-pay, 70% of capacity"],["top1","Take-or-pay, 85% of capacity"],["top2","Take-or-pay, 100% of capacity"],["qf","Quantity flexibility"]];
+const CC_MONTHS=5,CC_MIX={C:0.7,T:0.3};
+const CC_SHORT={none:"No contract",cap5:"Reservation +5k",cap10:"Reservation +10k",top0:"Take-or-pay 70%",top1:"Take-or-pay 85%",top2:"Take-or-pay 100%",qf:"Flexibility"};   // short row names so the table fits a phone
+const ccM=v=>"$"+(v/1000).toFixed(1)+"M";
+function ccTop(tier){const s=SUPS0[0],T=CON.top.tiers[tier],W=(8-s.L)+1,acq=T.q*s.cap*W;return {acq,min:CON.top.minTake*acq,d:T.d};}
+function ccModel(type,plan,make){
+  const S=SUPS0[0],cap=S.cap,pc={C:BASE.C.c+S.prem,T:BASE.T.c+S.prem},cb=(BASE.C.c+BASE.T.c)/2+S.prem;
+  const c=type==="none"?null:type.slice(0,3)==="cap"?{type:"cap",R:+type.slice(3)}:type.slice(0,3)==="top"?{type:"top",tier:+type.slice(3)}:{type:"qf"};
+  const x=Math.min(make,cap+(c&&c.type==="cap"?c.R:0)),Pf=x*CC_MONTHS,P0=plan*CC_MONTHS;
+  const pAvg=CC_MIX.C*pc.C+CC_MIX.T*pc.T,listAvg=CC_MIX.C*BASE.C.P+CC_MIX.T*BASE.T.P,rev=Pf*pAvg;
+  let fee=0,fin=0,forf=0,short=0,reb=0,prem=0;
+  if(c&&c.type==="cap"){const V=c.R*CON.cap.months*cb,pre=CON.cap.prepay*V,extra=Math.max(0,x-cap)*CC_MONTHS;fee=CON.cap.fee*V;fin=pre*CON.cap.fin;forf=pre-Math.min(pre,extra*cb);}
+  else if(c&&c.type==="qf"){short=Math.max(0,(1-CON.qf.band)*P0-Pf)*cb*CON.qf.rate;prem=Pf*CON.qf.prem;}
+  else if(c&&c.type==="top"){const tt=ccTop(c.tier);if(Pf>=tt.acq-1e-9)reb=tt.d*Pf*cb;short=Math.max(0,tt.min-Pf)*cb*(1-tt.d)*CON.top.rate;}
+  const paid=fee+fin+forf+short-reb+prem,you=Pf*listAvg-rev-paid;
+  const capCost=supCapF(Pf>0?pAvg:cb)*(cap*(Pf>0?CC_MONTHS:0)+(c&&c.type==="cap"?c.R*CON.cap.months:0)),sup=rev-rev*SUPM.vc-capCost+paid;
+  return {c,x,Pf,P0,rev,paid,capCost,you,sup,both:you+sup,reb,short,extra:c&&c.type==="cap"?Math.max(0,x-cap)*CC_MONTHS:0};
+}
+function ccGuideCardHTML(){return `<div class="card guide" id="g-supcalc"><h2>Who gains from a contract?</h2>
+  <p class="cap">A supply contract moves money between you and your supplier. Pick a contract, say how many bikes you planned and how many you really make, and see who gains, and whether the two of you together gain at all.</p>
+  <div class="pq-sliders"><div class="slide"><label for="ccType">Contract</label><select class="sel" id="ccType">${CC_OPTS.map(([v,l])=>`<option value="${v}"${v===CCQ.type?" selected":""}>${l}</option>`).join("")}</select></div>
+  <div class="slide"><label for="ccPlan">Bikes you planned each month</label><input type="range" id="ccPlan" min="20" max="90" step="2" value="${CCQ.plan}"><output id="ccPlanO" for="ccPlan"></output></div>
+  <div class="slide"><label for="ccMake">Bikes you really make each month</label><input type="range" id="ccMake" min="20" max="90" step="2" value="${CCQ.make}"><output id="ccMakeO" for="ccMake"></output></div></div>
+  <div id="ccG"></div>
+  <div class="split"><div><h3>How to read it</h3><p>The example is a supplier like Qingdao Bulk (${SUPS0[0].cap} thousand bikes a month, five production months) and a plan of 70% Commuters and 30% Trails. Every bike you make is assumed to sell at list price, so what you see is the effect of the contract, not of demand. The contract terms are the game\u2019s own. The supplier\u2019s costs are the assumed model used in the Board room, which gives a ${Math.round(SUPM.gm*100)}% gross margin at ${Math.round(SUPM.util*100)}% use.</p></div>
+  <div><h3>New words</h3><p>Supplier\u2019s profit, chain profit and transfer payment are explained in the Glossary below.</p></div></div></div>`;}
+function ccGuideRender(){const g=$("#ccG");if(!g)return;g.dataset.r="1";
+  const set=(id,t)=>{const e=$(id);if(e)e.textContent=t;};set("#ccPlanO",CCQ.plan+" thousand");set("#ccMakeO",CCQ.make+" thousand"+(CCQ.make>SUPS0[0].cap&&CCQ.type.slice(0,3)!=="cap"?" (capacity is "+SUPS0[0].cap+")":""));
+  const a=ccModel("none",CCQ.plan,CCQ.make),b=ccModel(CCQ.type,CCQ.plan,CCQ.make),none=CCQ.type==="none",d={you:b.you-a.you,sup:b.sup-a.sup,both:b.both-a.both};
+  const nm=(CC_OPTS.find(o=>o[0]===CCQ.type)||CC_OPTS[0])[1];
+  let why;
+  if(none)why=`With no contract the supplier can make at most ${SUPS0[0].cap} thousand a month, so you make ${num(a.x,0)} thousand a month and the two of you earn ${M$(a.both)} between you. Pick a contract to compare.`;
+  else if(b.c.type==="cap")why=b.extra>0?`The reservation lets ${num(b.extra,0)} thousand more bikes be made than the supplier\u2019s base capacity allows. Those bikes are the real gain; the fee and the deposit you paid are the supplier\u2019s income, and cancel. The capacity set aside costs the supplier real money whether or not it is used.`:`No bike used the reserved capacity, so it only cost: the supplier set capacity aside (a real cost) and you paid the fee and lost the deposit (money that moved to the supplier). Together you are worse off by the cost of the capacity.`;
+  else if(b.c.type==="top")why=b.reb>0?`You made enough to earn the ${M$(b.reb)} rebate. That is money the supplier gave you, so it cancels in the last column.`:b.short>0?`You made too little, so you paid the supplier ${M$(b.short)} for the shortfall. That money moved from you to the supplier; nothing was made or lost.`:`You made enough to avoid a shortfall but not enough for the rebate, so the contract changed nothing.`;
+  else why=b.short>0?`You made less than 80% of your plan, so you paid ${M$(b.short)} for the shortfall, plus the $${CON.qf.prem} a bike premium. That money moved to the supplier; nothing was made or lost.`:`You paid the $${CON.qf.prem} a bike premium for the right to revise your plan. That money moved to the supplier; nothing was made or lost.`;
+  const verdict=none?"":Math.abs(d.both)<50?`<p class="pq-note good"><b>Together: no difference.</b> The contract only moved money between you. It changed who carries the risk, not how much the pair earns.</p>`:`<p class="pq-note${d.both>0?" good":""}"><b>Together: ${sgn$(d.both)}.</b> ${d.both>0?"This contract created value for the pair, by making bikes that could not otherwise be made.":"This contract destroyed value for the pair: it cost real resources and made nothing extra."}</p>`;
+  const row=(l,o)=>`<tr><td class="l">${l}</td><td>${ccM(o.you)}</td><td>${ccM(o.sup)}</td><td><b>${ccM(o.both)}</b></td></tr>`;
+  g.innerHTML=`<div class="scroll"><table class="tbl pq-tbl"><caption class="sronly">Profit for you, for the supplier and for the two together, with and without the contract</caption><thead><tr><th scope="col" class="l">Case</th><th scope="col" class="uc">You</th><th scope="col" class="uc">Supplier</th><th scope="col" class="uc">Both</th></tr></thead><tbody>${row("No contract",a)}${none?"":row(CC_SHORT[CCQ.type],b)}${none?"":`<tr><td class="l">Difference</td><td>${sgn$(d.you)}</td><td>${sgn$(d.sup)}</td><td><b>${sgn$(d.both)}</b></td></tr>`}</tbody></table></div>
+  <p>${why}</p>${verdict}<p class="tag2">${pqPill("C")} The supplier\u2019s costs are an assumed model, and the game\u2019s delivered cost per bike is treated as the supplier\u2019s price.</p>`;}
+(function ccWire(){
+  const on=e=>{const t=e.target;if(!t||!t.id)return;if(t.id==="ccType")CCQ.type=t.value;else if(t.id==="ccPlan")CCQ.plan=+t.value;else if(t.id==="ccMake")CCQ.make=+t.value;else return;ccGuideRender();};
+  document.addEventListener("input",on);document.addEventListener("change",on);
+  const scan=()=>{const g=$("#ccG");if(g&&!g.dataset.r)ccGuideRender();};
+  const go=()=>{let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;scan();});}).observe(document.body,{childList:true,subtree:true});scan();};
+  if(document.body)go();else document.addEventListener("DOMContentLoaded",go);})();
+/* ==== The Guide in frames ====
+ * The Guide is twelve blocks and about 15 screens long on a laptop (38 on a phone), so each block can sit under its own title and open on request, in its own iframe.
+ * - A closed block costs nothing: its frame is created only when it is open and on screen (an IntersectionObserver), and the open blocks are remembered (vc_guideopen).
+ * - The frame is a copy of this page, built at run time from the page's own source (srcdoc), so the file does not grow by a copy of the styles and scripts per block. It starts in "card mode":
+ *   window.GF_CARD names the block, the game does not start, only that block is drawn, and the page's header and dialog are hidden. The calculators and sliders therefore run unchanged inside their frame.
+ * - A frame must never write to the player's saved game or logs (it is a second copy of the game): storage writes do nothing in card mode (05-storage.js).
+ * - The frame tells its parent how tall its block is (postMessage) and the parent sets the iframe to that height, so there is no scrolling box inside the page.
+ * - "Show everything on one page" (vc_guideflat) restores the single long Guide: useful for find-in-page and printing, which do not reach into frames. Automated tests get the flat Guide
+ *   unless they set window.GF_FRAMES, so the content tests keep reading the whole Guide; test_guideframes.py checks the framed version against it.
+ * Settings from the accessibility dialog are read by each frame when it loads, so a change made while blocks are open shows in a block the next time it is opened. */
+const GF_KEY="vc_guideflat",GF_OPEN="vc_guideopen";
+const gfFlat=()=>!!(window.GF_FLAT||store.get(GF_KEY)||(navigator.webdriver&&!window.GF_FRAMES));
+let GF_DOC=null;
+function gfSource(){if(GF_DOC)return GF_DOC;const c=document.documentElement.cloneNode(true),v=c.querySelector("#view");if(v)v.innerHTML="";c.querySelectorAll("iframe").forEach(f=>f.remove());GF_DOC="<!doctype html>\n"+c.outerHTML;return GF_DOC;}
+const gfDocFor=id=>gfSource().replace(/<head[^>]*>/,m=>m+"<script>window.GF_CARD="+JSON.stringify(id)+";<\/script>");
+const GF_SHORT={"g-play":"How to play","g-theory":"Ideas","g-dir":"Director Track","g-score":"Scoring","g-help":"Help levels","g-tips":"First-game tips","g-real":"Real or game","g-batch":"Order size","g-supcalc":"Contracts","g-queue":"Port queue","g-gloss":"Glossary"};
+function gfGuide(){
+  const html=guideHTML(),flat=gfFlat(),d=document.createElement("div");d.innerHTML=html;
+  const ids=[...d.querySelectorAll(".card.guide")].map(c=>c.id);
+  const nav=`<nav class="jump gframe-nav" aria-label="Guide blocks"><button class="btn" data-go="story" type="button">The story</button>${ids.map(id=>`<button class="btn" data-to="${id}" type="button">${GF_SHORT[id]||id}</button>`).join("")}<span class="gf-sep"></span><button class="btn" id="gfMode" type="button">${flat?"One block at a time":"Everything on one page"}</button></nav>`;
+  if(flat)return nav+html;
+  const open=new Set(store.get(GF_OPEN)||["g-play"]);
+  d.querySelectorAll(".card.guide").forEach(c=>{const h=c.querySelector("h2"),t=h?h.textContent:c.id,det=document.createElement("details");
+    det.className="card gframe";det.id=c.id;det.dataset.card=c.id;if(open.has(c.id))det.open=true;det.innerHTML=`<summary><span class="gframe-t">${esc(t)}</span></summary><div class="gframe-host"></div>`;c.replaceWith(det);});
+  return nav+d.innerHTML;
+}
+/** Keeps the sticky bars and the scroll offset for jumps in step: the tab bar is sticky on wide screens only, the block navigation always. */
+function gfStick(){
+  const r=document.documentElement,tabs=document.querySelector(".room>.tabs"),nav=document.querySelector("#tp-guide:not([hidden]) nav.gframe-nav");
+  const th=tabs&&getComputedStyle(tabs).position==="sticky"?tabs.offsetHeight:0,nh=nav?nav.offsetHeight:0;
+  r.style.setProperty("--gf-tabs",th+"px");r.style.setProperty("--gf-stick",(th+nh)+"px");
+}
+function gfLoad(det){
+  if(!det||!det.open||det.querySelector("iframe"))return;
+  const f=document.createElement("iframe");f.className="gframe-f";f.dataset.card=det.dataset.card;f.title=det.querySelector(".gframe-t").textContent;f.setAttribute("scrolling","no");f.style.height="160px";
+  f.srcdoc=gfDocFor(det.dataset.card);det.querySelector(".gframe-host").appendChild(f);
+}
+const gfIO=typeof IntersectionObserver==="function"?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)gfLoad(e.target.closest("details.gframe"));}),{rootMargin:"300px"}):null;
+function gfScan(){document.querySelectorAll("details.gframe:not([data-gf])").forEach(d=>{d.dataset.gf="1";const h=d.querySelector(".gframe-host");if(gfIO)gfIO.observe(h);else gfLoad(d);});}
+/** Inside a frame: draw only the named block, wire its buttons, and report its height. */
+function gfCardBoot(){
+  const id=window.GF_CARD,d=document.createElement("div");d.innerHTML=guideHTML();const c=d.querySelector("#"+id);
+  document.documentElement.classList.add("gf-card");
+  const v=document.getElementById("view");v.innerHTML=`<div class="room gf-room">${c?c.outerHTML:""}</div>`;
+  const on=(s,f)=>{const e=v.querySelector(s);if(e)e.addEventListener("click",f);},all=(s,o)=>v.querySelectorAll(s).forEach(x=>{x.open=o;});
+  on("#expAll",()=>all("#g-theory details",true));on("#colAll",()=>all("#g-theory details",false));on("#chgOpen",()=>all("#g-changes details",true));on("#chgClose",()=>all("#g-changes details",false));
+  const send=()=>{try{parent.postMessage({gfh:document.body.getBoundingClientRect().height,card:id},"*");}catch(e){}};
+  if(typeof ResizeObserver==="function")new ResizeObserver(send).observe(document.body);window.addEventListener("load",send);send();
+}
+(function gfWire(){
+  window.addEventListener("message",e=>{const m=e.data;if(!m||typeof m.gfh!=="number"||window.GF_CARD)return;document.querySelectorAll("iframe.gframe-f").forEach(f=>{if(f.contentWindow!==e.source)return;f.style.height=Math.max(40,Math.ceil(m.gfh))+"px";
+    const p=window.GF_PEND;if(p&&Date.now()-p.t<3000){const d=document.getElementById(p.id);if(d)d.scrollIntoView({block:"start"});}});});   // a jump button scrolled to a block before the frames above it (and the block's own) had reached their height: keep it pinned for a moment as they report, until the reader scrolls or types
+  ["wheel","touchstart","keydown","mousedown"].forEach(ev=>window.addEventListener(ev,()=>{window.GF_PEND=null;},{passive:true}));
+  document.addEventListener("toggle",e=>{const d=e.target;if(window.GF_CARD||!d||!d.classList||!d.classList.contains("gframe"))return;const s=new Set(store.get(GF_OPEN)||["g-play"]);if(d.open)s.add(d.id);else s.delete(d.id);store.set(GF_OPEN,[...s]);if(d.open)gfLoad(d);},true);
+  document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("#gfMode");if(!b||window.GF_CARD)return;store.set(GF_KEY,gfFlat()?0:1);rStart();selectTab("guide");});
+  window.addEventListener("resize",()=>{if(!window.GF_CARD)gfStick();});
+  const go=()=>{if(window.GF_CARD)return;let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;gfScan();gfStick();});}).observe(document.body,{childList:true,subtree:true});gfScan();gfStick();};
+  if(document.body)go();else document.addEventListener("DOMContentLoaded",go);
+})();
 /* ===== PLAYTEST LOG ===== */
 // A private log of what the player decides and whether each game was finished. It lives in this browser only (nothing is sent anywhere) and can be downloaded from the Play tab.
 // Decisions are recorded when they are committed: design, forecast, the season plan with its contracts and carriers, then every in-season action, every year result, and finishing or leaving.
@@ -5919,7 +6127,7 @@ window.__vc={flowCalc,flowMetrics,flowWhatIf,flowLots,FLOW,logEv,logMem,logExpor
 // Flush any pending save when the page is hidden or closed, so the very last change is never lost.
 window.addEventListener("pagehide",saveNow);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveNow();});
-render();
+if(window.GF_CARD)gfCardBoot();else render();   // a Guide frame draws only its block (28g-guide-frames.js)
 
 </script>
 <dialog id="a11y" aria-labelledby="a11yT" aria-describedby="a11yD">

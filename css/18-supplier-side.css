@@ -1,0 +1,14 @@
+/* ===== The supplier's side (R25). Display only. Reuses the port queue's panel and table styles. ===== */
+#supB .tbl.pq-tbl{display:table;width:100%}
+#supB .pq-b h4{margin:16px 0 4px}
+@media (max-width:480px){#supB .tbl.pq-tbl{font-size:.8125rem}#supB .tbl.pq-tbl th,#supB .tbl.pq-tbl td{padding:var(--g2,8px) 3px}}
+@media (max-width:400px){#supB .sup-t1 th:nth-child(2),#supB .sup-t1 td:nth-child(2){display:none}}   /* on a phone the bike count is left out of the first table so that it fits */
+/* the slot follows the room's 24px rhythm, like #worthB and #lensB; an empty slot takes no space */
+.room>#supB{margin:var(--g5) 0}
+#supB:empty{display:none}
+#supB>.pq{margin:0}
+/* the Guide calculator (R25) */
+#g-supcalc .tbl.pq-tbl{display:table;width:100%}
+#ccG>p,#ccG>.pq-note{margin:12px 0}
+@media (max-width:480px){#g-supcalc .tbl.pq-tbl{font-size:.8125rem}#g-supcalc .tbl.pq-tbl th,#g-supcalc .tbl.pq-tbl td{padding:var(--g2,8px) 3px}}
+@media (max-width:360px){#g-supcalc .tbl.pq-tbl{font-size:.75rem}#g-supcalc .tbl.pq-tbl th,#g-supcalc .tbl.pq-tbl td{padding:var(--g2,8px) 2px}}

@@ -140,5 +140,5 @@ window.__vc={flowCalc,flowMetrics,flowWhatIf,flowLots,FLOW,logEv,logMem,logExpor
 // Flush any pending save when the page is hidden or closed, so the very last change is never lost.
 window.addEventListener("pagehide",saveNow);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")saveNow();});
-render();
+if(window.GF_CARD)gfCardBoot();else render();   // a Guide frame draws only its block (28g-guide-frames.js)
 

@@ -86,7 +86,7 @@ function rStart(){
     <li>Leftover stock sells for far less than it cost. At the end of September you choose between dumping it and a closeout.</li>
     <li>You can revise your schedule mid-season, but it costs a fee.</li>
     <li>Every year brings a different market and a different menu of design options.</li></ul>
-    <div class="jump"><button class="btn" data-go="story" type="button">The story</button>${[["g-play","How to play"],["g-theory","The ideas behind it"],["g-score","How you are scored"],["g-dir","Director Track"],["g-help","Help levels"],["g-tips","First-game tips"],["g-gloss","Glossary"]].map(([id,l])=>`<button class="btn" data-to="${id}" type="button">${l}</button>`).join("")}</div></div>${guideHTML()}`;
+</div>${gfGuide()}`;
   view.innerHTML=`<div class="room">${notices}${tabs}${panel("story",storyHTML(sv))}${panel("guide",guide)}${panel("play",play)}${panel("changes",changesHTML())}${panel("trophies",trophyHTML())}${panel("compare",compareHTML())}</div>`;
   $("#begin").addEventListener("click",()=>{const hv=+$("input[name=help]:checked").value;store.set("vc_help",hv);newGame({events:$("#cfgEv").checked,fire:$("#cfgFire").checked,queue:$("#cfgQueue").checked,batch:$("#cfgBatch").checked,help:hv,track:($("input[name=track]:checked")||{}).value||"analyst",seed:$("#cfgSeed").value.trim()});});
   {const rb=$("#resume"),db=$("#discard");if(rb)rb.addEventListener("click",resumeGame);if(db)db.addEventListener("click",()=>{store.del(SAVE_KEY);rStart();});}
@@ -94,10 +94,12 @@ function rStart(){
   $("#toGuide").addEventListener("click",()=>{selectTab("guide");window.scrollTo({top:0});});
  $("#toCompany").addEventListener("click",()=>{selectTab("story");window.scrollTo({top:0});});
  view.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.go==="resume"){resumeGame();return;}selectTab(b.dataset.go);window.scrollTo({top:0});}));
-  view.querySelectorAll("[data-to]").forEach(b=>b.addEventListener("click",()=>$("#"+b.dataset.to).scrollIntoView({behavior:"smooth",block:"start"})));
-  $("#expAll").addEventListener("click",()=>view.querySelectorAll("#g-theory details").forEach(d=>d.open=true));
-  $("#chgOpen").addEventListener("click",()=>view.querySelectorAll("#g-changes details").forEach(d=>d.open=true));
-  $("#chgClose").addEventListener("click",()=>view.querySelectorAll("#g-changes details").forEach(d=>d.open=false));
-  $("#colAll").addEventListener("click",()=>view.querySelectorAll("#g-theory details").forEach(d=>d.open=false));
+  view.querySelectorAll("[data-to]").forEach(b=>b.addEventListener("click",()=>{const e=$("#"+b.dataset.to);if(!e)return;let smooth=true;if(e.matches("details.gframe")){const had=!!e.querySelector("iframe");e.open=true;if(!had){window.GF_PEND={id:e.id,t:Date.now()};smooth=false;}}   // a block that has to load first is jumped to at once: its frame is about to change the layout, and a running smooth scroll fights the corrective one
+    e.scrollIntoView({behavior:smooth?"smooth":"auto",block:"start"});}));
+  const wb=(s,f)=>{const e=$(s);if(e)e.addEventListener("click",f);};   // these buttons are in the Guide blocks; with the blocks in frames they are wired inside each frame instead
+  wb("#expAll",()=>view.querySelectorAll("#g-theory details").forEach(d=>d.open=true));
+  wb("#chgOpen",()=>view.querySelectorAll("#g-changes details").forEach(d=>d.open=true));
+  wb("#chgClose",()=>view.querySelectorAll("#g-changes details").forEach(d=>d.open=false));
+  wb("#colAll",()=>view.querySelectorAll("#g-theory details").forEach(d=>d.open=false));
 }
 

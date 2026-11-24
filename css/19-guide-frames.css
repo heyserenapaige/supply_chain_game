@@ -1,0 +1,25 @@
+/* ===== The Guide in frames: each block under its own title, in its own iframe. ===== */
+details.gframe{padding:0}
+details.gframe>summary{cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 24px;font-weight:700;font-size:1.1875rem;list-style:none}
+details.gframe>summary::-webkit-details-marker{display:none}
+details.gframe>summary::before{content:"\25B8";display:inline-block;width:1em;transition:transform .15s}
+details.gframe[open]>summary::before{transform:rotate(90deg)}
+@media (prefers-reduced-motion:reduce){details.gframe>summary::before{transition:none}}
+.gframe-host{min-height:2px;padding:0 24px 8px}
+iframe.gframe-f{display:block;width:100%;border:0;background:transparent}   /* no colour-scheme override: when the frame's scheme differs from the page's, browsers paint the frame an opaque colour (a dark box that did not match the card) */
+@media (max-width:480px){details.gframe>summary{padding:8px 16px}.gframe-host{padding:0 16px 8px}}
+/* inside a frame: only the block, with none of the page around it */
+html.gf-card,html.gf-card body{background:transparent;margin:0}
+html.gf-card .skip,html.gf-card header,html.gf-card #a11y,html.gf-card dialog{display:none!important}
+html.gf-card #view{padding:0 0 12px;max-width:none}
+html.gf-card .room{padding:0;margin:0}
+html.gf-card input[type=range]{margin-left:0;margin-right:0;max-width:100%}   /* the browser's 2px side margins pushed the sliders 2px past a narrow frame */
+html.gf-card .card.guide{margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;padding:0}
+html.gf-card .card.guide>h2:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* the title is the summary in the page; it stays for screen readers */
+
+/* the Guide's navigation stays on screen while you read: one row that scrolls sideways, below the tab bar on a wide screen */
+nav.gframe-nav{position:sticky;top:var(--gf-tabs,0px);z-index:25;display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;margin:12px 0 0;padding:8px 0;background:var(--paper);border-bottom:1px solid var(--line);scrollbar-width:thin}
+nav.gframe-nav .btn{flex:none;white-space:nowrap}
+nav.gframe-nav .gf-sep{flex:1 0 8px}
+@media (min-width:521px){.room>.tabs{position:sticky;top:0;z-index:30;background:var(--paper);margin-top:0;padding-top:12px}}
+.card.guide,details.gframe{scroll-margin-top:calc(var(--gf-stick,0px) + 12px)}

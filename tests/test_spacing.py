@@ -1,7 +1,7 @@
 """Spacing: every gap between neighbouring boxes is 24px, in both tracks, at six stages of play, at desktop and phone width."""
 from playwright.sync_api import sync_playwright
 from common import *
-BOXES="""()=>{const room=document.querySelector('.room'),sel='.card,.news,.split,.two,.actions,.coach,.sgrid,.members,.hero,.vgrid,details.card,h3';
+BOXES="""()=>{const room=document.querySelector('.room'),sel='.card,.news,.split,.two,.actions,.coach,.sgrid,.members,.hero,.vgrid,details.card,#supB>details.pq,h3';
  const all=[...room.querySelectorAll(sel)].filter(e=>{const r=e.getBoundingClientRect();return r.height>4&&r.width>40&&getComputedStyle(e).visibility!=='hidden'});
  const top=all.filter(e=>!all.some(o=>o!==e&&o.contains(e)));top.sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top||a.getBoundingClientRect().left-b.getBoundingClientRect().left);
  const nm=e=>e.tagName==='H3'?'heading':(e.className&&typeof e.className==='string'?e.className.trim().split(/\\s+/).slice(0,2).join('.'):e.tagName.toLowerCase());
