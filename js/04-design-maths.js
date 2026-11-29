@@ -45,7 +45,7 @@ function resetSuppliers(){SUPS.forEach((s,i)=>Object.assign(s,SUPS0[i],{blocked:
 function applyYearSuppliers(sel,y){
   const sp=supplyFor(sel,y);
   SUPS.forEach((s,i)=>{const a=sp.arr[i];s.L=a.L;s.prem=a.prem;s.F=a.F;s.blocked=a.blocked;s.blockedBy=a.by;});
-  G.cmin={};KEYS.forEach(k=>{G.cmin[k]=G.D[k].c+sp.minPrem;});return sp;
+  G.cmin={};KEYS.forEach(k=>{G.cmin[k]=G.D[k].c+(PROD[k].onlyAt!=null?sp.arr[PROD[k].onlyAt].prem:sp.minPrem);});return sp;   // a product built by one supplier only is costed at that supplier
 }
 /**
  * The economic model of a design: turns a set of chosen options into per-bike numbers for a given year.
@@ -106,13 +106,14 @@ function effectLines(sel,y){
   const add=(t,k,x)=>L.push({t,k,x});
   if(th.tariff)add("bad","Tariff","overseas suppliers (lead time 2+ months) cost $"+th.tariff+" more per bike.");
   sp.arr.forEach((a,i)=>{if(a.blocked)add("bad","Supplier unavailable",`${SUPS0[i].n} cannot build this design (${a.by}).`);});
-  if(sp.arr.some(a=>a.blocked)){const cap=sp.arr.reduce((t,a,i)=>t+(a.blocked?0:SUPS0[i].cap),0),need=D.C.mu+D.T.mu;
+  if(sp.arr.some(a=>a.blocked)){const cap=sp.arr.reduce((t,a,i)=>t+(a.blocked?0:SUPS0[i].cap),0),need=KEYS.reduce((t,k)=>t+D[k].mu,0);
     add(cap<need?"bad":"warn","Capacity",`remaining supplier capacity is ${cap}k per month against about ${num(need)}k of expected demand${cap<need?", so you cannot serve it all":""}.`);}
   if(e.lead)add("warn","Longer lead time",`overseas builds take ${e.lead} month longer (${sel.filter(i=>OPTS[i].lead).map(i=>OPTS[i].n).join(", ")}).`);
   if(e.salv<1)add("warn","Lower clearance value",`leftover bikes clear ${Math.round((1-e.salv)*100)}% lower.`);
-  if(KEYS.some(k=>D[k].ret>0))add("warn","Returns and warranty",`about $${num(D.C.ret,D.C.ret%1?1:0)} per Commuter and $${num(D.T.ret,D.T.ret%1?1:0)} per Trail sold comes off your margin.`);
-  if(D.C.hm>1.001)add("warn","Higher holding cost",`stock costs ×${D.C.hm.toFixed(2)} to carry, so building ahead is pricier.`);
-  if(D.C.hm<0.999)add("good","Cheaper holding",`stock costs ×${D.C.hm.toFixed(2)} to carry.`);
+  if(KEYS.some(k=>D[k].ret>0))add("warn","Returns and warranty",`about ${KEYS.map(k=>"$"+num(D[k].ret,D[k].ret%1?1:0)+" per "+NAME[k]).join(" and ")} sold comes off your margin.`);
+  const hm0=D[KEYS[0]].hm;   // the holding multiplier comes from the options alone, so it is the same for every bike
+  if(hm0>1.001)add("warn","Higher holding cost",`stock costs ×${hm0.toFixed(2)} to carry, so building ahead is pricier.`);
+  if(hm0<0.999)add("good","Cheaper holding",`stock costs ×${hm0.toFixed(2)} to carry.`);
   if(e.fee<1)add("good","Lower change fees",`supplier change fees are ×${e.fee.toFixed(2)} (modular design).`);
   sel.forEach(i=>{const o=OPTS[i],mk=(th.mult&&th.mult[o.tag])||1,st=streakOf(i,y);
     if(mk<1)add("warn","Market headwind",`${o.n} loses demand lift this year.`);
@@ -156,7 +157,7 @@ function benchAt(P,c,M,h,mu,cv,r){
 function benchD(D,sel,y){
   const sp=supplyFor(sel,y),mp=sp.minPrem;
   const B=KEYS.map(k=>benchBest(D[k].P,D[k].c+mp,clearUnit(k,D),D[k].h,D[k].mu,D[k].cv));
-  const capTot=sp.arr.reduce((s,a,i)=>s+(a.blocked?0:SUPS0[i].cap),0),need=B[0].rate+B[1].rate,f=(need>capTot&&need>0)?capTot/need:1;
+  const capTot=sp.arr.reduce((s,a,i)=>s+(a.blocked?0:SUPS0[i].cap),0),need=B.reduce((t,b)=>t+b.rate,0),f=(need>capTot&&need>0)?capTot/need:1;
   if(f>=1)return B;
   return KEYS.map((k,i)=>({profit:benchAt(D[k].P,D[k].c+mp,clearUnit(k,D),D[k].h,D[k].mu,D[k].cv,B[i].rate*f),rate:B[i].rate*f}));
 }
@@ -174,7 +175,7 @@ function traitLine(o){
   let t="";
   if(o.bulk>0)t=`<b>Trait: bulky.</b> Holding cost ×${(1+o.bulk).toFixed(2)} on both bikes, so building ahead costs more.`;
   else if(o.bulk<0)t=`<b>Trait: compact.</b> Holding cost ×${(1+o.bulk).toFixed(2)} on both bikes, so stock is cheaper to carry.`;
-  else if(o.ret)t=`<b>Trait: quality risk.</b> About ${o.ret[0]===o.ret[1]?"$"+o.ret[0]:"$"+o.ret[0]+" (Commuter) and $"+o.ret[1]+" (Trail)"} of returns and warranty on every bike sold.`;
+  else if(o.ret)t=`<b>Trait: quality risk.</b> About ${o.ret.every(x=>x===o.ret[0])?"$"+o.ret[0]:KEYS.map((k,i)=>"$"+o.ret[i]+" ("+NAME[k]+")").join(" and ")} of returns and warranty on every bike sold.`;
   return t?`<div class="trait">${t}</div>`:"";
 }
 /**
@@ -182,8 +183,8 @@ function traitLine(o){
  * The committee chips are added later by updDesign (they depend on the year and selection).
  */
 function optChips(o,i){
-  const pct=v=>Math.round(v*100),two=(a,b)=>a[0]===a[1]?"+$"+a[0]:"+$"+a[0]+" Commuter / +$"+a[1]+" Trail";
-  let h=`<span class="chip">${o.tag}</span><span class="chip g">Advertised demand: Commuter +${pct(o.dem[0])}% · Trail +${pct(o.dem[1])}%</span>`;
+  const pct=v=>Math.round(v*100),two=a=>a.every(x=>x===a[0])?"+$"+a[0]:KEYS.map((k,i)=>"+$"+a[i]+" "+NAME[k]).join(" / ");
+  let h=`<span class="chip">${o.tag}</span><span class="chip g">Advertised demand: ${KEYS.map((k,i)=>NAME[k]+" +"+pct(o.dem[i])+"%").join(" · ")}</span>`;
   h+=`<span class="chip a">${two(o.price)} price</span><span class="chip r">${two(o.cost)} cost</span>`;
   h+=o.cv>0?`<span class="chip r">+${pct(o.cv)} pts uncertainty</span>`:`<span class="chip g">${pct(o.cv)} pts uncertainty</span>`;
   if(o.lead)h+=`<span class="chip r">+${o.lead} month lead time, overseas builds</span>`;
@@ -206,14 +207,16 @@ function realized(D,w){  // hidden true yearly demand level (k/month)
  * (A port strike acts on deliveries, not demand: see stepMonth.)
  */
 /** Demand multiplier an event has on bike k in month t (1 when it does not apply): viral review +18% Trail, competitor discount -12% Commuter, from the event month on. */
-function eventDm(ev,k,t){if(!ev||t<ev.t0)return 1;if(ev.type==="viral"&&k==="T")return 1.18;if(ev.type==="discount"&&k==="C")return 0.88;return 1;}
+/** The bikes an event touches and by how much: viral reviews lift the Trail's demand, a competitor's discount takes some of the Commuter's. A bike not named is not affected. */
+const EVENT_KEY={viral:"T",discount:"C"},EVENT_DM={viral:1.18,discount:0.88};   // the bike each event touches, and by how much
+function eventDm(ev,k,t){if(!ev||t<ev.t0)return 1;return (EVENT_KEY[ev.type]===k&&EVENT_DM[ev.type])||1;}
 /**
  * True demand for bike k in month t of the current year: the hidden demand level times the month's noise, times any event effect (eventDm). Zero outside the season.
  * Does not include a player's own levers (see actFx).
  */
 function demandAt(k,t){
-  if(!inSeason(t))return 0;
-  const w=G.world.years[G.y],L=G.L[k];let d=L*(1+0.06*w.eta[k][t]);
+  if(!sellsIn(k,t))return 0;
+  const w=G.world.years[G.y],L=G.L[k];let d=L*(1+(PROD[k].noise||0.06)*w.eta[k][t]);
   // Events change demand from the event's start month on: viral review +18% Trail, competitor discount -12% Commuter.
   d*=eventDm(w.ev,k,t);
   return Math.max(0,d);

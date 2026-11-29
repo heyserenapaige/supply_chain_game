@@ -64,7 +64,12 @@ const REC={minGain:300,revs:0.64};
 /** Monthly capacity of supplier i this season: its base capacity plus any reserved capacity. */
 const capOf=i=>SUPS[i].cap+((G.act&&DR.REAL&&G.act.contract&&G.act.contract[i]&&G.act.contract[i].type==="cap")?G.act.contract[i].R:0);
 /** Average cost of one bike (Commuter and Trail) from supplier i, used to value contracts. */
-const contractCbar=(i,D)=>{D=D||G.D;return (D.C.c+D.T.c)/2+SUPS[i].prem;};
+const contractCbar=(i,D)=>{D=D||G.D;return KEYS.reduce((s,k)=>s+D[k].c,0)/KEYS.length+SUPS[i].prem;};
+/** All bikes in one month of one supplier's plan, and all bikes in all months. The sums run in KEYS order from 0, so for two bikes they are (C + T) exactly as when written out. */
+/** The key that says which forecast the Planner's recommendation was made for (year, world code and each bike's forecast), so a recommendation is shown only while it still fits. */
+const recKey=()=>G.y+"|"+G.cfg.seed+"|"+KEYS.map(k=>G.fc[k]).join("|");
+const planMonth=(pr,t)=>KEYS.reduce((s,k)=>s+pr[k][t],0);
+const planTotal=pr=>KEYS.reduce((s,k)=>s+pr[k].reduce((a,b)=>a+b,0),0);
 /**
  * What the supplier contracts cost, in $ thousand, for a production plan: fee and fin are certain once the season starts; forfeit is the deposit not credited back (bikes above the base capacity
  * are credited at the average bike cost); short is the flexibility commitment shortfall against the opening plan. only restricts the sum to one supplier. Pure: reads act, prod and G.plan0.
@@ -72,9 +77,9 @@ const contractCbar=(i,D)=>{D=D||G.D;return (D.C.c+D.T.c)/2+SUPS[i].prem;};
 function contractCosts(prod,act,D,only){
   const o={fee:0,fin:0,forfeit:0,short:0,rebate:0};if(!act||!act.contract||!DR.REAL)return o;
   act.contract.forEach((c,i)=>{if(!c||(only!=null&&only!==i))return;const cb=contractCbar(i,D),pr=prod[i];
-    if(c.type==="cap"){const V=c.R*CON.cap.months*cb,pre=CON.cap.prepay*V,extra=pr.C.reduce((s,x,t)=>s+Math.max(0,x+pr.T[t]-SUPS[i].cap),0);o.fee+=CON.cap.fee*V;o.fin+=pre*CON.cap.fin;o.forfeit+=pre-Math.min(pre,extra*cb);}
-    else if(c.type==="qf"){const p0=(G.clock&&G.plan0?G.plan0:prod)[i],P0=p0.C.reduce((s,x)=>s+x,0)+p0.T.reduce((s,x)=>s+x,0),Pf=pr.C.reduce((s,x)=>s+x,0)+pr.T.reduce((s,x)=>s+x,0);o.short+=Math.max(0,(1-CON.qf.band)*P0-Pf)*cb*CON.qf.rate;}
-    else if(c.type==="top"){const tt=topTerms(i,c.tier),Pf=pr.C.reduce((s,x)=>s+x,0)+pr.T.reduce((s,x)=>s+x,0);if(Pf>=tt.acq-1e-9)o.rebate+=tt.d*Pf*cb;o.short+=Math.max(0,tt.min-Pf)*cb*(1-tt.d)*CON.top.rate;}});
+    if(c.type==="cap"){const V=c.R*CON.cap.months*cb,pre=CON.cap.prepay*V,extra=pr[KEYS[0]].reduce((s,x,t)=>s+Math.max(0,planMonth(pr,t)-SUPS[i].cap),0);o.fee+=CON.cap.fee*V;o.fin+=pre*CON.cap.fin;o.forfeit+=pre-Math.min(pre,extra*cb);}
+    else if(c.type==="qf"){const p0=(G.clock&&G.plan0?G.plan0:prod)[i],P0=planTotal(p0),Pf=planTotal(pr);o.short+=Math.max(0,(1-CON.qf.band)*P0-Pf)*cb*CON.qf.rate;}
+    else if(c.type==="top"){const tt=topTerms(i,c.tier),Pf=planTotal(pr);if(Pf>=tt.acq-1e-9)o.rebate+=tt.d*Pf*cb;o.short+=Math.max(0,tt.min-Pf)*cb*(1-tt.d)*CON.top.rate;}});
   return o;
 }
 /**
@@ -90,23 +95,25 @@ function* recGen(){
   try{
     const run=(c0,c1)=>{a.contract[0]=c0;a.contract[1]=c1;const o=optimizeSched([0,1],200);return {o,ev:evalFuture(o.prod,1000).mean};};
     a.carrier=[0,0,0,0];
-    const cands=[];[0,1].filter(i=>!SUPS[i].blocked).forEach(i=>{CON.cap.steps.forEach(R=>cands.push({i,type:"cap",R}));CON.top.tiers.forEach((T,k)=>cands.push({i,type:"top",tier:k}));});
+    const mkCon=cd=>cd.type==="cap"?{type:"cap",R:cd.R}:cd.type==="top"?{type:"top",tier:cd.tier}:cd.type==="bb"?tbMake(cd.i):tbMakeRs(cd.i);   // a buyback or revenue share is made fresh with the game's own terms
+    const cands=[];[0,1].filter(i=>!SUPS[i].blocked).forEach(i=>{CON.cap.steps.forEach(R=>cands.push({i,type:"cap",R}));CON.top.tiers.forEach((T,k)=>cands.push({i,type:"top",tier:k}));
+      if(tbOn()){if(tbMake(i))cands.push({i,type:"bb"});if(tbMakeRs(i))cands.push({i,type:"rs"});}});   // with the setting on, the buyback and the revenue share are advised on like the others
     const total=cands.length+2;   // base plan, each option, and the pair if two options qualify
     const base=run(null,null);out.base={ev:base.ev,o:base.o};yield total;
-    for(const cd of cands){const c=[null,null];c[cd.i]=cd.type==="cap"?{type:"cap",R:cd.R}:{type:"top",tier:cd.tier};const r=run(c[0],c[1]);
-      out.opts.push(Object.assign({},cd,{gain:r.ev-base.ev,peak:Math.max(0,...r.o.prod[cd.i].C.map((x,t)=>x+r.o.prod[cd.i].T[t])),o:r.o}));yield total;}
+    for(const cd of cands){const c=[null,null];c[cd.i]=mkCon(cd);const r=run(c[0],c[1]);
+      out.opts.push(Object.assign({},cd,{gain:r.ev-base.ev,peak:Math.max(0,...r.o.prod[cd.i][KEYS[0]].map((x,t)=>planMonth(r.o.prod[cd.i],t))),o:r.o}));yield total;}
     const pick=[0,1].map(i=>out.opts.filter(x=>x.i===i).reduce((b2,x)=>!b2||x.gain>b2.gain?x:b2,null)).map(x=>(x&&x.gain>=REC.minGain)?x:null);
     out.rec={pick,gain:0,o:null};
-    if(pick[0]&&pick[1]){const mk=p=>p.type==="cap"?{type:"cap",R:p.R}:{type:"top",tier:p.tier},r=run(mk(pick[0]),mk(pick[1])),both=r.ev-base.ev,b1=pick[0].gain>=pick[1].gain?0:1;
+    if(pick[0]&&pick[1]){const mk=mkCon,r=run(mk(pick[0]),mk(pick[1])),both=r.ev-base.ev,b1=pick[0].gain>=pick[1].gain?0:1;
       if(both>=pick[b1].gain){out.rec.gain=both;out.rec.o=r.o;}   // the pair beats the better single contract
       else{out.rec.pick=[b1===0?pick[0]:null,b1===1?pick[1]:null];out.rec.gain=pick[b1].gain;out.rec.o=pick[b1].o;out.rec.dropped=true;}}   // together they over-commit the plan: keep the better one
     else if(pick[0]||pick[1]){const p=pick[0]||pick[1];out.rec.gain=p.gain;out.rec.o=p.o;}
     a.contract[0]=null;a.contract[1]=null;
-    [0,1].forEach(i=>{const pr=base.o.prod[i],vol=pr.C.reduce((x,y)=>x+y,0)+pr.T.reduce((x,y)=>x+y,0),prem=vol*CON.qf.prem;out.flex.push({i,vol,prem,be:prem/SUPS[i].F,val:REC.revs*SUPS[i].F-prem});});
+    [0,1].forEach(i=>{const pr=base.o.prod[i],vol=planTotal(pr),prem=vol*CON.qf.prem;out.flex.push({i,vol,prem,be:prem/SUPS[i].F,val:REC.revs*SUPS[i].F-prem});});
     [0,1].forEach(i=>{const c=a.carrier.slice();a.carrier[i]=1;const ev1=evalFuture(base.o.prod,1000).mean;a.carrier=c;out.car.push({i,gain:ev1-base.ev});});
   }finally{a.contract=save.c;a.carrier=save.car;G.busy=false;}
   out.rec.flex=out.flex.map((f,i)=>!SUPS[i].blocked&&f.val>=REC.minGain);out.rec.car=out.car.map((c,i)=>!SUPS[i].blocked&&c.gain>=REC.minGain);
-  out.key=G.y+"|"+G.cfg.seed+"|"+G.fc.C+"|"+G.fc.T;
+  out.key=recKey();
   return out;
 }
 /**
@@ -127,24 +134,25 @@ function recommendAsync(onStep,done){
 }
 /** HTML of the Planner's contract advice (see recommendContracts), with an Apply button. */
 function recHTML(r){
-  const name=p=>p.type==="cap"?`capacity +${p.R}k a month`:`take-or-pay at ${+(CON.top.tiers[p.tier].d*100).toFixed(1)}% rebate (make ${num(topTerms(p.i,p.tier).acq,0)}k, never under ${num(topTerms(p.i,p.tier).min,0)}k)`;
+  const name=p=>p.type==="bb"?`a buyback (${tbLine(p.i,tbMake(p.i))}; ${tbMake(p.i).share}% of the extra profit to the supplier)`:p.type==="rs"?`a revenue share (${tbLine(p.i,tbMakeRs(p.i))}; ${tbMakeRs(p.i).share}% of the extra profit to the supplier)`:p.type==="cap"?`capacity +${p.R}k a month`:`take-or-pay at ${+(CON.top.tiers[p.tier].d*100).toFixed(1)}% rebate (make ${num(topTerms(p.i,p.tier).acq,0)}k, never under ${num(topTerms(p.i,p.tier).min,0)}k)`;
   const lines=[0,1].map(i=>{
     if(SUPS[i].blocked)return `<div class="saleitem"><b>${SUPS[i].n}</b><p class="tag2">Unavailable this year, so no contract or carrier choice is possible.</p></div>`;
     const alone=r.opts.filter(x=>x.i===i),bc=alone.reduce((b2,x)=>!b2||x.gain>b2.gain?x:b2,null),fx=r.flex[i],cr=r.car[i],pk=r.rec.pick[i];
-    const conL=pk?`<b>Contract: recommended, ${name(pk)}.</b> Predicted ${sgn$(pk.gain)} against your best plan without it (alone), after fees, deposits and shortfall risk.`
+    const conL=pk?`<b>Contract: recommended, ${name(pk)}.</b> Predicted ${sgn$(pk.gain)} against your best plan without it (alone), ${pk.type==="bb"?"after the price rise and with leftovers returned at the stop":pk.type==="rs"?"after the supplier's cut of your revenue":"after fees, deposits and shortfall risk"}.`
       :(bc.gain>=REC.minGain)?`Contract: not recommended together with the other supplier's. Alone, ${name(bc)} is predicted at ${sgn$(bc.gain)}, but signing both over-commits your plan.`:`Contract: none worth signing. The best option, ${name(bc)}, is predicted at ${sgn$(bc.gain)}; your best plan peaks at ${num(Math.max(...alone.filter(x=>x.type==="cap").map(x=>x.peak)),0)}k a month against a base of ${SUPS[i].cap}k.`;
     const flexL=r.rec.flex[i]?`<b>Flexibility: worth considering.</b> The +$${CON.qf.prem} premium on your ${num(fx.vol,0)}k bikes costs ${M$(fx.prem)}, less than the change fees it should save.`
       :`Flexibility: not recommended. The +$${CON.qf.prem} premium on your ${num(fx.vol,0)}k bikes costs ${M$(fx.prem)} and repays only after about ${fx.be.toFixed(1)} revisions; a rational manager revised each overseas supplier about ${REC.revs} times a season in simulation.`;
     const carL=r.rec.car[i]?`<b>Reliable carrier: recommended.</b> Predicted ${sgn$(cr.gain)} (${Math.round(LT.rel.good*100)}% of ships on time against ${Math.round(LT.rel.std*100)}%, for +$${LT.premGood} a bike).`:`Reliable carrier: not worth it at your plan (predicted ${sgn$(cr.gain)}).`;
     return `<div class="saleitem"><b>${SUPS[i].n}</b><p class="tag2">${conL}</p><p class="tag2">${flexL}</p><p class="tag2">${carL}</p></div>`;}).join("");
-  return `<div id="recOut"><h4 class="sub4 pf-h pf-h2">${peopleAvatar("rosa","smile")}The Planner's recommendation</h4><p class="tag2">Assuming you plan with Qingdao and Penang using your forecast of ${num(G.fc.C,1)}k Commuters and ${num(G.fc.T,1)}k Trails a month. Figures are simulation estimates, good to about $0.1M.${r.rec.o&&r.rec.pick[0]&&r.rec.pick[1]?` Both contracts together: predicted ${sgn$(r.rec.gain)}.`:""} Ask again if you change your forecast.</p><div class="salegrid">${lines}</div>
+  return `<div id="recOut"><h4 class="sub4 pf-h pf-h2">${peopleAvatar("rosa","smile")}The Planner's recommendation</h4><p class="tag2">Assuming you plan with Qingdao and Penang using your forecast of ${KEYS.map(k=>num(G.fc[k],1)+"k "+NAME[k]+"s").join(" and ")} a month. Figures are simulation estimates, good to about $0.1M.${r.rec.o&&r.rec.pick[0]&&r.rec.pick[1]?` Both contracts together: predicted ${sgn$(r.rec.gain)}.`:""} Ask again if you change your forecast.</p><div class="salegrid">${lines}</div>
     <div class="actions"><button class="btn go" id="recApply" type="button">Apply this recommendation${r.rec.o?" (also loads the Planner's best plan)":""}</button></div></div>`;
 }
 /** The line under a supplier's contract choice: the terms of a take-or-pay contract at every help level, and at Planner level what the contract costs or earns at the current plan. */
 function conLine(i,c,cost,peak,planner){
-  if(!c)return "";const s=SUPS[i],pr=G.prod[i],vol=pr.C.reduce((x,y)=>x+y,0)+pr.T.reduce((x,y)=>x+y,0);
+  if(!c)return "";const s=SUPS[i],pr=G.prod[i],vol=planTotal(pr);
   if(c.type==="top"){const tt=topTerms(i,c.tier),one=contractCosts(G.prod,{contract:G.act.contract.map((z,j)=>j===i?z:null)},G.D,i);
     return `<p class="tag2">Contract quantity ${num(tt.acq,0)}k bikes; you must make at least ${num(tt.min,0)}k (${Math.round(CON.top.minTake*100)}%) or pay full cost for the shortfall. The ${+(tt.d*100).toFixed(1)}% rebate on every bike made is earned only if you make the full ${num(tt.acq,0)}k.${planner?` At your current plan you make ${num(vol,0)}k: rebate ${M$(one.rebate)}, shortfall ${M$(one.short)}.`:""}</p>`;}
+  if(c.type==="bb"||c.type==="rs")return `<p class="tag2">The supplier keeps ${c.share}% of the extra profit this ${c.type==="bb"?"buyback":"revenue share"} creates (${/^[aeiou]/.test(tbBand(c.share))?"an":"a"} ${tbBand(c.share)} bargain). ${tbLine(i,c)}. ${c.type==="bb"?"You can return only what this supplier sold you, at the season-end stop; ":"The rest of what its bikes bring in, sales and leftovers, goes to the supplier when the year closes, in proportion to what each supplier sold you of that bike; "}the terms are fixed for the season.</p>`;
   if(!planner)return "";
   if(c.type==="cap")return `<p class="tag2">At your current plan: costs about ${M$(cost)} (your plan peaks at ${num(peak,0)}k a month against a base of ${s.cap}k; the deposit is lost unless you build above the base). </p>`;
   const prem=vol*CON.qf.prem,n=Math.max(1,Math.ceil(prem/s.F));
@@ -153,7 +161,7 @@ function conLine(i,c,cost,peak,planner){
 /** True when moving supplier i to the plan nw stays inside the flexibility band of the opening plan in every month still open (so the change fee is waived). */
 function qfOK(i,nw){
   const c=G.act&&DR.REAL&&G.act.contract&&G.act.contract[i];if(!c||c.type!=="qf"||!G.plan0)return false;
-  for(let t=G.m;t<12;t++){const p=G.plan0[i].C[t]+G.plan0[i].T[t],n=nw.C[t]+nw.T[t];if(n>p*(1+CON.qf.band)+1e-9||n<p*(1-CON.qf.band)-1e-9)return false;}
+  for(let t=G.m;t<12;t++){const p=planMonth(G.plan0[i],t),n=planMonth(nw,t);if(n>p*(1+CON.qf.band)+1e-9||n<p*(1-CON.qf.band)-1e-9)return false;}
   return true;
 }
 /** Chance an overseas batch slips a month: carrier = 1 for the reliable carrier, 0 (or undefined) for standard. */
@@ -163,7 +171,7 @@ const expFee=d=>d===1?DR.EXP_FEE:DR.EXP_FEE2;
 /** True when the current game is on the Director Track. */
 const isDirector=()=>(G.cfg&&G.cfg.track)==="director";
 /** A fresh action record: expedites, spot buys, clearance sales per bike, the event choice (if any) and a log of what the player did. */
-const newActions=()=>({exp:[],spot:[],sale:{C:null,T:null},choice:null,log:[],shock:null,closeout:{C:null,T:null},carrier:[0,0,0,0],slipU:null,dec:[],contract:[null,null,null,null],saved:[0,0,0,0]});
+const newActions=()=>({exp:[],spot:[],sale:perKey(()=>null),choice:null,log:[],shock:null,closeout:perKey(()=>null),carrier:[0,0,0,0],slipU:null,dec:[],contract:[null,null,null,null],saved:[0,0,0,0]});
 /**
  * Demand multiplier for a price factor f (f = 0.8 means 20% off): f to the power -ELAST for a cut and -ELAST_UP for a rise (a kinked demand curve: buyers react more to a
  * rise than they gain from a cut). The list price is then the profit-maximising price when supply is flexible, because ELAST_UP is about list price / list margin
@@ -181,9 +189,9 @@ function actFx(k,t,act){
   const s=act.sale&&act.sale[k];if(s&&t>=s.m&&inSeason(t)){pm*=1-s.disc;dm*=elast(1-s.disc);}
   const c=act.choice;
   if(c&&t>=c.m){
-    if(c.type==="viral"&&c.opt==="raise"&&k==="T"){pm*=1+DR.RAISE;dm*=elast(1+DR.RAISE);}
-    if(c.type==="discount"&&c.opt==="match"&&k==="C"){pm*=1-DR.MATCH;dm*=elast(1-DR.MATCH);}
-    if(c.type==="discount"&&c.opt==="promo"&&k==="C"&&t<c.m+DR.PROMO_LEN)dm*=1+DR.PROMO_UP;
+    if(c.type==="viral"&&c.opt==="raise"&&k===EVENT_KEY.viral){pm*=1+DR.RAISE;dm*=elast(1+DR.RAISE);}
+    if(c.type==="discount"&&c.opt==="match"&&k===EVENT_KEY.discount){pm*=1-DR.MATCH;dm*=elast(1-DR.MATCH);}
+    if(c.type==="discount"&&c.opt==="promo"&&k===EVENT_KEY.discount&&t<c.m+DR.PROMO_LEN)dm*=1+DR.PROMO_UP;
     if(c.type==="freight"&&c.opt==="pass"){pm*=1+SHOCK.pass;dm*=elast(1+SHOCK.pass);}
   }
   return {pm,dm};
@@ -247,7 +255,7 @@ function actView(evx){
   return Object.assign({},a,{shock:hide?null:a.shock,leadMode:"split",m0:G.m});   // forecasts simulate late batches per simulated year; they never see this year's actual draws
 }
 /** An action record holding only this year's shock (no levers, no choice): what a fixed-plan replay should face, since the shock is not the player's doing. Null when there is none. */
-function baseAct(){const A=G.act;if(!A||(!A.shock&&!A.slipU))return null;return {exp:[],spot:[],sale:{C:null,T:null},choice:null,log:[],shock:A.shock,slipU:A.slipU,carrier:A.carrier};}
+function baseAct(){const A=G.act;if(!A||(!A.shock&&!A.slipU))return null;return {exp:[],spot:[],sale:perKey(()=>null),choice:null,log:[],shock:A.shock,slipU:A.slipU,carrier:A.carrier};}
 /**
  * Revenue ($ thousand) from clearing q thousand leftover bikes of bike k at year end. Analyst Track: a flat clearance price. Director Track (DR.REAL): the price falls with the size of
  * the pile, from CLR.top x price for a tiny pile to CLR.bottom x price at CLR.span of a season's expected demand or more, because a big pile depresses the price.
@@ -293,7 +301,7 @@ function closeoutCheck(k,disc){
   return "";
 }
 /** The leftover-bike choice for this year, kept on G so it is saved with the game (null = dump at year end). */
-const loOf=()=>G.lo||(G.lo={C:null,T:null,ok:false});
+const loOf=()=>G.lo||(G.lo=Object.assign(perKey(()=>null),{ok:false}));
 /** Sets how the leftover bikes of bike k are sold (a closeout discount, or null to dump at year end). Can be changed until the year is closed. @returns {{ok:boolean,why?:string}} */
 function doCloseout(k,disc){const why=closeoutCheck(k,disc);if(why)return {ok:false,why};loOf()[k]=disc;return {ok:true};}
 /** Year-end revenue for bike k's leftover stock: the closeout plan the player chose (holding cost is added to the year's holding), otherwise the plain year-end clearance. */
@@ -350,24 +358,31 @@ function doExpedite(i,k,tau,d){
  * @returns {{ok:boolean,why?:string}}
  */
 /** Free capacity (thousand bikes) at Local Assembly in month a: its monthly capacity less what is scheduled that month and less spot lots already arriving then. */
-function localFree(a){
-  if(a<0||a>11)return 0;let used=G.prod[3].C[a]+G.prod[3].T[a];
+/** The free capacity (thousand bikes) at Local Assembly in month a under the plan `prod`: its capacity less what the schedule makes there, the spot lots due and, with the setup setting on, the setups of the runs it already has. */
+function localFreeFor(prod,a){
+  if(a<0||a>11)return 0;let used=planMonth(prod[3],a);
   if(G.act)G.act.spot.forEach(e=>{if(e.m+(e.lag==null?1:e.lag)===a)used+=e.qty;});
+  if(batchOn()){used+=RUN.CAP*KEYS.reduce((n,k)=>n+((prod[3][k][a]||0)>1e-9||(G.act&&G.act.spot.some(e=>!e.ev&&e.k===k&&e.m+(e.lag==null?1:e.lag)===a))?1:0),0);}   // the setups of the runs Local already has that month
   return Math.max(0,SUPS[3].cap-used);
 }
+/** The same for the plan in force. */
+function localFree(a){return localFreeFor(G.prod,a);}
+/** With the run setting on: the models in a spot buy that would start a new run at Local in month a (no planned run and no earlier spot lot of that model then). */
+function spotNewRuns(q,a){return KEYS.map((k,i)=>[k,q[i]]).filter(([k,q])=>q>0&&!((G.prod[3][k][a]||0)>1e-9)&&!(G.act&&G.act.spot.some(e=>!e.ev&&e.k===k&&e.m+(e.lag==null?1:e.lag)===a))).length;}
 /** Why a spot buy of qC thousand Commuters and qT thousand Trails is not allowed right now, or "". */
-function spotCheck(qC,qT){
+function spotCheck(...q){
   const a=G.act,num1=v=>(v===""||v==null)?0:Number(v);
-  qC=num1(qC);qT=num1(qT);
+  q=KEYS.map((k,i)=>num1(q[i]));const tot=q.reduce((s,x)=>s+x,0);   // the quantities, one per bike in KEYS order
   if(!a)return "Spot buys are part of the Director Track.";
-  if(!Number.isFinite(qC)||!Number.isFinite(qT))return "Enter numbers only.";
+  if(!q.every(Number.isFinite))return "Enter numbers only.";
   if(!G.clock)return "Start the season first. Before that, change the schedule directly.";
   if(a.spot.filter(e=>!e.ev).length>=DR.SPOT_MAX_N)return `You have used all ${DR.SPOT_MAX_N} spot buys this season.`;
-  if(qC<0||qT<0||qC+qT<=0)return "Enter how many bikes you want.";
-  if(qC+qT>DR.SPOT_MAX_Q+1e-9)return `A spot buy is limited to ${DR.SPOT_MAX_Q}k bikes.`;
+  if(q.some(x=>x<0)||tot<=0)return "Enter how many bikes you want.";
+  if(tot>DR.SPOT_MAX_Q+1e-9)return `A spot buy is limited to ${DR.SPOT_MAX_Q}k bikes.`;
   if(SUPS[3].blocked)return "Local Assembly cannot build this design.";
   if(G.m+1>8)return "Too late: the bikes would arrive after the selling season.";
-  if(qC+qT>localFree(G.m+1)+1e-9)return `Local Assembly has only ${num(localFree(G.m+1),1)}k of capacity free in ${MON[G.m+1]}: its scheduled production comes first.`;
+  const nr=batchOn()?spotNewRuns(q,G.m+1):0,setupK=nr*RUN.CAP;
+  if(tot+setupK>localFree(G.m+1)+1e-9)return nr?`Local Assembly has only ${num(localFree(G.m+1),1)}k of capacity free in ${MON[G.m+1]}, and ${nr===1?"a new run":nr+" new runs"} would take ${num(setupK,0)}k of it for setup: its scheduled production comes first.`:`Local Assembly has only ${num(localFree(G.m+1),1)}k of capacity free in ${MON[G.m+1]}: its scheduled production comes first.`;
   return "";
 }
 /**
@@ -375,13 +390,15 @@ function spotCheck(qC,qT){
  * Only possible while the delivery can still be sold in the season. Limited to SPOT_MAX_N spot buys a season.
  * @returns {{ok:boolean,why?:string}}
  */
-function doSpot(qC,qT){
-  const why=spotCheck(qC,qT);if(why)return {ok:false,why};
-  const a=G.act;qC=Number(qC||0);qT=Number(qT||0);
-  const x=leverGain(z=>{[["C",qC],["T",qT]].forEach(([k,q])=>{if(q>0)z.spot.push({m:G.m,k,qty:q});});},null,300,0),j0=a.spot.length;
-  [["C",qC],["T",qT]].forEach(([k,q])=>{if(q>0)a.spot.push({m:G.m,k,qty:q});});
-  noteDec({kind:"spot",x,idx:a.spot.map((e,ix)=>ix).filter(ix=>ix>=j0),txt:`Spot buy of ${num(qC,1)}k Commuter and ${num(qT,1)}k Trail`});
-  logAct(`Spot buy: ${num(qC,1)}k Commuter and ${num(qT,1)}k Trail from Local Assembly, arriving next month (+$${DR.SPOT_PREM} over design cost).`);
+function doSpot(...q){
+  const why=spotCheck(...q);if(why)return {ok:false,why};
+  const a=G.act;q=KEYS.map((k,i)=>Number(q[i]||0));const pairs=KEYS.map((k,i)=>[k,q[i]]),what=KEYS.map((k,i)=>num(q[i],1)+"k "+NAME[k]).join(" and ");
+  const x=leverGain(z=>{pairs.forEach(([k,v])=>{if(v>0)z.spot.push({m:G.m,k,qty:v});});},null,300,0),j0=a.spot.length,runs0=spotRuns(a,G.prod);
+  pairs.forEach(([k,v])=>{if(v>0)a.spot.push({m:G.m,k,qty:v});});
+  const add=spotRuns(a,G.prod)-runs0;if(add>0)G.led.run=(G.led.run||0)+RUN.S*add;   // each new run at Local costs its setup, booked now
+  const su=add>0?` and ${add===1?"a new run":add+" new runs"} (${M$(RUN.S*add)} of setup)`:"";
+  noteDec({kind:"spot",x,idx:a.spot.map((e,ix)=>ix).filter(ix=>ix>=j0),txt:`Spot buy of ${what}${su}`});
+  logAct(`Spot buy: ${what} from Local Assembly, arriving next month (+$${DR.SPOT_PREM} over design cost)${su}.`);
   return {ok:true};
 }
 /**
@@ -434,9 +451,9 @@ function eventOptions(type){
 /** The spot lots an event response adds: strike "spot" splits SPOT_MAX_Q between the bikes in proportion to what would slip; viral "spot" is all Trail. */
 function eventSpots(ev,opt){
   if(ev.type==="strike"&&opt==="spot"){
-    const tmp=[];monthLots(G.m,G.prod,ev,G.defLots,tmp);const dq={C:0,T:0};(tmp[G.m+1]||[]).forEach(l=>{dq[l.k]+=l.q;});
-    const cap=Math.floor(Math.min(DR.SPOT_MAX_Q,localFree(G.m))*2)/2,tot=dq.C+dq.T,out=[],qC=tot>0?Math.floor(cap*dq.C/tot*2)/2:0,qT=cap-qC;[["C",qC],["T",qT]].forEach(([k,q])=>{if(q>0)out.push({m:G.m,k,qty:q,ev:true,lag:0});});return out;}   // the strike lot arrives straight away (lag 0): it covers the gap while the port is shut
-  if(ev.type==="viral"&&opt==="spot"){const q=Math.floor(Math.min(DR.SPOT_MAX_Q,localFree(G.m+1))*2)/2;return q>0?[{m:G.m,k:"T",qty:q,ev:true}]:[];}
+    const tmp=[];monthLots(G.m,G.prod,ev,G.defLots,tmp);const dq=perKey(()=>0);(tmp[G.m+1]||[]).forEach(l=>{dq[l.k]+=l.q;});
+    const cap=Math.floor(Math.min(DR.SPOT_MAX_Q,localFree(G.m))*2)/2,tot=KEYS.reduce((s,k)=>s+dq[k],0),out=[];let left=cap;KEYS.forEach((k,i)=>{const q=i===KEYS.length-1?left:(tot>0?Math.floor(cap*dq[k]/tot*2)/2:0);left-=q;if(q>0)out.push({m:G.m,k,qty:q,ev:true,lag:0});});return out;}   // each bike but the last gets its share of the strike lot, rounded down to half a thousand; the last gets the rest   // the strike lot arrives straight away (lag 0): it covers the gap while the port is shut
+  if(ev.type==="viral"&&opt==="spot"){const q=Math.floor(Math.min(DR.SPOT_MAX_Q,localFree(G.m+1))*2)/2;return q>0?[{m:G.m,k:EVENT_KEY.viral,qty:q,ev:true}]:[];}
   return [];
 }
 /**

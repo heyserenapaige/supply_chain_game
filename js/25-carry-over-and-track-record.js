@@ -23,7 +23,7 @@ function trackRecord(){
   // Per source: bias = mean of (estimate / actual - 1), miss = mean absolute gap, n = number of bike-years.
   const analysts=ANALYSTS.map((nm,i)=>Object.assign({name:nm},acc((r,k)=>r.an[k][i])));
   const T={years:rs.length,analysts,consensus:acc((r,k)=>r.consensus[k]),design:acc((r,k)=>r.D[k].mu),you:acc((r,k)=>r.fc[k]),study:acc((r,k)=>r.ins?r.ins.est[k]:null),adj:null};
-  if(G.an&&analysts.every(a=>a.n))T.adj={C:+(G.an.C.reduce((s,v,i)=>s+v/(1+analysts[i].bias),0)/6).toFixed(1),T:+(G.an.T.reduce((s,v,i)=>s+v/(1+analysts[i].bias),0)/6).toFixed(1)};
+  if(G.an&&analysts.every(a=>a.n))T.adj=perKey(k=>+(G.an[k].reduce((s,v,i)=>s+v/(1+analysts[i].bias),0)/6).toFixed(1));
   return T;
 }
 /**
@@ -38,7 +38,7 @@ function renderTrack(){
   const row=(l,v,x)=>`<tr><td class="l">${l}${x||""}</td><td>${f(v)}</td><td>${b(v)}</td></tr>`;
   let note="";
   if(adv){const c=T.consensus;note=`Over ${T.years} year${T.years>1?"s":""}, the consensus has run ${Math.abs(c.bias*100).toFixed(1)}% ${c.bias>=0?"high":"low"}, and your own forecasts ${Math.abs(T.you.bias*100).toFixed(1)}% ${T.you.bias>=0?"high":"low"}. Individual habits show up faster than luck: an analyst who is high year after year is telling you something. With only ${T.years} year${T.years>1?"s":""} of data, treat small gaps as noise.`;}
-  if(G.cfg.help>=2&&T.adj)note+=` <b>Bias-adjusted consensus for this year:</b> Commuter ${num(T.adj.C,1)}k, Trail ${num(T.adj.T,1)}k (plain consensus ${num(G.cons.C,1)}k and ${num(G.cons.T,1)}k). Each analyst's estimate is divided by one plus their average bias so far.`;
+  if(G.cfg.help>=2&&T.adj)note+=` <b>Bias-adjusted consensus for this year:</b> ${KEYS.map(k=>NAME[k]+" "+num(T.adj[k],1)+"k").join(", ")} (plain consensus ${KEYS.map(k=>num(G.cons[k],1)+"k").join(" and ")}). Each analyst's estimate is divided by one plus their average bias so far.`;
   host.innerHTML=`<div class="card"><h3>Track record so far</h3><p class="cap">How each source has done against actual average demand in your earlier years. Miss is the average gap; bias shows whether the source runs high (+) or low (−).</p>
     <table class="tbl"><tr><th class="l">Source</th><th>Average miss</th><th>Bias</th></tr>
     ${row("Design room expectation",T.design)}${T.analysts.map(a=>row(a.name,a,tag(a))).join("")}${row("<b>Analyst consensus</b>",T.consensus)}${row("<b>Your forecast</b>",T.you)}${T.study?row("Market study",T.study):""}</table>

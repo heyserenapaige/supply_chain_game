@@ -1,5 +1,6 @@
 /* ==== The supplier's side (Package C, R25: supplier profit and chain profit under each contract) ====
  * A closed panel in the Director Track's Board room. Display only: the engine, the results, the codes and the saved games are untouched.
+ * A buyback contract (10b-buyback.js) adds the price rise the supplier receives on every bike it sold you, and takes away what it pays for the bikes returned to it less the value it recovers on them (the bike's leftover value, clearUnit).
  * The game has no supplier costs, so this is a labelled MODEL, not data. For supplier i making q thousand bikes at the game's delivered cost per bike p (unit cost plus speed premium):
  *   income  = q x p + the sign-up fee + change fees + the money its contract moves (fee, deposit lost, shortfall payment, the flexibility premium, less any rebate and the financing of a deposit)
  *   costs   = variable cost SUPM.vc x q x p  +  capacity cost: F x (its monthly capacity x the months the buyer used it + any reserved capacity x the 6 reserved months)
@@ -14,13 +15,13 @@ const SUP_CONNAME={cap:"Capacity reservation",qf:"Quantity flexibility",top:"Tak
 function supView(i,prod,c,extraFees){
   const pr=prod[i];let rev=0,units=0,used=0;
   KEYS.forEach(k=>{const p=costOf(k,i);pr[k].forEach(q=>{if(q>1e-9){rev+=q*p;units+=q;}});});
-  for(let t=0;t<12;t++)if(pr.C[t]+pr.T[t]>1e-9)used++;
+  for(let t=0;t<12;t++)if(planMonth(pr,t)>1e-9)used++;
   const pbar=units>0?rev/units:contractCbar(i),R0=(c&&c.type==="cap")?c.R:0;
   const vcost=rev*SUPM.vc,capCost=supCapF(pbar)*(SUPS[i].cap*used+R0*CON.cap.months);
   const cc=c?contractCosts(prod,{contract:SUPS.map((s,j)=>j===i?c:null)},null,i):{fee:0,fin:0,forfeit:0,short:0,rebate:0};
   const prem=(c&&c.type==="qf")?units*CON.qf.prem:0,signup=(units>0&&G.used[i])?SUPS[i].K:0;
   const chg=(G.revs||[]).filter(r=>r.i===i&&r.kind==="change").reduce((s,r)=>s+r.fee,0)+(extraFees||0);
-  const money=cc.fee+cc.fin+cc.forfeit+cc.short-cc.rebate+prem+signup+chg;
+  const money=cc.fee+cc.fin+cc.forfeit+cc.short-cc.rebate+prem+signup+chg+tbSupplierMoney(i,c);   // a buyback contract: the price rise it receives, less what it pays for the bikes returned net of what it recovers on them
   return {bikes:units,rev,vcost,capCost,money,income:rev+money,costs:vcost+capCost,profit:rev-vcost-capCost+money};
 }
 function supBoardCalc(R){
@@ -28,7 +29,7 @@ function supBoardCalc(R){
   const rows=[];SUPS.forEach((s,i)=>{const v=supView(i,G.prod,(G.act.contract&&G.act.contract[i])||null,0);if(v.bikes>0)rows.push({i,v});});
   const cons=boardDecisions(R).filter(d=>d.kind==="contract").map(d=>{
     const c=G.act.contract[d.i];let cp=G.prod;
-    if(d.ctype==="cap"){cp=JSON.parse(JSON.stringify(G.prod));const cap=SUPS[d.i].cap;for(let t=0;t<12;t++){const tot=cp[d.i].C[t]+cp[d.i].T[t];if(tot>cap){const f=cap/tot;cp[d.i].C[t]*=f;cp[d.i].T[t]*=f;}}}
+    if(d.ctype==="cap"){cp=JSON.parse(JSON.stringify(G.prod));const cap=SUPS[d.i].cap;for(let t=0;t<12;t++){const tot=planMonth(cp[d.i],t);if(tot>cap){const f=cap/tot;KEYS.forEach(k=>{cp[d.i][k][t]*=f;});}}}
     const w=supView(d.i,G.prod,c,0),wo=supView(d.i,cp,null,(G.act.saved&&G.act.saved[d.i])||0),sup=w.profit-wo.profit;
     return {d,you:d.v,sup,chain:d.v+sup,w,wo};});
   return {rows,cons};
@@ -53,7 +54,7 @@ function supRender(R){const h=$("#supB");if(!h)return;h.innerHTML="";if(!G.act||
  * You = sales less what you pay the supplier less the contract's money; Supplier = its income less its costs (the model); Both = You + Supplier, in which money paid from one to the other cancels. */
 const CCQ={type:"none",plan:60,make:60};
 const CC_OPTS=[["none","No contract"],["cap5","Capacity reservation, +5k a month"],["cap10","Capacity reservation, +10k a month"],["top0","Take-or-pay, 70% of capacity"],["top1","Take-or-pay, 85% of capacity"],["top2","Take-or-pay, 100% of capacity"],["qf","Quantity flexibility"]];
-const CC_MONTHS=5,CC_MIX={C:0.7,T:0.3};
+const CC_MONTHS=5,CC_MIX={C:0.7,T:0.3};   // the worked example of a capacity reservation: a supplier that sells 70% Commuters and 30% Trails (an example, not a rule of the game)
 const CC_SHORT={none:"No contract",cap5:"Reservation +5k",cap10:"Reservation +10k",top0:"Take-or-pay 70%",top1:"Take-or-pay 85%",top2:"Take-or-pay 100%",qf:"Flexibility"};   // short row names so the table fits a phone
 const ccM=v=>"$"+(v/1000).toFixed(1)+"M";
 function ccTop(tier){const s=SUPS0[0],T=CON.top.tiers[tier],W=(8-s.L)+1,acq=T.q*s.cap*W;return {acq,min:CON.top.minTake*acq,d:T.d};}

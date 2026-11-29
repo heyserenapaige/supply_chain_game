@@ -30,9 +30,15 @@ function genWorld(seed,events){
   for(let y=0;y<4;y++){
     // One block of random draws per year: eps = the true demand shock (hidden), common = error shared by every analyst,
     // sig = dealer pre-order noise, eta = month-to-month demand noise, an = each analyst's own error.
-    const w={eps:{C:g(),T:g()},common:{C:g(),T:g()},sig:{C:g(),T:g()},eta:{C:[],T:[]},an:{C:[],T:[]},ev:null};
-    for(let t=0;t<12;t++){w.eta.C.push(g());w.eta.T.push(g());}
-    for(let i=0;i<6;i++){w.an.C.push(g());w.an.T.push(g());}
+    // One draw (or one empty list) per bike, in the order of KEYS. THE ORDER OF THE DRAWS IS PART OF THE WORLD: the same seed must give the same demand, so the draws go bike by bike for each shock, then month by month with
+    // the bikes in KEYS order inside each month, then analyst by analyst the same way, exactly as they did when the two bikes were written out by hand.
+    // The two bikes draw from the main stream exactly as before. A product with its own stream (the Crossover) draws from a stream of its own, per year, AFTER those draws are made, so that switching it on never changes the
+    // Commuter's or the Trail's world.
+    const mk=KEYS.filter(k=>!PROD[k].own),ok=KEYS.filter(k=>PROD[k].own),per=f=>Object.fromEntries(mk.map(k=>[k,f()]));
+    const w={eps:per(()=>g()),common:per(()=>g()),sig:per(()=>g()),eta:per(()=>[]),an:per(()=>[]),ev:null};
+    for(let t=0;t<12;t++)mk.forEach(k=>w.eta[k].push(g()));
+    for(let i=0;i<6;i++)mk.forEach(k=>w.an[k].push(g()));
+    ok.forEach(k=>{const r2=mulberry(hashStr(seed+"|"+k+"|"+y)),g2=()=>normal(r2);w.eps[k]=g2();w.common[k]=g2();w.sig[k]=g2();w.eta[k]=[];w.an[k]=[];for(let t=0;t<12;t++)w.eta[k].push(g2());for(let i=0;i<6;i++)w.an[k].push(g2());});
     // Events (year 2 onward, 55% chance): a decides whether one happens, b its type, c its start month (May or June).
     const a=r(),b=r(),c=r();
     if(events&&y>=1&&a<0.55)w.ev={type:["viral","discount","strike"][Math.floor(b*3)],t0:4+Math.floor(c*2)};

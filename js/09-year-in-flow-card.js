@@ -6,6 +6,20 @@
  * This module only READS the game. It never changes a result, a score or a saved game.
  * Identity shown to the player: average stock = flow x time (Little's Law), for the water and the warehouse, in bikes and in dollars.
  * Stock is counted at the end of each month. Dollars use each lot's own base unit cost (costOf, or the spot price for spot buys). */
+/* ==== Real bike makers' inventory turns, beside the player's own (Package C, R32, chunk B1) ====
+ * Cost of sales over average inventory, for each fiscal year 2021 to 2025, as S&P Global Market Intelligence reports them through stockanalysis.com (pages opened and checked; for Giant the 2025 figure was also
+ * recomputed from its cost of revenue and the inventory on its balance sheet: 48,317 / ((26,483 + 20,282) / 2) = 2.07). Giant Manufacturing: 2.51, 1.96, 1.57, 1.88, 2.07. Merida Industry: 3.98, 3.41, 2.24, 2.40, 2.40.
+ * They are a rough guide only: theirs count inventory of every kind (parts and work in progress included) in the cost of sales, the player's counts finished bikes sold over the average stock, at sea included.
+ * Display only: nothing here changes a result. tests/test_benchmarks.py checks the figures, the days of stock and the three readings. */
+const BENCH=[{n:"Giant Manufacturing",ref:"giant26",y:[2.51,1.96,1.57,1.88,2.07]},{n:"Merida Industry",ref:"merida26",y:[3.98,3.41,2.24,2.40,2.40]}];
+/** The sentence block for the Year in flow card: what the two bike makers ran, and where this year's turns stand against them. planned = the year is a plan, not a result. */
+function benchText(turns,planned){
+  const f=x=>num(x,1),days=x=>Math.round(365/x),all=BENCH.flatMap(b=>b.y),lo=Math.min(...all),hi=Math.max(...all),yo=planned?"Yours is planned to be":"Yours was";
+  const co=BENCH.map(b=>`${b.n}: ${f(b.y[4])} in 2025 (about ${days(b.y[4])} days of stock), ${f(Math.min(...b.y))} to ${f(Math.max(...b.y))} over 2021 to 2025${R(b.ref)}`).join("; ");
+  const read=turns<lo-0.05?`${yo} ${f(turns)} (about ${days(turns)} days): slower than either maker in any of those five years, so more of your stock sat waiting.`
+    :turns>hi+0.05?`${yo} ${f(turns)} (about ${days(turns)} days): faster than either maker in any of those years. A game year of finished bikes makes that easier than a real firm's mix of parts and work in progress.`
+    :`${yo} ${f(turns)} (about ${days(turns)} days): inside the range they have run.`;
+  return `Real bike makers turn their stock between about ${f(lo)} and ${f(hi)} times a year. ${co}. ${read} Their figures count inventory of every kind, so treat the comparison as a rough guide.`;}
 const FLOW={open:false,split:false};   // display state for this session only
 const flowBase=l=>l.sp?G.D[l.k].c+DR.SPOT_PREM:costOf(l.k,l.i);
 /** Every lot of this year as {k,q,t,a,b}: bike, thousands, month made, month it arrives (12 = after December), base unit cost. null if the year predates the record. */
@@ -22,7 +36,7 @@ const flowZ=()=>({ow:Array(12).fill(0),owd:Array(12).fill(0),wh:Array(12).fill(0
 /** The whole year's flow for each bike and both together, or null when the year was played before this record existed. */
 function flowCalc(pl){
   const lots=flowLots(pl),gm=pl?0:G.m;if(!lots)return null;
-  const R={C:flowZ(),T:flowZ()};
+  const R=perKey(()=>flowZ());
   lots.forEach(l=>{const X=R[l.k],a=Math.min(l.a,12);
     X.made[l.t]+=l.q;X.madeD[l.t]+=l.q*l.b/1000;X.qw+=l.q;X.qwd+=l.q*l.b;X.bmw+=l.q*(a-l.t);X.bmwd+=l.q*l.b*(a-l.t);
     if(l.a<12)X.rec[l.a]+=l.q;
@@ -40,7 +54,7 @@ function flowCalc(pl){
       X.wh[m]=queue.reduce((s,x)=>s+x.q,0);X.whd[m]=queue.reduce((s,x)=>s+x.q*x.b,0)/1000;}
     queue.forEach(f=>{X.bmh+=f.q*(12-f.a);X.bmhd+=f.q*f.b*(12-f.a);X.flow+=f.q;X.flowd+=f.q*f.b;});   // leftovers are cleared at year end
   });
-  const all=flowZ();Object.keys(all).forEach(key=>{all[key]=Array.isArray(all[key])?R.C[key].map((v,i)=>v+R.T[key][i]):R.C[key]+R.T[key];});
+  const all=flowZ();Object.keys(all).forEach(key=>{all[key]=Array.isArray(all[key])?R[KEYS[0]][key].map((v,i)=>KEYS.reduce((s,k)=>s+R[k][key][i],0)):KEYS.reduce((s,k)=>s+R[k][key],0);});
   R.all=all;R.played=gm;R.plan=gm<12;R.opening=!!pl;return R;
 }
 /** The numbers the card shows for one set of series. avg = flow x time is worked out two ways and compared. */
@@ -66,7 +80,7 @@ function flowWhatIf(){
   const si=SUPS[best];let all=0;KEYS.forEach(k=>G.prod[best][k].forEach(v=>all+=v));
   const tryMove=j=>{const sj=SUPS[j],d=si.L-sj.L;let moved=0,want=0,bikeMonths=0,dollars=0,prem=0;
     for(let t=0;t<12;t++){const t2=t+d;if(t2>11)continue;
-      const room=Math.max(0,capPlan(j)-(G.prod[j].C[t2]+G.prod[j].T[t2])),w={};let tot=0;
+      const room=Math.max(0,capPlan(j)-planMonth(G.prod[j],t2)),w={};let tot=0;
       KEYS.forEach(k=>{w[k]=Math.round(G.prod[best][k][t]*0.3);tot+=w[k];});if(tot<=0)continue;
       want+=tot;const f=tot>room?room/tot:1;
       KEYS.forEach(k=>{const q=w[k]*f;if(q<=0)return;moved+=q;bikeMonths+=q*d;dollars+=q*costOf(k,best)*d;prem+=q*(sj.prem-si.prem);});}
@@ -165,10 +179,10 @@ function flowCompare(C,P,M,R){
   const cands=rows.slice(0,5).filter(r=>mat(r)&&!near(r.p,r.a)).sort((x,y)=>sz(y)-sz(x)),big=cands[0];
   const head=!big?"The year followed the plan closely: every figure below that matters is within 3% of what was planned.":`The biggest difference is in ${big.n.toLowerCase()}: ${big.f(big.p)} planned, ${big.f(big.a)} actual.`;
   // pooling in the player's own year: two misses that point opposite ways partly cancel in the total
-  const poolYear=(()=>{if(!(R&&planDem>0&&G.fc))return "";const e=KEYS.map(k=>dk(k)),t=demGap;if(Math.max(Math.abs(e[0]),Math.abs(e[1]))<0.03)return "";
-    const sg=v=>(v>=0?"+":"\u2212")+pc(Math.abs(v),0),opp=e[0]*e[1]<0;
-    return opp&&Math.abs(t)<Math.max(Math.abs(e[0]),Math.abs(e[1]))?` That is pooling at work: the ${NAME.C} missed by ${sg(e[0])} and the ${NAME.T} by ${sg(e[1])}, but the two together by only ${sg(t)}, because the misses pointed in opposite directions and partly cancelled.`
-      :!opp?` Both bikes missed in the same direction (${sg(e[0])} and ${sg(e[1])}), so there was little for pooling to cancel.`:"";})();
+  const poolYear=(()=>{if(!(R&&planDem>0&&G.fc))return "";const e=KEYS.map(k=>dk(k)),t=demGap;if(Math.max(...e.map(Math.abs))<0.03)return "";
+    const sg=v=>(v>=0?"+":"\u2212")+pc(Math.abs(v),0),opp=e.some(x=>x>0)&&e.some(x=>x<0);
+    return opp&&Math.abs(t)<Math.max(...e.map(Math.abs))?` That is pooling at work: ${KEYS.map((k,i)=>"the "+NAME[k]+(i===0?" missed by ":" by ")+sg(e[i])).join(" and ")}, but ${KEYS.length===2?"the two":"all "+KEYS.length} together by only ${sg(t)}, because the misses pointed in opposite directions and partly cancelled.`
+      :!opp?` ${KEYS.length===2?"Both bikes":"All the bikes"} missed in the same direction (${e.map(sg).join(" and ")}), so there was little for pooling to cancel.`:"";})();
   const dem=R&&planDem>0?`Demand check: your forecast implied ${k1(planDem)} bikes of demand over the season. The year brought ${k1(R.dem)}, which is ${Math.abs(demGap)<0.005?"the same":pc(demGap)+(demGap<0?" lower":" higher")}. By bike: ${KEYS.map(k=>NAME[k]+" "+dwords(k).replace(" your forecast","")).join(", ")}.${poolYear}${revised?` You also revised the schedule${nrev?" ("+pl(nrev,"time")+")":""} during the season.`:""}${lateN?` ${pl(lateN,"batch")} arrived late.`:""}${closSold>0.05?` You also sold ${k1(closSold)} bikes in the October to December closeout.`:""}${expN?` You expedited ${pl(expN,"batch")}.`:""}${spotN?` You made ${pl(spotN,"spot buy")}.`:""}`:"";
   return `<div class="fl-cmp"><h4>Plan against what happened</h4>
     <p class="cap">The plan is your opening schedule, with demand matching your forecast. Where a figure moves away from it, that is where the year taught you something: either demand differed from your forecast, or something on the way differed from the plan, such as delays or changes you made.</p>
@@ -211,7 +225,8 @@ function flowBody(where){
       ${part("In your game",stockMsg+costs)}</div>
     <div><b>Inventory turns: ${M.turns.toFixed(1)}</b>
       ${part("What it means",`${T("Each bike took","Each bike is planned to take")} about ${fl1(m2s)} months from being made to being sold. ${whOnly>1.5*M.turns?`Counting only the warehouse would read ${whOnly.toFixed(0)}, as if each bike took only about ${fl1(12/whOnly)} months instead of ${fl1(m2s)}. The rest of the time ${T("was","is planned to be")} at sea.`:"Here most of the time is spent in the warehouse, so counting only the warehouse gives a similar answer."}`)}
-      ${part("Why it matters","Turns show how hard your stock works. Fewer months from made to sold means less stock waiting around, which in real business means less cash and risk tied up.")}</div>
+      ${part("Why it matters","Turns show how hard your stock works. Fewer months from made to sold means less stock waiting around, which in real business means less cash and risk tied up.")}
+      ${part("Against real bike makers",benchText(M.turns,!done))}</div>
   </div></div>`;
   if(G.cfg.help>=1){const say=mix==="sea"?`Most of the stock ${T("was","is planned to be")} at sea, so the lever is the supplier. A nearer one shortens the trip but costs more per bike${done?`: the Speed premiums line in Where the profit went shows what that speed cost`:`: the supplier cards show what each one costs`}.`
       :mix==="wh"?`Most of the stock ${T("was","is planned to be")} in your own warehouse, so the lever is how much you order and when. Ordering earlier or more builds stock that pays holding cost and can end up left over.`
@@ -249,16 +264,17 @@ window.addEventListener("resize",()=>{clearTimeout(FLOW.rt);FLOW.rt=setTimeout((
 function stepMonth(){
   if(G.m>=12||pendingDecision())return;startClock();   // a pending event decision must be made first (Director Track)
   const m=G.m,ev=W().ev,a=G.acc,h={m,rec:{},dem:{},sold:{},lost:{},inv:{}};
+  if(polOn())polOrders(m);   // the order-up-to policy places this month's orders for the products it runs (the Crossover)
   // 'lots' = every batch arriving this month (see monthLots).
   const lots=monthLots(m,G.prod,ev,G.defLots,G.defLots,G.act);h.lots=lots.map(l=>({k:l.k,q:l.q,c:l.c,i:l.i,t:l.t,sp:l.sp?1:0}));   // record for the Year in flow card
   h.late=(G.defLots[m+1]||[]).filter(l=>l.slip===m).map(l=>({i:l.i,k:l.k,q:l.q}));   // batches that did not arrive this month
   KEYS.forEach(k=>{
-    const t=lotTotals(lots,k),rq=t.q,rc=t.c,pr=t.pr;lots.forEach(l=>{if(l.k===k)a.bySup[l.i]+=l.q;});
+    const t=lotTotals(lots,k),rq=t.q,rc=t.c,pr=t.pr;lots.forEach(l=>{if(l.k===k){a.bySup[l.i]+=l.q;if(tbOn()){a.recS=a.recS||{};a.recS[l.i+k]=(a.recS[l.i+k]||0)+l.q;}}});   // recS: what each supplier sold you, per bike (the most a buyback can take back)
     // Sales = min(stock on hand + arrivals, demand). Unmet demand is lost (no backorders). Leftover stock carries over and pays holding cost.
     const cdisc=(m>=9&&G.lo&&G.lo[k]!=null)?G.lo[k]:null;
     if(cdisc!==null){   // Off-season closeout month (Oct to Dec): the bikes the player chose to close out sell at the discount, at off-peak demand. Kept out of the season's demand, sales and lost-sales figures.
       const per=G.D[k].mu*OFF.share*elast(1-cdisc),sm2=sellMonth(G.inv[k],rq,per),sold2=sm2.sold;G.inv[k]=sm2.inv;const hold2=G.D[k].h*G.inv[k];
-      if(!a.clos)a.clos={C:{rev:0,sold:0,hold:0},T:{rev:0,sold:0,hold:0}};const cs=a.clos[k];cs.rev+=G.D[k].P*(1-cdisc)*sold2;cs.sold+=sold2;cs.hold+=hold2;
+      if(!a.clos)a.clos=perKey(()=>({rev:0,sold:0,hold:0}));const cs=a.clos[k];cs.rev+=G.D[k].P*(1-cdisc)*sold2;cs.sold+=sold2;cs.hold+=hold2;
       a.cogs[k]+=rc;a.hold[k]+=hold2;a.prem[k]+=pr;a.rec[k]+=rq;
       h.rec[k]=rq;h.dem[k]=0;h.sold[k]=0;h.lost[k]=0;h.inv[k]=G.inv[k];(h.clos=h.clos||{})[k]={sold:sold2,rev:G.D[k].P*(1-cdisc)*sold2};return;}
     const fx=actFx(k,m),d0=demandAt(k,m),d=d0*fx.dm,sm=sellMonth(G.inv[k],rq,d),sold=sm.sold;   // d0 = demand before levers, d = demand after clearance sale / price move / promotion

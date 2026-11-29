@@ -17,12 +17,15 @@ function closeYear(){
     // perfect = margin on all demand that exists WITHOUT the player's own levers (dem0), at the cheapest supplier, so levers cannot move the yardstick.
     // upl = margin on the extra (or lost) demand the levers themselves created, at list price. perfect + upl - lostMargin - over - costs = profit.
     // lostMargin = margin on demand not served; over = cost minus clearance on leftovers.
-    const cq=G.inv[k]+((a.clos&&a.clos[k])?a.clos[k].sold:0);R.left[k]=cq;R.md[k]=yearEndRev(k,R,a,D);
+    const rt=(G.act&&G.act.ret&&G.act.ret[k])||null,cq=G.inv[k]+((a.clos&&a.clos[k])?a.clos[k].sold:0)+(rt?rt.q:0);const carried=PROD[k].policy&&G.y<3;   // stock of a product the policy orders carries into next year, valued at cost
+    R.left[k]=cq;R.md[k]=carried?cq*costOf(k,PROD[k].onlyAt):yearEndRev(k,R,a,D)+(rt?rt.rev:0);if(rt)(R.ret=R.ret||{})[k]=rt;   // bikes returned to a supplier at the stop count as leftovers and their payment as markdown revenue
     prof+=a.rev[k]+R.md[k]-a.cogs[k]-a.hold[k];prem+=a.prem[k];hold+=a.hold[k];rev+=a.rev[k]+R.md[k];cogs+=a.cogs[k];
-    sold+=a.sold[k];dem+=a.dem[k];left+=cq;rec+=a.rec[k];
-    const dem0=a.dem0?a.dem0[k]:a.dem[k];R.perfect+=(D[k].P-G.cmin[k])*dem0;R.upl+=(D[k].P-G.cmin[k])*(a.dem[k]-dem0);R.lostMargin+=(D[k].P-G.cmin[k])*a.lost[k];R.overK=R.overK||{};R.overK[k]=cq!==G.inv[k]?G.cmin[k]*cq-R.md[k]:(G.act&&DR.REAL?G.cmin[k]*G.inv[k]-R.md[k]:(G.cmin[k]-D[k].M)*G.inv[k]);R.over+=R.overK[k];
+    sold+=a.sold[k];dem+=a.dem[k];left+=carried?0:cq;rec+=a.rec[k];
+    const dem0=a.dem0?a.dem0[k]:a.dem[k];R.perfect+=(D[k].P-G.cmin[k])*dem0;R.upl+=(D[k].P-G.cmin[k])*(a.dem[k]-dem0);R.lostMargin+=(D[k].P-G.cmin[k])*a.lost[k];R.overK=R.overK||{};R.overK[k]=carried?0:(cq!==G.inv[k]?G.cmin[k]*cq-R.md[k]:(G.act&&DR.REAL?G.cmin[k]*G.inv[k]-R.md[k]:(G.cmin[k]-D[k].M)*G.inv[k]));R.over+=R.overK[k];
+    if(carried){(G.carry=G.carry||{})[k]=cq;(G.carryVal=G.carryVal||{})[k]=R.md[k];}
     G.inv[k]=0;
   });
+  if(tbOn()){const mdx={};KEYS.forEach(k=>{mdx[k]=R.md[k]-((G.act.ret&&G.act.ret[k])?G.act.ret[k].rev:0);});const rd=rsDue(G.act,a.recS||{},a.rev,mdx);if(rd.total>0){prof-=rd.total;R.rs=rd;}}   // (not the money buyback suppliers paid for returned bikes)   // a revenue-share contract: the supplier's cut of the year's sales and leftover revenue, a contract cost
   // A freight shock is nobody's fault, so the benchmark prices it in: a perfect manager would pay the cheapest post-shock cost for bikes arriving from the shock month on.
   R.shockAdj=0;R.shockInfo=(G.act&&G.act.shock)?{t0:G.act.shock.t0,S:G.act.shock.S}:null;
   if(R.shockInfo){const sh=G.act.shock;KEYS.forEach(k=>{let pre=Infinity,post=Infinity;SUPS.forEach((s,i)=>{if(s.blocked)return;const c0=costOf(k,i);pre=Math.min(pre,c0);post=Math.min(post,c0+(s.L>=2?sh.S:0));});
@@ -30,16 +33,18 @@ function closeYear(){
   // Headline results: fill rate (demand served), leftover share of bikes received, gross margin, and ratio = profit as a share of perfect hindsight.
   Object.assign(R,{profit:prof,prem,hold,setup:G.led.setup+(G.led.run||0),fees:G.led.fees,rev,cogs,sold,dem,leftTot:left,recTot:rec,
     fill:dem>0?sold/dem:1,leftPct:rec>0?left/rec:0,gm:rev-cogs,ratio:R.perfect>0?prof/R.perfect:0});
-  R.acc=JSON.parse(JSON.stringify(a));R.Lreal={C:G.L.C,T:G.L.T};R.fc=G.fc0||G.fc;R.fcLive=G.fc;R.opts=G.opts.slice();R.ev=W().ev;R.D=D;
+  R.acc=JSON.parse(JSON.stringify(a));R.Lreal=perKey(k=>G.L[k]);R.fc=G.fc0||G.fc;R.fcLive=G.fc;R.opts=G.opts.slice();R.ev=W().ev;R.D=D;
   // Forecast accuracy: compare the locked forecast (fc0) and the analyst consensus with the average realised monthly demand over the 6 season months.
   // Forecasts are judged against demand before any lever of the player's own (dem0), so a sale or promotion cannot spoil forecast accuracy.
-  const mean=KEYS.map(k=>(a.dem0?a.dem0[k]:a.dem[k])/6);R.meanDem={C:mean[0],T:mean[1]};
+  const mean=KEYS.map(k=>(a.dem0?a.dem0[k]:a.dem[k])/(PROD[k].allYear?12:6));R.meanDem=Object.fromEntries(KEYS.map((k,i)=>[k,mean[i]]));
+  // The average miss (or, signed, the average bias) of a forecast over the bikes, each relative to its own mean demand. The sum runs in KEYS order and starts from 0, so for two bikes it is (a + b) / 2 exactly as before.
+  const avgMiss=(F,signed)=>KEYS.reduce((t,k,i)=>t+(signed?(F[k]-mean[i]):Math.abs(F[k]-mean[i]))/mean[i],0)/KEYS.length;
   R.consensus=G.cons;
   const FC=G.fc0||G.fc;
-  R.fcErr=(Math.abs(FC.C-mean[0])/mean[0]+Math.abs(FC.T-mean[1])/mean[1])/2;
-  R.fcBias=((FC.C-mean[0])/mean[0]+(FC.T-mean[1])/mean[1])/2;
-  R.consBias=((G.cons.C-mean[0])/mean[0]+(G.cons.T-mean[1])/mean[1])/2;
-  R.promo=G.led.promo||0;R.hedge=G.led.hedge||0;R.contr=(G.led.resv||0)+cc.forfeit+cc.short;R.rebate=cc.rebate;R.decisions=boardDecisions(R);{const seen={};R.late={n:0,q:0};G.hist.forEach(x=>(x.late||[]).forEach(l=>{R.late.q+=l.q;if(!seen[x.m+"|"+l.i]){seen[x.m+"|"+l.i]=1;R.late.n++;}}));}R.conc=a.conc?a.conc.C+a.conc.T:0;R.actLog=(G.act?G.act.log.slice():[]).concat(Object.keys(R.closeout||{}).map(k=>({m:11,txt:`Closeout of the ${NAME[k]}: ${num(R.closeout[k].sold,1)}k of ${num(R.closeout[k].q,1)}k sold over October to December at ${Math.round(R.closeout[k].disc*100)}% off${R.closeout[k].rest>0.05?`, ${num(R.closeout[k].rest,1)}k dumped at year end`:""}.`})));
+  R.fcErr=avgMiss(FC,false);
+  R.fcBias=avgMiss(FC,true);
+  R.consBias=avgMiss(G.cons,true);
+  R.promo=G.led.promo||0;R.hedge=G.led.hedge||0;R.contr=(G.led.resv||0)+cc.forfeit+cc.short+(R.rs?R.rs.total:0);R.rebate=cc.rebate;R.decisions=boardDecisions(R);{const seen={};R.late={n:0,q:0};G.hist.forEach(x=>(x.late||[]).forEach(l=>{R.late.q+=l.q;if(!seen[x.m+"|"+l.i]){seen[x.m+"|"+l.i]=1;R.late.n++;}}));}R.conc=a.conc?KEYS.reduce((t,k)=>t+a.conc[k],0):0;R.actLog=(G.act?G.act.log.slice():[]).concat(Object.keys(R.closeout||{}).map(k=>({m:11,txt:`Closeout of the ${NAME[k]}: ${num(R.closeout[k].sold,1)}k of ${num(R.closeout[k].q,1)}k sold over October to December at ${Math.round(R.closeout[k].disc*100)}% off${R.closeout[k].rest>0.05?`, ${num(R.closeout[k].rest,1)}k dumped at year end`:""}.`})));
   R.costPct=rev>0?(Math.max(0,prem-(R.shockAdj||0))+G.led.setup+(G.led.run||0)+G.led.fees+G.led.research+R.promo+R.hedge+R.contr)/rev:0;   // the board does not count the part of a freight shock that no manager could avoid (the same allowance the hindsight potential makes)
   // Board scoring: star() turns a higher-is-better metric into 1-5 stars, low() does the same for lower-is-better metrics (thresholds in STAR_T).
   const star=(v,t)=>v>=t[0]?5:v>=t[1]?4:v>=t[2]?3:v>=t[3]?2:1;
@@ -52,15 +57,15 @@ function closeYear(){
   R.note=G.note[G.y]||"";R.help=(G.helpAt&&G.helpAt[G.y])||0;R.cmin=Object.assign({},G.cmin);R.theme=themeOf(G.y).n;
   R.research=G.led.research;R.admin=G.led.setup+(G.led.run||0)+G.led.fees+G.led.research+R.promo+R.hedge;if(batchOn())R.run=G.led.run||0;
   R.m={};KEYS.forEach(k=>{R.m[k]={rev:a.rev[k]+R.md[k],cost:a.cogs[k]+a.hold[k],cogs:a.cogs[k],hold:a.hold[k],sold:a.sold[k],lost:a.lost[k],dem:a.dem[k],rec:a.rec[k],left:R.left[k]};});
-  R.retCost=KEYS.reduce((s,k)=>s+(D[k].ret||0)*a.sold[k],0);R.bySup=a.bySup.slice();R.an={C:G.an.C.slice(),T:G.an.T.slice()};
-  R.lostMonth={C:G.hist.map(h=>h.lost.C),T:G.hist.map(h=>h.lost.T)};
+  R.retCost=KEYS.reduce((s,k)=>s+(D[k].ret||0)*a.sold[k],0);R.bySup=a.bySup.slice();R.an=perKey(k=>G.an[k].slice());
+  R.lostMonth=perKey(k=>G.hist.map(h=>h.lost[k]));
   // Monthly demand, and bikes available to sell (stock left plus units sold = stock carried in plus arrivals), for the Board room supply chart.
-  R.demM={C:G.hist.map(h=>h.dem.C),T:G.hist.map(h=>h.dem.T)};R.availYou={C:G.hist.map(h=>h.inv.C+h.sold.C+((h.clos&&h.clos.C)?h.clos.C.sold:0)),T:G.hist.map(h=>h.inv.T+h.sold.T+((h.clos&&h.clos.T)?h.clos.T.sold:0))};
-  R.supL=SUPS.map(s=>s.L);R.preApril=G.hist.slice(0,3).reduce((s,h)=>s+h.rec.C+h.rec.T,0);   // for the badges: lead times this year, bikes delivered before April
+  R.demM=perKey(k=>G.hist.map(h=>h.dem[k]));R.availYou=perKey(k=>G.hist.map(h=>h.inv[k]+h.sold[k]+((h.clos&&h.clos[k])?h.clos[k].sold:0)));
+  R.supL=SUPS.map(s=>s.L);R.preApril=G.hist.slice(0,3).reduce((s,h)=>KEYS.reduce((t,k)=>t+h.rec[k],s),0);   // for the badges: lead times this year, bikes delivered before April
   R.revCount=G.revs.length;R.revFees=G.revs.reduce((s,r)=>s+r.fee,0);
   R.revDelta=(G.revs.length&&G.plan0)?R.profit-replayDetail(G.plan0,baseAct()).profit:0;
-  R.consErr=(Math.abs(G.cons.C-mean[0])/mean[0]+Math.abs(G.cons.T-mean[1])/mean[1])/2;
-  R.ins=G.ins?{tier:G.ins.tier,cost:G.ins.cost,est:G.ins.est,lo:G.ins.lo,hi:G.ins.hi,alert:G.ins.alert,adopted:G.insAdopted,err:(Math.abs(G.ins.est.C-mean[0])/mean[0]+Math.abs(G.ins.est.T-mean[1])/mean[1])/2}:null;
+  R.consErr=avgMiss(G.cons,false);
+  R.ins=G.ins?{tier:G.ins.tier,cost:G.ins.cost,est:G.ins.est,lo:G.ins.lo,hi:G.ins.hi,alert:G.ins.alert,adopted:G.insAdopted,err:avgMiss(G.ins.est,false)}:null;
   // Memory effects: what novelty fade cost (demand lost x margin) and what learning saved (unit cost), versus a design with no history.
   R.fadeLoss=0;R.learnGain=0;
   if(R.opts.some(i=>streakOf(i,G.y)>0)){const Dn=calcDesignNoMemory(R.opts,G.y);KEYS.forEach(k=>{R.fadeLoss+=Math.max(0,Dn[k].mu-D[k].mu)*6*(D[k].P-G.cmin[k]);R.learnGain+=Math.max(0,Dn[k].c-D[k].c)*a.sold[k];});}
@@ -97,7 +102,8 @@ function boardDecisions(R){
     else if(d.kind==="carrier"){const b=clone();b.carrier=[0,0,0,0];e.v=full-P(b);}
     else if(d.kind==="contract"){const b=clone();b.contract[d.i]=null;e.ctype=d.ctype;e.i=d.i;
       if(d.ctype==="cap"){const cp=JSON.parse(JSON.stringify(G.prod)),cap=SUPS[d.i].cap;   // without the reservation the bikes above the base capacity could not have been made here
-        for(let t=0;t<12;t++){const tot=cp[d.i].C[t]+cp[d.i].T[t];if(tot>cap){const f=cap/tot;cp[d.i].C[t]*=f;cp[d.i].T[t]*=f;}}e.v=full-replayDetail(cp,b).profit;}
+        for(let t=0;t<12;t++){const tot=KEYS.reduce((s,k)=>s+cp[d.i][k][t],0);if(tot>cap){const f=cap/tot;KEYS.forEach(k=>{cp[d.i][k][t]*=f;});}}e.v=full-replayDetail(cp,b).profit;}
+      else if(d.ctype==="bb"){const rr=b.ret;if(rr)Object.keys(rr).forEach(k=>{const y=rr[k].by&&rr[k].by[d.i];if(y){rr[k].q-=y.q;rr[k].rev-=y.rev;delete rr[k].by[d.i];}});e.v=full-P(b);}   // without the contract: no price rise, and nothing returned to this supplier
       else e.v=full-P(b)+((a.saved&&a.saved[d.i])||0);}
     else if(d.kind==="event"){
       const withOpt=al=>{const b=clone();b.spot=b.spot.filter(z=>!z.ev);b.choice={type:d.type,opt:al.opt,m:d.m};al.spots.forEach(z=>b.spot.push(JSON.parse(JSON.stringify(z))));return P(b);};

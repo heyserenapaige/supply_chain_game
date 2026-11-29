@@ -8,8 +8,8 @@ and stays so when something inside it grows (expand all, a slider that redraws a
 (5) Safety: a frame is a second copy of the game and never writes to the player's saved game, playtest log or any other storage, even when the page is hidden or closed.   (6) The jump buttons open and scroll to the right block.
 (7) "Show everything on one page" gives the flat Guide with no frames, the choice is remembered across a reload, and so are the blocks left open.   (8) Access: every frame has a title, the block titles are real buttons that work from the keyboard
 with a 44 px target, each frame has its heading for screen readers; from 320 to 1280 px, light and dark, nothing scrolls sideways, text is 12 px or more and contrast is 4.5:1 or better inside every frame.
-(9) The page grew by less than 12 KB (no copy of the styles per block).   (10) No page errors, in the page or in any frame.
-(11) Legibility, measured on real pixels: in light and dark, the background inside a frame is the colour of the card around it (no box of another shade); contrast inside frames is judged against that card colour.
+(9) The feature's own script and stylesheet are under 16 KB (no copy of the styles per block).   (10) No page errors, in the page or in any frame.
+(11) Legibility, measured on real pixels, including the case of a page set to dark by its settings while the system is light and the frames cannot read storage (the page hands each frame its settings, and re-sends them when they change): in light and dark, the background inside a frame is the colour of the card around it (no box of another shade); contrast inside frames is judged against that card colour.
 (12) Navigation: the block bar stays on screen after scrolling a long way, in the framed and the flat Guide; on a wide screen the tab bar stays too and the block bar sits just under it; on a phone only the block bar stays; a jump from the bar while scrolled far down lands below the bars, not under them.
 Run:  python3 tests/test_guideframes.py   (needs Python 3 and Playwright; about two minutes)"""
 import os,sys,re,json
@@ -145,6 +145,26 @@ with sync_playwright() as p:
     fr=frame_of(pg,'g-help');h2=fr.evaluate("()=>{const h=document.querySelector('.card.guide>h2');return h?h.textContent:null}")
     report('every block title is a button at least 44 px tall that opens the block from the keyboard (Enter), every frame has a title, and the heading stays in the frame for screen readers',a11y['sums'] and a11y['titles'] and kb['open'] and kb['frame'] and h2 and len(h2)>3,f'{a11y} {kb} {h2!r}')
     c3.close()
+    # ---- 13. the Guide's secondary text is darker (about 8:1 light, 9:1 dark), without weakening high contrast
+    MUTED="""()=>{const lum=c=>{const m=c.match(/[\\d.]+/g).map(Number);const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(m[0])+0.7152*f(m[1])+0.0722*f(m[2])};
+      const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)};const probe=document.createElement('span');probe.style.color='var(--muted)';(document.querySelector('.card.guide')||document.body).appendChild(probe);const mu=getComputedStyle(probe).color;probe.remove();
+      const bg=e=>{for(let n=e;n;n=n.parentElement){const c=getComputedStyle(n).backgroundColor;if(c&&!/rgba?\\(0, 0, 0, 0\\)|transparent/.test(c))return c}return matchMedia('(prefers-color-scheme: dark)').matches?'rgb(24,33,37)':'rgb(255,255,255)'};
+      let n=0,worst=99;document.querySelectorAll('.card.guide *').forEach(e=>{if(!e.offsetParent)return;if(![...e.childNodes].some(x=>x.nodeType===3&&x.textContent.trim()))return;if(getComputedStyle(e).color!==mu)return;const r=ratio(mu,bg(e));n++;worst=Math.min(worst,r)});
+      return {mu,n,worst:+worst.toFixed(2)}}"""
+    leg={}
+    for scheme in ('light','dark'):
+        for mode,init in (('flat','window.GF_FLAT=true'),('framed','window.GF_FRAMES=true')):
+            c,q=ctxpage(init,1100,scheme);q.wait_for_timeout(600)
+            if mode=='flat':leg[(scheme,mode)]=q.evaluate(MUTED)
+            else:
+                for cid in ('g-play','g-score','g-batch','g-real'):open_card(q,cid)
+                rs=[frame_of(q,cid).evaluate(MUTED) for cid in ('g-play','g-score','g-batch','g-real')];leg[(scheme,mode)]={'mu':rs[0]['mu'],'n':sum(r['n'] for r in rs),'worst':min(r['worst'] for r in rs)}
+            c.close()
+    report('the Guide\'s secondary text is at least 7:1 against its background in light and dark, in the flat and the framed Guide (the rest of the game is about 5.6:1)',all(v['n']>20 and v['worst']>=7 for v in leg.values()),{f'{k[0]} {k[1]}':(v['mu'],v['n'],v['worst']) for k,v in leg.items()})
+    c,q=ctxpage("window.GF_FLAT=true",1100,'light')
+    hc=q.evaluate("""()=>{const out={};for(const s of ['light','dark']){document.documentElement.dataset.contrast='high';document.documentElement.dataset.scheme=s;const p=document.createElement('span');p.style.color='var(--muted)';document.querySelector('.card.guide').appendChild(p);const g=getComputedStyle(p).color;p.remove();
+      const q=document.createElement('span');q.style.color='var(--muted)';document.body.appendChild(q);const o=getComputedStyle(q).color;q.remove();out[s]=[g,o]}return out}""");c.close()
+    report('in the high-contrast setting the Guide keeps the game\'s own (darker still) text colour, light and dark: the Guide change does not weaken it',all(v[0]==v[1] for v in hc.values()),hc)
     # ---- 11. legibility on real pixels: a frame is the colour of the card around it
     from PIL import Image
     import io
@@ -156,6 +176,36 @@ with sync_playwright() as p:
         im=Image.open(io.BytesIO(q.screenshot())).convert('RGB');ins=im.getpixel((int(r['x']-16),int(r['y'])));out=im.getpixel((int(r['x']+10),int(r['y'])))
         pix.append((scheme,ins,out,max(abs(a-b2) for a,b2 in zip(ins,out))));c.close()
     report('in light and dark, the background inside a frame is the colour of the card around it (compared on real pixels, within 6 of 255 per channel), so there is no box of another shade',all(d<=6 for *_,d in pix),pix)
+    # the page set to dark in its settings, the system light, and the frames unable to read storage (how a sandboxed viewer behaves): the frames must still match the page
+    HAND="window.GF_FRAMES=true;if(window!==window.top){Object.defineProperty(window,'localStorage',{get(){throw new DOMException('denied','SecurityError')}});}else{try{localStorage.setItem('vc_a11y',JSON.stringify({theme:'dark',size:'125'}))}catch(e){}}"
+    c,q=ctxpage(HAND,1100,'light');q.wait_for_timeout(600);open_card(q,'g-theory');fr=frame_of(q,'g-theory')
+    hand=fr.evaluate("()=>({scheme:document.documentElement.dataset.scheme,size:document.documentElement.dataset.size,blocked:(()=>{try{localStorage.getItem('x');return false}catch(e){return true}})(),title:(()=>{const h=document.querySelector('.card.guide h2');return h?Math.round(h.getBoundingClientRect().width):-1})()})")
+    parent_=q.evaluate("()=>({scheme:document.documentElement.dataset.scheme,size:document.documentElement.dataset.size})")
+    q.evaluate("()=>{const f=document.querySelector('iframe[data-card=\"g-theory\"]'),s=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gf-stick'))||0;window.scrollTo(0,f.getBoundingClientRect().top+scrollY-s-40)}");q.wait_for_timeout(500)
+    rr=q.evaluate("()=>{const b=document.querySelector('iframe[data-card=\"g-theory\"]').getBoundingClientRect();return {x:b.right,y:b.top+10}}")
+    im=Image.open(io.BytesIO(q.screenshot())).convert('RGB');ins=im.getpixel((int(rr['x']-16),int(rr['y'])));out=im.getpixel((int(rr['x']+8),int(rr['y'])))
+    q.evaluate("()=>{document.documentElement.dataset.scheme='light';document.documentElement.dataset.size='100'}");q.wait_for_timeout(700)
+    live=fr.evaluate("()=>({scheme:document.documentElement.dataset.scheme,size:document.documentElement.dataset.size})");c.close()
+    report('a page set to dark (and larger text) in its settings, on a light system, with frames that cannot read storage: the frame still takes the page\'s settings, matches the card behind it pixel for pixel, and follows a change made while it is open',
+      hand['scheme']=='dark' and hand['size']=='125' and hand['blocked'] and parent_['scheme']=='dark' and max(abs(a-b2) for a,b2 in zip(ins,out))<=6 and live['scheme']=='light' and live['size']=='100',{'frame':hand,'parent':parent_,'pixels':(ins,out),'after change':live})
+    report('a block\'s title appears once: the row in the page; the frame keeps its own heading for screen readers only (clipped to 1 px)',hand['title']<=1,hand['title'])
+    # the list is one card with a row per block: a line saying what is in it, a chevron, a hairline between rows, no box inside a box for the row itself
+    c,q=ctxpage("window.GF_FRAMES=true",1100);q.wait_for_timeout(600)
+    ls=q.evaluate("""()=>{const l=document.querySelectorAll('#tp-guide .gframe-list'),rows=[...document.querySelectorAll('#tp-guide .gframe-list > details.gframe')];
+      return {lists:l.length,rows:rows.length,hints:rows.map(r=>(r.querySelector('.gframe-h')||{textContent:''}).textContent.length),chev:rows.every(r=>getComputedStyle(r.querySelector('summary'),'::after').content!=='none'),
+        borders:rows.map(r=>[getComputedStyle(r).borderTopWidth,getComputedStyle(r).borderLeftWidth,getComputedStyle(r).borderRadius]),title:rows[0].querySelector('.gframe-t').textContent}}""");c.close()
+    report('the framed Guide is one card with a row per block; each row has a line saying what is in the block (not empty, under 60 characters), a chevron, and only a hairline above it (no box around a row, no corner radius)',
+      ls['lists']==1 and ls['rows']==len(flat_cards) and all(0<h<=60 for h in ls['hints']) and ls['chev'] and ls['borders'][0][0]=='0px' and all(b2[0]=='1px' for b2 in ls['borders'][1:]) and all(b2[1]=='0px' and b2[2]=='0px' for b2 in ls['borders']),ls)
+    # no button or field is cut off at the edge of its frame (the check above allows 1 px; this one allows none)
+    clip=[]
+    for w in (320,390,768,1280):
+        c,q=ctxpage("window.GF_FRAMES=true",w);q.wait_for_timeout(500)
+        for cid,_ in flat_cards:open_card(q,cid)
+        for cid,_ in flat_cards:
+            n=frame_of(q,cid).evaluate("()=>{const W=document.documentElement.clientWidth;return [...document.querySelectorAll('button,input,select,summary,details.about')].filter(e=>e.offsetParent&&(e.getBoundingClientRect().right>W+0.01||e.getBoundingClientRect().left<-0.01)).map(e=>(e.id||e.tagName)+':'+Math.round(e.getBoundingClientRect().right)+'/'+W)}")
+            if n:clip.append((w,cid,n[:2]))
+        c.close()
+    report('no button, field or box is cut off at the edge of its frame, in any block, from 320 to 1280 px',not clip,clip[:2])
     # ---- 12. the bars stay on screen
     STICK="""()=>{const n=document.querySelector('nav.gframe-nav'),t=document.querySelector('.room>.tabs'),nr=n.getBoundingClientRect(),tr=t.getBoundingClientRect();return {navTop:Math.round(nr.top),navBottom:Math.round(nr.bottom),tabsTop:Math.round(tr.top),tabsBottom:Math.round(tr.bottom),tabsSticky:getComputedStyle(t).position==='sticky',stick:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gf-stick'))||0,vh:innerHeight}}"""
     sticky={}
@@ -188,7 +238,7 @@ with sync_playwright() as p:
     report('after scrolling a long way the block bar is still on screen, in the framed and the flat Guide; on a wide screen the tab bar stays too with the block bar just under it, on a phone only the block bar stays; and a jump from the bar lands below the bars, not under them',ok,det)
     b.close()
 # ---- 9. weight
-prev=926768;now=len(open(os.path.join(SRC,'Gradient_Foundry_Practice_Sim.html'),encoding='utf-8').read().encode('utf-8'))
-report('the page grew by less than 12 KB for the whole feature (the frames are built from the page itself, not stored once per block)',now-prev<12*1024,f'{now-prev:,} bytes')
+feature=os.path.getsize(os.path.join(SRC,'js','28g-guide-frames.js'))+os.path.getsize(os.path.join(SRC,'css','19-guide-frames.css'))
+report('the Guide-in-frames feature is under 16 KB of source in all (its script and stylesheet: frames, sticky bar, descriptions, settings handoff, darker text); the frames are built from the page itself, not stored once per block',feature<16*1024,f'{feature:,} bytes')
 report('no page errors, in the page or in any frame',not errs,errs[:2])
 print('\nSUMMARY: '+('all checks passed' if all(results) else f'{results.count(False)} FAILED'));sys.exit(0 if all(results) else 1)

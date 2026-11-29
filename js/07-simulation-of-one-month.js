@@ -11,13 +11,13 @@ function plannedRec(k,t){let q=0;SUPS.forEach((s,i)=>{const tau=t-s.L;if(tau>=0)
  * with planned production as used and charges its sign-up fee. After this, plan changes cost fees.
  */
 function startClock(){
-  if(G.clock)return;G.clock=true;G.plan0=G.prod.map(p=>({C:p.C.slice(),T:p.T.slice()}));
-  SUPS.forEach((s,i)=>{if(G.prod[i].C.some(x=>x>0)||G.prod[i].T.some(x=>x>0)){G.used[i]=true;G.led.setup+=s.K;}});
+  if(G.clock)return;G.clock=true;G.plan0=G.prod.map(p=>perKey(k=>p[k].slice()));
+  SUPS.forEach((s,i)=>{if(KEYS.some(k=>G.prod[i][k].some(x=>x>0))){G.used[i]=true;G.led.setup+=s.K;}});
   if(batchOn())G.led.run=runCost(G.prod);   // production runs with a setup cost: the whole plan is charged when the clock starts
   if(G.act&&G.act.contract)G.act.contract.forEach((c,i)=>{if(c&&SUPS[i].blocked)G.act.contract[i]=null;});   // no contract with a supplier that is unavailable this year
   if(G.act&&G.act.contract&&DR.REAL&&G.act.contract.some(c=>c)){const cc=contractCosts(G.prod,G.act);G.led.resv=(G.led.resv||0)+cc.fee+cc.fin;
     G.act.contract.forEach((c,i)=>{if(!c)return;const one=contractCosts(G.prod,G.act,null,i);
-      noteDec({kind:"contract",ctype:c.type,i,x:-(one.fee+one.fin+one.forfeit+one.short)+one.rebate,txt:c.type==="top"?`Take-or-pay contract with ${SUPS[i].n}: ${+(topTerms(i,c.tier).d*100).toFixed(1)}% rebate for making ${num(topTerms(i,c.tier).acq,0)}k bikes (never under ${num(topTerms(i,c.tier).min,0)}k)`:c.type==="cap"?`Capacity contract with ${SUPS[i].n}: +${c.R}k a month`:`Flexibility contract with ${SUPS[i].n}: within ${Math.round(CON.qf.band*100)}% of the opening plan`});});}
+      noteDec({kind:"contract",ctype:c.type,i,x:-(one.fee+one.fin+one.forfeit+one.short)+one.rebate,txt:c.type==="top"?`Take-or-pay contract with ${SUPS[i].n}: ${+(topTerms(i,c.tier).d*100).toFixed(1)}% rebate for making ${num(topTerms(i,c.tier).acq,0)}k bikes (never under ${num(topTerms(i,c.tier).min,0)}k)`:c.type==="bb"||c.type==="rs"?`${c.type==="bb"?"Buyback":"Revenue-share"} contract with ${SUPS[i].n} (the supplier keeps ${c.share}% of the extra profit): ${tbLine(i,c)}`:c.type==="cap"?`Capacity contract with ${SUPS[i].n}: +${c.R}k a month`:`Flexibility contract with ${SUPS[i].n}: within ${Math.round(CON.qf.band*100)}% of the opening plan`});});}
   if(G.act&&G.act.carrier&&G.act.carrier.some(c=>c)){const which=G.act.carrier.map((c,i)=>c?i:-1).filter(i=>i>=0);
     noteDec({kind:"carrier",x:-leverGain(z=>{z.carrier=[0,0,0,0];},null,500,0),which,txt:`Reliable carrier chosen for ${which.map(i=>SUPS[i].n).join(" and ")}`});}
 }
@@ -54,10 +54,10 @@ function monthLots(m,prod,ev,defIn,defOut,act){
   const lt=act&&act.slipU&&DR.REAL,expect=lt&&act.leadMode==="split";   // late batches: actual draws in the live game and replays, expected shares in forecasts
   SUPS.forEach((s,i)=>{const tau=m-s.L;if(tau<0)return;
     const far=s.L>=2,pS=(lt&&far)?slipP(act.carrier&&act.carrier[i]):0,prem=((act&&act.carrier&&act.carrier[i]&&far)?LT.premGood:0)+((act&&DR.REAL&&act.contract&&act.contract[i]&&act.contract[i].type==="qf")?CON.qf.prem:0),sur=(sh&&m>=sh.t0&&far)?shockSurch(act):0;
-    KEYS.forEach(k=>{let q=prod[i][k][tau];
+    KEYS.forEach(k=>{let q=prod[i][k][tau];const pk=prem+tbDw(act,i,k);   // pk: the price rise a buyback contract puts on every bike from this supplier
       if(exps.length)exps.forEach(e=>{if(e.i===i&&e.k===k&&e.tau===tau)q-=e.qty;});   // batches already expedited have left this month
       if(exps.length?!(q>1e-9):!(q>0))return;
-      const lot={k,q,c:costOf(k,i)+sur+prem,cmin:G.cmin[k],i,t:tau};   // a freight shock adds a surcharge to overseas bikes arriving from its start month; a reliable carrier costs a little more
+      const lot={k,q,c:costOf(k,i)+sur+pk,cmin:G.cmin[k],i,t:tau};   // a freight shock adds a surcharge to overseas bikes arriving from its start month; a reliable carrier costs a little more
       let stk=!!(ev&&ev.type==="strike"&&far&&m>=ev.t0);
       if(stk&&G.cfg.queue){const f=strikeShare(m-ev.t0);   // each batch waits its own turn: only the share that falls after the month end goes to the next month, the rest arrives on time
         if(f>1e-9){const late=Object.assign({},lot,{q:q*f});if(air>0)aff.push(late);else(defOut[m+1]=defOut[m+1]||[]).push(late);lot.q=q-late.q;}
@@ -65,16 +65,16 @@ function monthLots(m,prod,ev,defIn,defOut,act){
       else stk=stk&&m===ev.t0;
       if(stk){
         if(air>0)aff.push(lot);else(defOut[m+1]=defOut[m+1]||[]).push(lot);}
-      else if(expect&&pS>0){lot.sl=pS;lot.c0=costOf(k,i)+prem;lots.push(lot);}   // forecast: keep the batch whole and flag it; each simulated year decides whether it slips
-      else if(lt&&pS>0&&defOut&&act.slipU[i][tau]<pS){lot.slip=m;lot.c=costOf(k,i)+((sh&&m+1>=sh.t0&&far)?shockSurch(act):0)+prem;(defOut[m+1]=defOut[m+1]||[]).push(lot);}
+      else if(expect&&pS>0){lot.sl=pS;lot.c0=costOf(k,i)+pk;lots.push(lot);}   // forecast: keep the batch whole and flag it; each simulated year decides whether it slips
+      else if(lt&&pS>0&&defOut&&act.slipU[i][tau]<pS){lot.slip=m;lot.c=costOf(k,i)+((sh&&m+1>=sh.t0&&far)?shockSurch(act):0)+pk;(defOut[m+1]=defOut[m+1]||[]).push(lot);}
       else lots.push(lot);});
   });
-  if(aff.length){aff.sort((x,y)=>(x.k===y.k)?0:(x.k==="T"?-1:1));   // stable: Trail first, otherwise supplier order
+  if(aff.length){aff.sort((x,y)=>(x.k===y.k)?0:SHORT_RANK[x.k]-SHORT_RANK[y.k]);   // stable: the bike with the lower rank first (the Trail), otherwise supplier order
     aff.forEach(lot=>{const take=Math.min(lot.q,air);air-=take;
       if(take>0)lots.push({k:lot.k,q:take,c:lot.c+DR.AIR_FEE,cmin:lot.cmin,i:lot.i,t:lot.t});
       if(lot.q-take>1e-9)(defOut[m+1]=defOut[m+1]||[]).push(take>0?{k:lot.k,q:lot.q-take,c:lot.c,cmin:lot.cmin,i:lot.i,t:lot.t}:lot);});}
   exps.forEach(e=>{const s=SUPS[e.i];if(m===e.tau+s.L-e.d)lots.push({k:e.k,q:e.qty,c:costOf(e.k,e.i)+expFee(e.d),cmin:G.cmin[e.k],i:e.i,t:e.tau});});
-  if(act&&act.spot){const arr=act.spot.filter(e=>e.m+(e.lag==null?1:e.lag)===m),tot=arr.reduce((x,e)=>x+e.qty,0),free=Math.max(0,SUPS[3].cap-(prod[3].C[m]+prod[3].T[m])),f=tot>free?free/tot:1;   // scheduled output has priority over spot lots
+  if(act&&act.spot){const arr=act.spot.filter(e=>e.m+(e.lag==null?1:e.lag)===m),tot=arr.reduce((x,e)=>x+e.qty,0),free=Math.max(0,SUPS[3].cap-planMonth(prod[3],m)),f=tot>free?free/tot:1;   // scheduled output has priority over spot lots
     arr.forEach(e=>{if(e.qty*f>1e-9)lots.push({k:e.k,q:e.qty*f,c:G.D[e.k].c+DR.SPOT_PREM,cmin:G.cmin[e.k],i:3,t:e.m,sp:1});});}
   return lots;
 }

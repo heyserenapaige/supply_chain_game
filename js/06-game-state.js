@@ -18,6 +18,7 @@ let CT=[],uid=0;
  * @param {{events,fire,help,seed}} cfg - settings from the start screen.
  */
 function newGame(cfg){
+  setActiveProducts(cfg);   // the products in play: the two bikes, and the Crossover when the setting is on
   const seed=cfg.seed||String(Math.floor(Math.random()*900000+100000));
   G={phase:"design",cfg:Object.assign({},cfg,{seed,track:cfg.track||"analyst"}),world:genWorld(seed,cfg.events),y:0,results:[],note:{},helpAt:[],optHist:[]};
   logBegin();
@@ -29,9 +30,9 @@ function newGame(cfg){
  */
 function startYear(){
   Object.assign(G,{phase:"design",opts:[],D:null,L:null,fc:null,m:0,clock:false,built:false,
-    prod:SUPS.map(()=>({C:new Array(12).fill(0),T:new Array(12).fill(0)})),inv:{C:0,T:0},lo:{C:null,T:null,ok:false},used:SUPS.map(()=>false),
+    prod:SUPS.map(()=>perKey(()=>new Array(12).fill(0))),inv:perKey(k=>(PROD[k].policy&&G.carry&&G.carry[k])||0),open:perKey(k=>(PROD[k].policy&&G.carry&&G.carry[k])||0),pol:polFresh(),lo:Object.assign(perKey(()=>null),{ok:false}),used:SUPS.map(()=>false),
     led:{setup:0,fees:0,research:0,promo:0,hedge:0},ins:null,insAdopted:false,fc0:null,hist:[],defLots:[],ui:null,act:isDirector()?newActions():null,
-    acc:{rev:{C:0,T:0},cogs:{C:0,T:0},hold:{C:0,T:0},prem:{C:0,T:0},sold:{C:0,T:0},lost:{C:0,T:0},dem:{C:0,T:0},rec:{C:0,T:0},bySup:[0,0,0,0],conc:{C:0,T:0},dem0:{C:0,T:0},d0m:{C:[],T:[]},clos:{C:{rev:0,sold:0,hold:0},T:{rev:0,sold:0,hold:0}}}});
+    acc:{rev:perKey(()=>0),cogs:perKey(k=>(PROD[k].policy&&G.carryVal&&G.carryVal[k])||0),hold:perKey(()=>0),prem:perKey(()=>0),sold:perKey(()=>0),lost:perKey(()=>0),dem:perKey(()=>0),rec:perKey(()=>0),bySup:[0,0,0,0],conc:perKey(()=>0),dem0:perKey(()=>0),d0m:perKey(()=>[]),clos:perKey(()=>({rev:0,sold:0,hold:0}))}});
   G.menu=buildMenu(G.y);resetSuppliers();G.cmin=null;G.sugg=null;G.hpRes=null;G.revs=[];G.plan0=null;if(G.act){G.act.shock=yearShock();G.act.slipU=yearSlips();}
 }
 /** Y(): this year's growth/uncertainty factors. W(): this year's random draws from the world. */

@@ -12,7 +12,9 @@ const b64u=s=>{const by=new TextEncoder().encode(String(s));let t="";by.forEach(
 const unb64u=t=>{try{const s=atob(String(t).replace(/-/g,"+").replace(/_/g,"/"));return new TextDecoder().decode(Uint8Array.from(s,c=>c.charCodeAt(0)));}catch(e){return null;}};
 /** Four-character check value (FNV-1a hash, 16 bits). It catches typing mistakes and casual edits of a code; it cannot stop a determined cheat in a game that runs in the browser. */
 const codeChk=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return (h&0xFFFF).toString(16).toUpperCase().padStart(4,"0");};
-const flagStr=(e,f,h,q,b)=>`E${e?1:0}F${f?1:0}H${h}${q?"Q1":""}${b?"B1":""}`;
+/** How far a year's forecast sat from the analysts' consensus, on average over the bikes (a fraction). */
+const fcAway=R=>KEYS.reduce((s,k)=>s+Math.abs(R.fc[k]/R.consensus[k]-1),0)/KEYS.length;
+const flagStr=(e,f,h,q,b,t,sh,x)=>`E${e?1:0}F${f?1:0}H${h}${q?"Q1":""}${b?"B1":""}${t?"T"+(sh||50):""}${x?"X1":""}`;   // X1: the Crossover is in the game   // T and the supplier's share in percent, when suppliers offer a buyback (Director Track)
 /** Clips player-typed text to letters, digits, underscore, space and hyphen, at most 16 characters (used for nicknames). */
 const cleanNick=s=>String(s||"").replace(/[^\w \-]/g,"").slice(0,16);
 
@@ -49,11 +51,11 @@ const supShares=R=>{const t=R.bySup.reduce((a,b)=>a+b,0)||1;return R.bySup.map(v
 const BADGES=[
  {id:"bullseye",name:"Bullseye",cat:"Forecasting",scope:"year",pr:2,hint:"Finish a year with an average forecast miss of 3% or less.",test:R=>R.fcErr<=0.03},
  {id:"sharp_eye",name:"Sharp Eye",cat:"Forecasting",scope:"game",pr:3,hint:"Beat the analyst consensus in every year of a game of three years or more.",test:rs=>rs.length>=3&&rs.every(r=>r.fcErr<r.consErr)},
- {id:"contrarian",name:"Contrarian",cat:"Forecasting",scope:"year",pr:2,hint:"Set your forecast at least 5% away from the consensus and still be closer to the truth than it.",test:R=>(Math.abs(R.fc.C/R.consensus.C-1)+Math.abs(R.fc.T/R.consensus.T-1))/2>=0.05&&R.fcErr<R.consErr},
- {id:"study_hall",name:"Study Hall",cat:"Forecasting",scope:"year",pr:2,hint:"Buy a market study, adopt its estimates before locking your forecast, and miss by half the consensus's error or less.",test:R=>!!(R.ins&&R.ins.adopted&&Math.abs(R.fc.C-R.ins.est.C)<0.06&&Math.abs(R.fc.T-R.ins.est.T)<0.06)&&R.fcErr<=0.5*R.consErr},
+ {id:"contrarian",name:"Contrarian",cat:"Forecasting",scope:"year",pr:2,hint:"Set your forecast at least 5% away from the consensus and still be closer to the truth than it.",test:R=>fcAway(R)>=0.05&&R.fcErr<R.consErr},
+ {id:"study_hall",name:"Study Hall",cat:"Forecasting",scope:"year",pr:2,hint:"Buy a market study, adopt its estimates before locking your forecast, and miss by half the consensus's error or less.",test:R=>!!(R.ins&&R.ins.adopted&&KEYS.every(k=>Math.abs(R.fc[k]-R.ins.est[k])<0.06))&&R.fcErr<=0.5*R.consErr},
  {id:"never_out",name:"Never Out",cat:"Operations",scope:"year",pr:2,hint:"Serve 99% of demand with no more than 3% of bikes left over.",test:R=>R.fill>=0.99&&R.leftPct<=0.03},
  {id:"clean_shelves",name:"Clean Shelves",cat:"Operations",scope:"year",pr:2,hint:"End a year with 1% or less left over while serving at least 95% of demand.",test:R=>R.leftPct<=0.01&&R.fill>=0.95},
- {id:"april_ready",name:"April Ready",cat:"Operations",scope:"year",pr:2,hint:"No lost sales in April or May, with at least 20k bikes delivered before April.",test:R=>(R.lostMonth.C[3]+R.lostMonth.C[4]+R.lostMonth.T[3]+R.lostMonth.T[4])<0.1&&R.preApril>=20},
+ {id:"april_ready",name:"April Ready",cat:"Operations",scope:"year",pr:2,hint:"No lost sales in April or May, with at least 20k bikes delivered before April.",test:R=>KEYS.reduce((s,k)=>s+R.lostMonth[k][3]+R.lostMonth[k][4],0)<0.1&&R.preApril>=20},
  {id:"build_ahead",name:"Build Ahead",cat:"Operations",scope:"year",pr:2,hint:"Have 40k bikes delivered before April and still capture 70% of the potential.",test:R=>R.preApril>=40&&R.ratio>=0.7},
  {id:"lean_machine",name:"Lean Machine",cat:"Operations",scope:"year",pr:2,hint:"Holding cost of 0.5% of revenue or less with at least 95% of demand served.",test:R=>R.rev>0&&R.hold/R.rev<=0.005&&R.fill>=0.95},
  {id:"diversified",name:"Diversified",cat:"Strategy",scope:"year",pr:2,hint:"Source at least 15% of your bikes from three or more suppliers and capture 60% of the potential.",test:R=>supShares(R).filter(s=>s>=0.15).length>=3&&R.ratio>=0.6},
@@ -62,7 +64,7 @@ const BADGES=[
  {id:"quick_response",name:"Quick Response",cat:"Strategy",scope:"year",pr:2,hint:"Use an overseas and a near-shore supplier (15% or more each) and capture 70% of the potential.",test:R=>{let far=0,near=0;supShares(R).forEach((s,i)=>{if(s>=0.15){if(R.supL[i]>=2)far++;else near++;}});return far>=1&&near>=1&&R.ratio>=0.7;}},
  {id:"trend_setter",name:"Trend Setter",cat:"Strategy",scope:"year",pr:2,hint:"Pick a risky option and still capture 70% of the potential.",test:R=>R.opts.some(i=>OPTS[i].tier==="risky")&&R.ratio>=0.7},
  {id:"storm_rider",name:"Storm Rider",cat:"Resilience",scope:"year",pr:2,hint:"Capture 70% of the potential in a year with a port strike.",test:R=>!!(R.ev&&R.ev.type==="strike")&&R.ratio>=0.7},
- {id:"wave_rider",name:"Wave Rider",cat:"Resilience",scope:"year",pr:2,hint:"Serve 95% of Trail demand in a year with a viral review.",test:R=>!!(R.ev&&R.ev.type==="viral")&&R.m.T.dem>0&&R.m.T.sold/R.m.T.dem>=0.95},
+ {id:"wave_rider",name:"Wave Rider",cat:"Resilience",scope:"year",pr:2,hint:`Serve 95% of ${NAME[EVENT_KEY.viral]} demand in a year with a viral review.`,test:R=>!!(R.ev&&R.ev.type==="viral")&&R.m[EVENT_KEY.viral].dem>0&&R.m[EVENT_KEY.viral].sold/R.m[EVENT_KEY.viral].dem>=0.95},
  {id:"held_the_line",name:"Held the Line",cat:"Resilience",scope:"year",pr:2,hint:"Capture 70% of the potential in a year with a competitor discount.",test:R=>!!(R.ev&&R.ev.type==="discount")&&R.ratio>=0.7},
  {id:"hall_of_fame",name:"Hall of Fame",cat:"Results",scope:"year",pr:3,hint:"Capture 85% of the potential in a single year.",test:R=>R.ratio>=0.85},
  {id:"in_the_black",name:"In the Black",cat:"Results",scope:"game",pr:1,hint:"Make a profit in every year of a game of three years or more.",test:rs=>rs.length>=3&&rs.every(r=>r.profit>0)},
@@ -83,7 +85,7 @@ const BADGES=[
 const BADGE_PROOF={
  bullseye:R=>`Forecast miss of ${pc(R.fcErr,1)}.`,
  sharp_eye:(R,rs)=>`Beat the consensus in all ${rs.length} years (average miss ${pc(avgOf(rs.map(r=>r.fcErr)),1)} against ${pc(avgOf(rs.map(r=>r.consErr)),1)}).`,
- contrarian:R=>`Forecast ${pc((Math.abs(R.fc.C/R.consensus.C-1)+Math.abs(R.fc.T/R.consensus.T-1))/2,1)} away from the consensus and closer to the truth (miss ${pc(R.fcErr,1)} against ${pc(R.consErr,1)}).`,
+ contrarian:R=>`Forecast ${pc(fcAway(R),1)} away from the consensus and closer to the truth (miss ${pc(R.fcErr,1)} against ${pc(R.consErr,1)}).`,
  study_hall:R=>`Adopted the market study and missed by ${pc(R.fcErr,1)} against the consensus's ${pc(R.consErr,1)}.`,
  never_out:R=>`Served ${pc(R.fill,1)} of demand with ${pc(R.leftPct,1)} of bikes left over.`,
  clean_shelves:R=>`Ended with ${pc(R.leftPct,1)} left over while serving ${pc(R.fill,1)} of demand.`,
@@ -96,7 +98,7 @@ const BADGE_PROOF={
  quick_response:R=>`Used an overseas and a near-shore supplier (15% or more each) and captured ${pc(R.ratio)}.`,
  trend_setter:R=>`Picked a risky option and still captured ${pc(R.ratio)}.`,
  storm_rider:R=>`Port strike year: captured ${pc(R.ratio)} of the potential.`,
- wave_rider:R=>`Viral review year: served ${pc(R.m.T.sold/R.m.T.dem,1)} of Trail demand.`,
+ wave_rider:R=>`Viral review year: served ${pc(R.m[EVENT_KEY.viral].sold/R.m[EVENT_KEY.viral].dem,1)} of ${NAME[EVENT_KEY.viral]} demand.`,
  held_the_line:R=>`Competitor discount year: captured ${pc(R.ratio)} of the potential.`,
  hall_of_fame:R=>`Captured ${pc(R.ratio,1)} of the potential in one year.`,
  in_the_black:(R,rs)=>`Profit in all ${rs.length} years.`,
@@ -153,12 +155,12 @@ function trophyHTML(){
 /** The facts a result card needs, drawn from the finished game. */
 function resultSummary(){
   const rs=G.results,TT=computeTitle(rs),t=totals(),best=rs.reduce((b,r)=>r.ratio>b.ratio?r:b,rs[0]);
-  return {track:G.cfg.track||"analyst",world:G.cfg.seed,events:G.cfg.events!==false,fire:G.cfg.fire!==false,queue:!!G.cfg.queue,batch:!!G.cfg.batch,help:Math.max(0,...rs.map(r=>r.help)),years:rs.length,
+  return {track:G.cfg.track||"analyst",world:G.cfg.seed,events:G.cfg.events!==false,fire:G.cfg.fire!==false,queue:!!G.cfg.queue,batch:!!G.cfg.batch,tb:!!G.cfg.tb,tbShare:G.cfg.tbShare||50,hybrid:!!G.cfg.hybrid,help:Math.max(0,...rs.map(r=>r.help)),years:rs.length,
     profit:t.profit,capture:TT.cap,stars:TT.avg,title:TT.title,tier:TT.fired?5:TT.tier,fired:TT.fired,bestYear:best.y+1,bestRatio:best.ratio,
     fcMiss:avgOf(rs.map(r=>r.fcErr)),fill:avgOf(rs.map(r=>r.fill))};
 }
 /** Challenge code: lets someone else play the same world with the same settings. Format C1.track.flags.world.check (world is URL-safe base64). */
-function challengeCode(track,world,events,fire,help,queue,batch){const body=`C1.${TRACKS[track].code}.${flagStr(events,fire,help,queue,batch)}.${b64u(world)}`;return body+"."+codeChk(body);}
+function challengeCode(track,world,events,fire,help,queue,batch,tb,tbShare,hybrid){const body=`C1.${TRACKS[track].code}.${flagStr(events,fire,help,queue,batch,tb,tbShare,hybrid)}.${b64u(world)}`;return body+"."+codeChk(body);}
 /**
  * Reads a challenge code. Rejects codes that fail their check, are malformed, or are for a track that is not available.
  * @returns {{ok:true,track,events,fire,help,world}|{ok:false,why:string}}
@@ -167,23 +169,23 @@ function decodeChallenge(str){
   const p=String(str||"").trim().split("."),why=m=>({ok:false,why:m});
   if(p.length!==5||p[0]!=="C1")return why("That does not look like a challenge code.");
   if(codeChk(p.slice(0,4).join("."))!==p[4].toUpperCase())return why("This code failed its check, so it may have been mistyped or edited.");
-  const tk=Object.keys(TRACKS).find(k=>TRACKS[k].code===p[1]),m=/^E([01])F([01])H([012])(Q1)?(B1)?$/.exec(p[2]),world=unb64u(p[3]);
+  const tk=Object.keys(TRACKS).find(k=>TRACKS[k].code===p[1]),m=/^E([01])F([01])H([012])(Q1)?(B1)?(?:T(\d\d))?(X1)?$/.exec(p[2]),world=unb64u(p[3]);
   if(!tk||!m||!world||world.length>400)return why("That challenge code is not valid.");
   if(!TRACKS[tk].ready)return why(`That challenge is for the ${TRACKS[tk].name}, which is not available yet.`);
-  return {ok:true,track:tk,events:m[1]==="1",fire:m[2]==="1",help:+m[3],queue:!!m[4],batch:!!m[5],world};
+  return {ok:true,track:tk,events:m[1]==="1",fire:m[2]==="1",help:+m[3],queue:!!m[4],batch:!!m[5],tb:!!m[6],tbShare:m[6]?+m[6]:50,hybrid:!!m[7],world};
 }
 /** Result code: the whole result in one line, for the compare tool. Format R1.track.flags.world.years.profit($k).capture(%).stars(x10).tier.nickname.check */
 function resultCode(s,nick){
-  const body=["R1",TRACKS[s.track].code,flagStr(s.events,s.fire,s.help,s.queue,s.batch),b64u(s.world),s.years,Math.round(s.profit),Math.round(s.capture*100),Math.round(s.stars*10),s.tier,b64u(cleanNick(nick))].join(".");
+  const body=["R1",TRACKS[s.track].code,flagStr(s.events,s.fire,s.help,s.queue,s.batch,s.tb,s.tbShare,s.hybrid),b64u(s.world),s.years,Math.round(s.profit),Math.round(s.capture*100),Math.round(s.stars*10),s.tier,b64u(cleanNick(nick))].join(".");
   return body+"."+codeChk(body);
 }
 /** Reads a result code. checkOk is false when the check value does not match (edited or mistyped). */
 function parseResultCode(str){
   const p=String(str||"").trim().split(".");
   if(p.length!==11||p[0]!=="R1")return {ok:false,why:"not a result code"};
-  const tk=Object.keys(TRACKS).find(k=>TRACKS[k].code===p[1]),m=/^E([01])F([01])H([012])(Q1)?(B1)?$/.exec(p[2]),world=unb64u(p[3]),nick=unb64u(p[9]),nums=p.slice(4,9).map(Number);
+  const tk=Object.keys(TRACKS).find(k=>TRACKS[k].code===p[1]),m=/^E([01])F([01])H([012])(Q1)?(B1)?(?:T(\d\d))?(X1)?$/.exec(p[2]),world=unb64u(p[3]),nick=unb64u(p[9]),nums=p.slice(4,9).map(Number);
   if(!tk||!m||world===null||nick===null||nums.some(x=>!Number.isFinite(x)))return {ok:false,why:"damaged"};
-  return {ok:true,checkOk:codeChk(p.slice(0,10).join("."))===p[10].toUpperCase(),track:tk,events:m[1]==="1",fire:m[2]==="1",help:+m[3],queue:!!m[4],batch:!!m[5],world,
+  return {ok:true,checkOk:codeChk(p.slice(0,10).join("."))===p[10].toUpperCase(),track:tk,events:m[1]==="1",fire:m[2]==="1",help:+m[3],queue:!!m[4],batch:!!m[5],tb:!!m[6],tbShare:m[6]?+m[6]:50,hybrid:!!m[7],world,
     years:nums[0],profit:nums[1],capture:nums[2]/100,stars:nums[3]/10,tier:nums[4],nick};
 }
 /** The plain-text result card, ready to paste into a message. */
@@ -195,7 +197,7 @@ function cardText(s,nick,badgeNames){
     `Best year: Y${s.bestYear} ${pct(s.bestRatio)} · Forecast miss ${(s.fcMiss*100).toFixed(1)}% · Fill ${pct(s.fill)}`];
   if(nk)lines.splice(1,0,`Player: ${nk}`);
   if(badgeNames.length)lines.push("Badges: "+badgeNames.join(", "));
-  lines.push("Play this world: "+challengeCode(s.track,s.world,s.events,s.fire,s.help,s.queue,s.batch));
+  lines.push("Play this world: "+challengeCode(s.track,s.world,s.events,s.fire,s.help,s.queue,s.batch,s.tb,s.tbShare,s.hybrid));
   lines.push("Result: "+resultCode(s,nk));
   return lines.join("\n");
 }
@@ -242,7 +244,7 @@ function wireShare(){
   $("#nick").value=nick;refresh();
   $("#nick").addEventListener("input",e=>{nick=cleanNick(e.target.value);if(e.target.value!==nick)e.target.value=nick;const c=loadCareer();c.nick=nick;store.set(CAREER_KEY,c);refresh();});
   $("#cpText").addEventListener("click",async()=>msg((await copyText($("#cardTxt").value))?"Card text copied.":"Copying was blocked by the browser. Select the text above and copy it yourself."));
-  $("#cpChal").addEventListener("click",async()=>msg((await copyText(challengeCode(s.track,s.world,s.events,s.fire,s.help,s.queue,s.batch)))?"Challenge code copied. Anyone can paste it on the start screen to play this world.":"Copying was blocked by the browser. Copy the 'Play this world' line from the text above."));
+  $("#cpChal").addEventListener("click",async()=>msg((await copyText(challengeCode(s.track,s.world,s.events,s.fire,s.help,s.queue,s.batch,s.tb,s.tbShare,s.hybrid)))?"Challenge code copied. Anyone can paste it on the start screen to play this world.":"Copying was blocked by the browser. Copy the 'Play this world' line from the text above."));
   $("#cpImg").addEventListener("click",()=>{drawCardImage(s,nick,names()).toBlob(b=>{const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`gradient-foundry-${s.world.replace(/[^\w\-]+/g,"_").slice(0,30)}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);msg("Image downloaded.");});});
 }
 /**
@@ -279,7 +281,7 @@ function wireStartExtras(){
   if(go)go.addEventListener("click",()=>{
     const r=decodeChallenge($("#chal").value),m=$("#chalMsg");
     if(!r.ok){m.textContent=r.why;m.classList.add("bad");return;}
-    m.classList.remove("bad");$("#cfgSeed").value=r.world;$("#cfgEv").checked=r.events;$("#cfgFire").checked=r.fire;$("#cfgQueue").checked=!!r.queue;$("#cfgBatch").checked=!!r.batch;
+    m.classList.remove("bad");$("#cfgSeed").value=r.world;$("#cfgEv").checked=r.events;$("#cfgFire").checked=r.fire;$("#cfgQueue").checked=!!r.queue;$("#cfgBatch").checked=!!r.batch;$("#cfgTb").checked=!!r.tb;$("#cfgHyb").checked=!!r.hybrid;if(r.tb){$("#cfgTbShare").value=r.tbShare;tbShareText();}
     const rd=document.querySelector(`input[name=help][value="${r.help}"]`);if(rd)rd.checked=true;
     const tr=document.querySelector(`input[name=track][value="${r.track}"]`);if(tr&&!tr.disabled)tr.checked=true;
     m.textContent=`Loaded world "${r.world}" with the settings from the code. Press Start to play it.`;

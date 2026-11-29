@@ -65,16 +65,16 @@ const avgOf=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
 function takeaways(rs){
   const S=f=>rs.reduce((a,r)=>a+f(r),0),out=[],n=rs.length;
   const perfect=S(r=>r.perfect),lost=S(r=>r.lostMargin),over=S(r=>r.over+r.hold),prem=S(r=>r.prem),fees=S(r=>r.setup+r.fees),research=S(r=>r.research);
-  const lostU={C:S(r=>r.acc.lost.C),T:S(r=>r.acc.lost.T)},leftU={C:S(r=>r.left.C),T:S(r=>r.left.T)};
-  const lm=[3,4,5,6,7,8].map(t=>S(r=>(r.lostMonth.C[t]||0)+(r.lostMonth.T[t]||0))),lt=lm.reduce((a,b)=>a+b,0)||1,early=(lm[0]+lm[1])/lt;
-  const overBy={C:S(r=>(r.overK?r.overK.C:r.left.C*(r.cmin.C-r.D.C.M))+r.m.C.hold),T:S(r=>(r.overK?r.overK.T:r.left.T*(r.cmin.T-r.D.T.M))+r.m.T.hold)};
+  const lostU=perKey(k=>S(r=>r.acc.lost[k])),leftU=perKey(k=>S(r=>r.left[k]));
+  const lm=[3,4,5,6,7,8].map(t=>S(r=>KEYS.reduce((s,k)=>s+(r.lostMonth[k][t]||0),0))),lt=lm.reduce((a,b)=>a+b,0)||1,early=(lm[0]+lm[1])/lt;
+  const overBy=perKey(k=>S(r=>(r.overK?r.overK[k]:r.left[k]*(r.cmin[k]-r.D[k].M))+r.m[k].hold));
   const fb=avgOf(rs.map(r=>r.fcBias)),cb=avgOf(rs.map(r=>r.consBias)),fe=avgOf(rs.map(r=>r.fcErr)),ce=avgOf(rs.map(r=>r.consErr)),beat=rs.filter(r=>r.fcErr<r.consErr).length;
   if(lost>0.03*perfect)out.push({impact:lost,tone:"warn",title:`Stockouts cost you ${M$(lost)}`,
-    what:`You lost sales of ${num(lostU.C)}k Commuters and ${num(lostU.T)}k Trails, and ${pc(early,0)} of that happened in April and May.`,
+    what:`You lost sales of ${KEYS.map(k=>num(lostU[k])+"k "+NAME[k]+"s").join(" and ")}, and ${pc(early,0)} of that happened in April and May.`,
     tip:early>0.5?"Overseas orders cannot arrive before May at the earliest. Start Penang in January, add a near-shore supplier for April, or build some early stock with a fast supplier.":"Most stockouts came after the season was under way. Commit a little more up front on the higher-margin bike, or revise earlier: a fast supplier can close a gap within a month."});
-  if(over>0.03*perfect){const worstK=overBy.T>=overBy.C?"T":"C",lossPer=avgOf(rs.map(r=>(r.overK&&r.left[worstK]>0)?r.overK[worstK]/r.left[worstK]:r.cmin[worstK]-r.D[worstK].M));
+  if(over>0.03*perfect){const worstK=KEYS.reduce((w,k)=>overBy[k]>=overBy[w]?k:w,KEYS[0]),lossPer=avgOf(rs.map(r=>(r.overK&&r.left[worstK]>0)?r.overK[worstK]/r.left[worstK]:r.cmin[worstK]-r.D[worstK].M));
     out.push({impact:over,tone:"warn",title:`Leftovers and holding cost took ${M$(over)}`,
-    what:`The Trail accounted for ${M$(overBy.T)} and the Commuter ${M$(overBy.C)}. Each unsold ${NAME[worstK]} loses about $${num(lossPer)} against its cost.`,
+    what:`The ${[...KEYS].reverse().map((k,i)=>NAME[k]+(i===0?" accounted for ":" ")+M$(overBy[k])).join(" and the ")}. Each unsold ${NAME[worstK]} loses about $${num(lossPer)} against its cost.`,
     tip:`Commit below the ${NAME[worstK]} forecast up front and cover upside with a fast supplier. A bike that loses more on a leftover than it earns on a sale should be supplied conservatively.`});}
   out.push({impact:Math.abs(fb)>0.04?0.5*(fb>0?over:lost):0.1*(lost+over),tone:(Math.abs(fb)<=0.04&&fe<=ce)?"good":"warn",
     title:Math.abs(fb)<=0.04?`Your forecasts were well centered (${(fb*100).toFixed(1)}% bias)`:`Your forecasts ran ${Math.abs(fb*100).toFixed(1)}% ${fb>0?"high":"low"}`,
@@ -129,16 +129,16 @@ function rFinal(){
     const tagline=TT.fired?`The board lost confidence after two failed reviews and replaced you after year ${n}.`:TITLE_BLURB[TT.tier];
   const failedYrs=rs.filter(r=>r.failed);
   const firedCard=TT.fired?`<div class="card"><h3>Why the board let you go</h3><p class="cap">The board replaces a manager after two failed reviews. A review fails when profit is under 40% of what perfect hindsight would have earned, or when the year loses money.</p><ul class="list">${failedYrs.map(r=>`<li><b>Year ${r.y+1}:</b> ${r.profit<0?`a loss of ${M$(-r.profit)}`:`profit of ${M$(r.profit)}, only ${pc(r.ratio,0)} of the ${M$(r.perfect)} potential`}.</li>`).join("")}</ul></div>`:"";
-  const rev=S(r=>r.rev),cost=S(r=>r.m.C.cost+r.m.T.cost),admin=S(r=>r.admin),gm=t.profit,research=S(r=>r.research);
-  const cum={C:{rev:S(r=>r.m.C.rev),cost:S(r=>r.m.C.cost)},T:{rev:S(r=>r.m.T.rev),cost:S(r=>r.m.T.cost)}};
+  const rev=S(r=>r.rev),cost=S(r=>KEYS.reduce((s,k)=>s+r.m[k].cost,0)),admin=S(r=>r.admin),gm=t.profit,research=S(r=>r.research);
+  const cum=perKey(k=>({rev:S(r=>r.m[k].rev),cost:S(r=>r.m[k].cost)}));
   const tk=takeaways(rs);
   const yc=f=>rs.map(f).map(v=>`<td>${v}</td>`).join("");
   const perfect=S(r=>r.perfect),best=S(r=>r.bestFixed);
   const byYear=`<div class="scroll"><table class="tbl"><tr><th class="l"></th>${rs.map(r=>`<th>Year ${r.y+1}</th>`).join("")}<th>Total</th></tr>
-    <tr><td class="l">Revenue: Commuter</td>${yc(r=>D$(r.m.C.rev))}<td>${D$(cum.C.rev)}</td></tr>
-    <tr><td class="l">Revenue: Trail</td>${yc(r=>D$(r.m.T.rev))}<td>${D$(cum.T.rev)}</td></tr>
-    <tr><td class="l">Costs: Commuter</td>${yc(r=>D$(r.m.C.cost))}<td>${D$(cum.C.cost)}</td></tr>
-    <tr><td class="l">Costs: Trail</td>${yc(r=>D$(r.m.T.cost))}<td>${D$(cum.T.cost)}</td></tr>
+    ${KEYS.map(k=>`<tr><td class="l">Revenue: ${NAME[k]}</td>${yc(r=>D$(r.m[k].rev))}<td>${D$(cum[k].rev)}</td></tr>`).join("\n")}
+    
+    ${KEYS.map(k=>`<tr><td class="l">Costs: ${NAME[k]}</td>${yc(r=>D$(r.m[k].cost))}<td>${D$(cum[k].cost)}</td></tr>`).join("\n")}
+    
     <tr><td class="l">Administrative costs</td>${yc(r=>D$(r.admin))}<td>${D$(admin)}</td></tr>
     <tr class="gmrow"><td class="l">Gross margin</td>${yc(r=>D$(r.profit))}<td>${D$(gm)}</td></tr>
     <tr class="gmrow"><td class="l">Gross margin %</td>${yc(r=>(r.rev>0?r.profit/r.rev*100:0).toFixed(2))}<td>${(rev>0?gm/rev*100:0).toFixed(2)}</td></tr>
@@ -161,10 +161,10 @@ function rFinal(){
   let insRev="";
   if(rs.some(r=>r.ins)){
     insRev=`<div class="card"><h3>Market insights review</h3><p class="cap">What each study told you, against what actually happened (thousand bikes per month).</p><div class="scroll"><table class="tbl"><tr><th class="l">Year</th><th class="l">Study</th><th>Study estimate (C / T)</th><th>Actual demand (C / T)</th><th>Study miss</th><th>Consensus miss</th><th>Your forecast miss</th><th class="l">Event watch</th></tr>
-      ${rs.map(r=>r.ins?`<tr><td class="l">${r.y+1}</td><td class="l">${INS_TIERS[r.ins.tier].name} (${M$(r.ins.cost)})</td><td>${num(r.ins.est.C,1)} / ${num(r.ins.est.T,1)}</td><td>${num(r.meanDem.C,1)} / ${num(r.meanDem.T,1)}</td><td>${pc(r.ins.err,1)}</td><td>${pc(r.consErr,1)}</td><td>${pc(r.fcErr,1)}</td><td class="l">${(()=>{const a=r.ins.alert,e=r.ev;return a&&e&&a===e.type?"Correct warning":a&&e?"Wrong event type":a?"False alarm":e?"Missed the event":"Correctly quiet";})()}</td></tr>`:`<tr><td class="l">${r.y+1}</td><td colspan="4" class="l tag2">No study bought</td><td>${pc(r.consErr,1)}</td><td>${pc(r.fcErr,1)}</td><td class="l">n/a</td></tr>`).join("")}</table></div></div>`;
+      ${rs.map(r=>r.ins?`<tr><td class="l">${r.y+1}</td><td class="l">${INS_TIERS[r.ins.tier].name} (${M$(r.ins.cost)})</td><td>${KEYS.map(k=>num(r.ins.est[k],1)).join(" / ")}</td><td>${KEYS.map(k=>num(r.meanDem[k],1)).join(" / ")}</td><td>${pc(r.ins.err,1)}</td><td>${pc(r.consErr,1)}</td><td>${pc(r.fcErr,1)}</td><td class="l">${(()=>{const a=r.ins.alert,e=r.ev;return a&&e&&a===e.type?"Correct warning":a&&e?"Wrong event type":a?"False alarm":e?"Missed the event":"Correctly quiet";})()}</td></tr>`:`<tr><td class="l">${r.y+1}</td><td colspan="4" class="l tag2">No study bought</td><td>${pc(r.consErr,1)}</td><td>${pc(r.fcErr,1)}</td><td class="l">n/a</td></tr>`).join("")}</table></div></div>`;
   }
   const perfF=rs.map(r=>r.fill),lo=Math.max(0,Math.min(...perfF)-0.05),lMax=Math.max(0.05,...rs.map(r=>r.leftPct))*1.3,eMax=Math.max(0.1,...rs.map(r=>Math.max(r.fcErr,r.consErr,r.ins?r.ins.err:0)))*1.2;
-  const lm=[3,4,5,6,7,8].map(t=>[t,S(r=>r.lostMonth.C[t]||0),S(r=>r.lostMonth.T[t]||0)]),lMaxM=Math.max(1,...lm.map(x=>Math.max(x[1],x[2])))*1.2;
+  const lm=[3,4,5,6,7,8].map(t=>[t,...KEYS.map(k=>S(r=>r.lostMonth[k][t]||0))]),lMaxM=Math.max(1,...lm.map(x=>Math.max(...x.slice(1))))*1.2;
   view.innerHTML=`<div class="room"><h2>Final results</h2>
     <div class="card hero"><div><div class="lbl">Gross margin (profit) over ${n} year${n>1?"s":""}</div><div class="big">${M$(t.profit)}</div><div class="delta">${pc(rev>0?gm/rev:0,1)} of ${M$(rev)} revenue · ${t.stars} board votes of confidence · average ${avg.toFixed(1)} of 5 stars · highest help level used: <b>${HELP_NAMES[Math.max(...rs.map(r=>r.help))]}</b></div></div>
       <div><div class="lbl">Your title</div><div class="big" style="font-size:2.125rem">${title}</div><div class="delta" style="margin-top:6px;color:var(--muted)">${tagline}</div></div></div>
@@ -175,14 +175,15 @@ function rFinal(){
     <div class="card"><h3>What to take away</h3><p class="cap">Built from your own results, biggest dollar impact first.</p>
       <div class="tks">${tk.map(x=>`<div class="tk t-${x.tone}"><b>${x.title}</b><p>${x.what}</p><p class="try"><b>${x.lab||"Try next time"}:</b> ${x.tip}</p></div>`).join("")}</div></div>
     ${lensOn()?lensFinalHTML():""}
+    ${objOn()?objFinalHTML():""}
     <div class="card"><h3>Financial summary</h3><p class="cap">Costs are production and holding. Administrative costs are sign-up fees, change fees and market research. Gross margin is revenue minus costs and administrative costs.${S(r=>r.retCost||0)>0?` Revenue is net of ${M$(S(r=>r.retCost||0))} of returns and warranty costs.`:""}</p>
       <h4 class="sub4">Cumulative totals</h4>
-      <div class="scroll"><table class="tbl"><tr><th class="l"></th><th>Commuter<span class="model">Parkway</span></th><th>Trail<span class="model">Canton</span></th><th>Total</th></tr>
-        <tr><td class="l">Revenue</td><td>${D$(cum.C.rev)}</td><td>${D$(cum.T.rev)}</td><td>${D$(rev)}</td></tr>
-        <tr><td class="l">Costs</td><td>${D$(cum.C.cost)}</td><td>${D$(cum.T.cost)}</td><td>${D$(cost)}</td></tr>
-        <tr><td class="l">Administrative costs</td><td></td><td></td><td>${D$(admin)}</td></tr>
-        <tr class="gmrow"><td class="l">Gross margin</td><td></td><td></td><td>${D$(gm)}</td></tr>
-        <tr class="gmrow"><td class="l">Gross margin %</td><td></td><td></td><td>${(rev>0?gm/rev*100:0).toFixed(2)}</td></tr></table></div>
+      <div class="scroll"><table class="tbl"><tr><th class="l"></th>${KEYS.map(k=>`<th>${NAME[k]}<span class="model">${MODEL[k]}</span></th>`).join("")}<th>Total</th></tr>
+        <tr><td class="l">Revenue</td>${KEYS.map(k=>`<td>${D$(cum[k].rev)}</td>`).join("")}<td>${D$(rev)}</td></tr>
+        <tr><td class="l">Costs</td>${KEYS.map(k=>`<td>${D$(cum[k].cost)}</td>`).join("")}<td>${D$(cost)}</td></tr>
+        <tr><td class="l">Administrative costs</td>${KEYS.map(()=>"<td></td>").join("")}<td>${D$(admin)}</td></tr>
+        <tr class="gmrow"><td class="l">Gross margin</td>${KEYS.map(()=>"<td></td>").join("")}<td>${D$(gm)}</td></tr>
+        <tr class="gmrow"><td class="l">Gross margin %</td>${KEYS.map(()=>"<td></td>").join("")}<td>${(rev>0?gm/rev*100:0).toFixed(2)}</td></tr></table></div>
       <h4 class="sub4">Summary by year</h4>${byYear}</div>
     <div class="vgrid">
       <div class="card"><h3>Profit against what was possible</h3><p class="cap">Perfect hindsight knows demand exactly. The best fixed plan is the best schedule you could have set before the season with that knowledge.</p>${gbarsHTML(rs)}</div>
@@ -208,12 +209,12 @@ function rFinal(){
     legend:[{color:"var(--blue)",text:"Fill rate (left axis)"},{color:"var(--amber)",dash:1,text:"Leftover share (right axis)"}],
     tip:x=>{const r=rs[cl(Math.round(x)-1,0,n-1)];return `<b>Year ${r.y+1}</b><br>Fill ${pc(r.fill,1)} · leftover ${pc(r.leftPct,1)}`;}});
   plot($("#fgE"),{x:[2.7,8.3],y:[0,lMaxM],h:230,xTicks:[3,4,5,6,7,8],xFmt:v=>MON[Math.round(v)],yFmtW:50,aria:"Lost sales by month",
-    series:[{type:"line",pts:lm.map(x=>[x[0],x[1]]),color:"var(--blue)"},{type:"line",pts:lm.map(x=>[x[0],x[2]]),color:"var(--brick)"}],
-    legend:[{color:"var(--blue)",text:"Commuter"},{color:"var(--brick)",text:"Trail"}],
-    tip:x=>{const q=lm[cl(Math.round(x)-3,0,5)];return `<b>${MON[q[0]]}</b><br>Commuter ${num(q[1],1)}k · Trail ${num(q[2],1)}k lost`;}});
+    series:KEYS.map((k,i)=>({type:"line",pts:lm.map(x=>[x[0],x[i+1]]),color:COLOR[k]})),
+    legend:KEYS.map(k=>({color:COLOR[k],text:NAME[k]})),
+    tip:x=>{const q=lm[cl(Math.round(x)-3,0,5)];return `<b>${MON[q[0]]}</b><br>${KEYS.map((k,i)=>NAME[k]+" "+num(q[i+1],1)+"k").join(" · ")} lost`;}});
   wireShare();
-  $("#again").addEventListener("click",()=>newGame({events:G.cfg.events,fire:G.cfg.fire,queue:G.cfg.queue,batch:G.cfg.batch,help:G.cfg.help,track:G.cfg.track,seed:""}));
-  $("#replay").addEventListener("click",()=>newGame({events:G.cfg.events,fire:G.cfg.fire,queue:G.cfg.queue,batch:G.cfg.batch,help:G.cfg.help,track:G.cfg.track,seed:G.cfg.seed}));
-  $("#home").addEventListener("click",()=>{G={phase:"start",cfg:{events:G.cfg.events,fire:G.cfg.fire,queue:G.cfg.queue,batch:G.cfg.batch,help:G.cfg.help,track:G.cfg.track,seed:""}};render();});
+  $("#again").addEventListener("click",()=>newGame({events:G.cfg.events,fire:G.cfg.fire,queue:G.cfg.queue,batch:G.cfg.batch,tb:G.cfg.tb,tbShare:G.cfg.tbShare,hybrid:G.cfg.hybrid,help:G.cfg.help,track:G.cfg.track,seed:""}));
+  $("#replay").addEventListener("click",()=>newGame({events:G.cfg.events,fire:G.cfg.fire,queue:G.cfg.queue,batch:G.cfg.batch,tb:G.cfg.tb,tbShare:G.cfg.tbShare,hybrid:G.cfg.hybrid,help:G.cfg.help,track:G.cfg.track,seed:G.cfg.seed}));
+  $("#home").addEventListener("click",()=>{G={phase:"start",cfg:{events:G.cfg.events,fire:G.cfg.fire,queue:G.cfg.queue,batch:G.cfg.batch,tb:G.cfg.tb,tbShare:G.cfg.tbShare,hybrid:G.cfg.hybrid,help:G.cfg.help,track:G.cfg.track,seed:""}};render();});
 }
 

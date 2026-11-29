@@ -4,7 +4,7 @@
  * the best order in hindsight, and the cost of being wrong on each side: sales lost (too few bikes) and leftover loss (too many). It never changes a result, a score or a saved game.
  * It must agree with the Board room: at "your order" the profit, lost margin, leftover loss, holding cost and premiums equal the board's own figures (the card checks and says so).
  * A closeout you chose counts the way the board counts it, and the change fees and research the replay does not include are taken off, so the numbers are the real ones. */
-const WORTH={open:false,bike:"C",q:null,cache:null,rt:null,S0:0.30,S1:1.80,STEP:0.025,FINE:0.005};
+const WORTH={open:false,bike:KEYS[0],q:null,cache:null,rt:null,S0:0.30,S1:1.80,STEP:0.025,FINE:0.005};
 const wM=v=>"$"+(v/1000).toFixed(2)+"M";                                   // engine money is in $ thousand
 const wMn=v=>(Math.abs(v)<5?"":v<0?"\u2212":"")+"$"+Math.abs(v/1000).toFixed(2)+"M";
 const wK=(v,d=1)=>v.toFixed(d)+"k";
@@ -20,15 +20,17 @@ function worthCalc(R){
   const D=R.D||G.D,act=G.act||null,prod=G.prod,fees=(R.fees||0)+(R.research||0),months=[...Array(12).keys()].filter(inSeason).length;
   const caps=SUPS.map((s,i)=>s.blocked?0:capOf(i));
   // The same plan with one bike's volumes scaled by s. Going up, a supplier that would pass its shared capacity gives this bike only the room that is left (never less than it already had).
-  const scaled=(k,s)=>{const oth=k==="C"?"T":"C";return prod.map((sup,i)=>{const o={C:sup.C.slice(),T:sup.T.slice()};for(let t=0;t<12;t++){let v=sup[k][t]*s;if(s>1){const room=Math.max(0,batchOn()?rateMaxFor(i,sup[oth][t]):caps[i]-sup[oth][t]);if(v>room)v=Math.max(sup[k][t],room);}o[k][t]=v;}return o;});};
+  const scaled=(k,s)=>{const oths=KEYS.filter(x=>x!==k);return prod.map((sup,i)=>{const o=perKey(x=>sup[x].slice());for(let t=0;t<12;t++){let v=sup[k][t]*s;if(s>1){const ot=oths.map(x=>sup[x][t]),room=Math.max(0,batchOn()?rateMaxFor(i,ot):caps[i]-ot.reduce((a,x)=>a+x,0));if(v>room)v=Math.max(sup[k][t],room);}o[k][t]=v;}return o;});};
   // Pack one replay into the figures the card shows, counting a chosen closeout the way the board counts it.
   const pack=(rd,k,s)=>{let adj=0,hold=rd.hold;const over={},lost={};
-    KEYS.forEach(j=>{const q=rd.left[j],cm=R.cmin[j];let ov=cm*q-clearRev(j,q,D);const disc=(R.closeout&&R.closeout[j])?R.closeout[j].disc:null;
-      if(disc&&q>1e-9){const pl=closeoutPlan(j,q,disc,D);if(pl.sold>1e-9){const dumpH=D[j].h*q*OFF.months;adj+=pl.total-(clearRev(j,q,D)-dumpH);hold+=pl.hold-dumpH;ov=cm*q-(pl.rev+pl.restRev);}}
+    KEYS.forEach(j=>{const q=rd.left[j],cm=R.cmin[j],rt=act&&act.ret&&act.ret[j],r=rt?Math.min(rt.q,q):0,rv=rt&&rt.q>1e-9?rt.rev*r/rt.q:0,q2=q-r;   // q2: what is left after bikes were returned to a supplier
+      let ov=cm*q-rv-clearRev(j,q2,D);const disc=(R.closeout&&R.closeout[j])?R.closeout[j].disc:null;
+      if(disc&&q2>1e-9){const pl=closeoutPlan(j,q2,disc,D);if(pl.sold>1e-9){const dumpH=D[j].h*q2*OFF.months;adj+=pl.total-(clearRev(j,q2,D)-dumpH);hold+=pl.hold-dumpH;ov=cm*q-rv-(pl.rev+pl.restRev);
+        adj-=rsCoef(act,(R.acc&&R.acc.recS)||{},j)*((pl.rev+pl.restRev)-clearRev(j,q2,D));}}   // a revenue-share supplier also takes its cut of the extra the closeout brought in
       over[j]=ov;lost[j]=(D[j].P-R.cmin[j])*rd.lost[j];});
     return {s:+s.toFixed(3),Q:rd.rec[k],profit:rd.profit+adj-fees,lostUnits:rd.lost[k],leftUnits:rd.left[k],soldUnits:rd.sold[k],lostMargin:lost[k],over:over[k],hold,prem:rd.prem,dem:rd.dem[k],lostAll:lost,overAll:over};};
-  const yoursAll=pack(replayDetail(prod,act),"C",1);
-  const sum=o=>o.C+o.T,tol=1e-6;
+  const yoursAll=pack(replayDetail(prod,act),KEYS[0],1);   // the totals do not depend on which bike is the focus
+  const sum=o=>KEYS.reduce((s,k)=>s+o[k],0),tol=1e-6;
   const ok={profit:Math.abs(yoursAll.profit-R.profit)<tol,lost:Math.abs(sum(yoursAll.lostAll)-R.lostMargin)<tol,over:Math.abs(sum(yoursAll.overAll)-R.over)<tol,hold:Math.abs(yoursAll.hold-R.hold)<tol,prem:Math.abs(yoursAll.prem-R.prem)<tol};
   ok.all=ok.profit&&ok.lost&&ok.over&&ok.hold&&ok.prem;
   const bikes={};
@@ -135,8 +137,8 @@ function worthBody(R){
 }
 /** The check against the Board room, in words: it says so honestly if anything does not agree. */
 function worthMatch(W){
-  const o=W.ok,bd=W.board,y=W.bikes.C.yours,yT=W.bikes.T.yours,lost=y.lostAll.C+y.lostAll.T,over=y.overAll.C+y.overAll.T;
-  return `<div class="wo-match" role="status"><span class="${o.all?"ok":"bad"}" aria-hidden="true">${o.all?"&#10003;":"&#10007;"}</span><div><b>${o.all?"Matches the Board room.":"Does not match the Board room."}</b> The dot at your order is the year's profit the board reported (${wM(bd.profit)}). Adding both bikes, the sales lost (${wM(lost)}), the leftover loss (${wM(over)}), the holding cost (${wM(W.bikes.C.yours.hold)}) and the speed premiums (${wM(W.bikes.C.yours.prem)}) are the figures in "Where the profit went". It is the same replay, so they cannot drift apart.</div></div>`;
+  const o=W.ok,bd=W.board,y=W.bikes[KEYS[0]].yours,lost=KEYS.reduce((s,k)=>s+y.lostAll[k],0),over=KEYS.reduce((s,k)=>s+y.overAll[k],0);
+  return `<div class="wo-match" role="status"><span class="${o.all?"ok":"bad"}" aria-hidden="true">${o.all?"&#10003;":"&#10007;"}</span><div><b>${o.all?"Matches the Board room.":"Does not match the Board room."}</b> The dot at your order is the year's profit the board reported (${wM(bd.profit)}). Adding both bikes, the sales lost (${wM(lost)}), the leftover loss (${wM(over)}), the holding cost (${wM(y.hold)}) and the speed premiums (${wM(y.prem)}) are the figures in "Where the profit went". It is the same replay, so they cannot drift apart.</div></div>`;
 }
 /** Everything that follows the slider: the two charts, the table and the sentence under it. */
 function worthUpdate(R){

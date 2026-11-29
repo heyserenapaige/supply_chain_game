@@ -34,7 +34,7 @@ function readSave(){
     const s=sv.state,rooms=["design","forecast","production","board"],live=s&&(s.phase==="production"||s.phase==="board");
     const ok=s&&typeof s==="object"&&rooms.includes(s.phase)&&Number.isInteger(s.y)&&s.y>=0&&s.y<=3&&s.cfg&&typeof s.cfg.seed==="string"&&s.cfg.seed.length>0
       &&Array.isArray(s.results)&&s.results.length===(s.phase==="board"?s.y+1:s.y)&&Array.isArray(s.menu)&&Array.isArray(s.opts)
-      &&(s.phase==="design"||(s.D&&s.D.C&&s.D.T&&s.fc&&Array.isArray(s.prod)&&s.prod.length===4))
+      &&(s.phase==="design"||(s.D&&KEYS.every(k=>s.D[k])&&s.fc&&Array.isArray(s.prod)&&s.prod.length===4))
       &&(!live||(Number.isInteger(s.m)&&s.m>=0&&s.m<=12&&s.acc&&Array.isArray(s.hist)&&s.led))
       &&s.results.every(r=>r&&Number.isFinite(r.profit)&&Array.isArray(r.stars));
     return ok?sv:bad("A saved game was damaged and could not be restored, so it was removed.");
@@ -46,9 +46,9 @@ function readSave(){
  */
 function resumeGame(){
   const sv=readSave();if(!sv){render();return;}
-  G=sv.state;G.cfg.track=G.cfg.track||"analyst";
-  if(G.acc&&!G.acc.conc){G.acc.conc={C:0,T:0};G.acc.dem0={C:G.acc.dem.C,T:G.acc.dem.T};}   // saves made before the Director Track existed
-  if(G.led&&G.led.promo===undefined)G.led.promo=0;if(G.led&&G.led.hedge===undefined)G.led.hedge=0;if(G.act===undefined)G.act=null;if(G.acc&&!G.acc.d0m)G.acc.d0m={C:[],T:[]};if(G.act&&!G.act.carrier)G.act.carrier=[0,0,0,0];
+  G=sv.state;G.cfg.track=G.cfg.track||"analyst";setActiveProducts(G.cfg);
+  if(G.acc&&!G.acc.conc){G.acc.conc=perKey(()=>0);G.acc.dem0=perKey(k=>G.acc.dem[k]);}   // saves made before the Director Track existed
+  if(G.led&&G.led.promo===undefined)G.led.promo=0;if(G.led&&G.led.hedge===undefined)G.led.hedge=0;if(G.act===undefined)G.act=null;if(G.acc&&!G.acc.d0m)G.acc.d0m=perKey(()=>[]);if(G.act&&!G.act.carrier)G.act.carrier=[0,0,0,0];
   G.world=genWorld(G.cfg.seed,G.cfg.events);resetSuppliers();
   if(G.phase!=="design")rebuildYearDerived();
   render();

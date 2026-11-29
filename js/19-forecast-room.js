@@ -10,18 +10,18 @@ function rForecast(){
     <p class="lead">Six analysts have estimated monthly demand for the season. Enter your own forecast for each bike. It does not change production, but the board grades it and you will lean on it in the next room.</p>
     <div class="split"><div><div class="card"><h3>Analyst estimates (thousand per month)</h3>
       <table class="tbl" id="an"></table>
-      <p class="note" style="margin-top:10px">Design room expectation: Commuter <b>${num(D.C.mu,1)}k</b>, Trail <b>${num(D.T.mu,1)}k</b>, each with a typical error of about ±${pc(D.C.cv,0)} and ±${pc(D.T.cv,0)}. Analysts agree with each other more than they agree with reality.</p>
+      <p class="note" style="margin-top:10px">Design room expectation: ${KEYS.map(k=>`${NAME[k]} <b>${num(D[k].mu,1)}k</b>`).join(", ")}, each with a typical error of about ${KEYS.map(k=>"±"+pc(D[k].cv,0)).join(" and ")}. Analysts agree with each other more than they agree with reality.</p>
       <div id="coachF" class="coach" style="margin-top:10px" hidden></div></div><div id="track" style="margin-top:14px"></div></div>
       <div><div class="card"><h3>Your forecast</h3><div id="fcc"></div>
-      <div class="plot" id="gF1" style="margin-top:6px"></div><div class="plot" id="gF2"></div></div>
+      ${KEYS.map((k,i)=>`<div class="plot" id="gF${i+1}"${i===0?` style="margin-top:6px"`:""}></div>`).join("")}</div>
       <div id="insF" style="margin-top:14px"></div><div class="actions"><button class="btn go" id="lockF" type="button">Lock forecast and go to production</button></div></div></div><div id="helpF" class="room-help"></div></div>`;
-  let h=`<tr><th class="l">Analyst</th><th>Commuter<span class="model">Parkway</span></th><th>Trail<span class="model">Canton</span></th></tr>`;
-  ANALYSTS.forEach((n,i)=>{h+=`<tr><td class="l"><span class="pf-nm">${peopleAvatar(peopleId(n),"neutral",34)}${n}</span></td><td>${num(G.an.C[i],1)}</td><td>${num(G.an.T[i],1)}</td></tr>`;});
-  h+=`<tr><td class="l"><b>Consensus (average)</b></td><td><b>${num(G.cons.C,1)}</b></td><td><b>${num(G.cons.T,1)}</b></td></tr><tr><td class="l">Spread between analysts</td><td>${num(sd(G.an.C),1)}</td><td>${num(sd(G.an.T),1)}</td></tr>`;
+  let h=`<tr><th class="l">Analyst</th>${KEYS.map(k=>`<th>${NAME[k]}<span class="model">${MODEL[k]}</span></th>`).join("")}</tr>`;
+  ANALYSTS.forEach((n,i)=>{h+=`<tr><td class="l"><span class="pf-nm">${peopleAvatar(peopleId(n),"neutral",34)}${n}</span></td>${KEYS.map(k=>`<td>${num(G.an[k][i],1)}</td>`).join("")}</tr>`;});
+  h+=`<tr><td class="l"><b>Consensus (average)</b></td>${KEYS.map(k=>`<td><b>${num(G.cons[k],1)}</b></td>`).join("")}</tr><tr><td class="l">Spread between analysts</td>${KEYS.map(k=>`<td>${num(sd(G.an[k]),1)}</td>`).join("")}</tr>`;
   $("#an").innerHTML=h;
   KEYS.forEach(k=>ctl($("#fcc"),{label:`${NAME[k]} forecast (k/month)`,min:5,max:Math.round(D[k].mu*2),step:0.5,get:()=>G.fc[k],set:v=>G.fc[k]=v,after:fcRefresh}));
   // LOCK FORECAST. fc0 is the forecast the board grades. G.fc stays editable as the player's planning forecast.
-  $("#lockF").addEventListener("click",()=>{logEv("forecast",{C:G.fc.C,T:G.fc.T,consC:G.cons.C,consT:G.cons.T});G.fc0={C:G.fc.C,T:G.fc.T};G.phase="production";render();});
+  $("#lockF").addEventListener("click",()=>{{const fe=perKey(k=>G.fc[k]);KEYS.forEach(k=>{fe["cons"+k]=G.cons[k];});logEv("forecast",fe);}G.fc0=perKey(k=>G.fc[k]);G.phase="production";render();});
   renderInsF();renderTrack();
   buildHelpF();
   fcRefresh();
@@ -31,7 +31,7 @@ function rForecast(){
  */
 function fcRefresh(){
   saveGame();syncAll();const D=G.D;
-  [["C","#gF1"],["T","#gF2"]].forEach(([k,id])=>{
+  KEYS.map((k,i)=>[k,"#gF"+(i+1)]).forEach(([k,id])=>{
     const lo=Math.min(...G.an[k],G.fc[k],D[k].mu)*0.8,hi=Math.max(...G.an[k],G.fc[k],D[k].mu)*1.2;
     plot($(id),{x:[lo,hi],y:[0,1],noY:true,h:120,xLabel:`${NAME[k]} demand (k/month)`,aria:`Analyst estimates for ${NAME[k]}`,
       series:[{type:"dot",pts:G.an[k].map(v=>[v,0.5]),color:"var(--muted)",r:6},

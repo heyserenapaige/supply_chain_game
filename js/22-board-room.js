@@ -26,22 +26,22 @@ function rBoard(){
     ${decisionsHTML(R)}
     <div class="split"><div class="card"><h3>Where the profit went</h3><p class="cap">Starts from what a manager who knew demand perfectly would have made, then subtracts each leak. Each bar starts where the last one ended.</p>
       ${waterfallHTML(wf,fmt,{value:R.bestFixed,label:"Best fixed plan"})}</div>
-    <div class="card"><h3>What really happened</h3><table class="tbl"><tr><th class="l"></th><th>Commuter<span class="model">Parkway</span></th><th>Trail<span class="model">Canton</span></th></tr>
-      <tr><td class="l">Your forecast (k/month)</td><td>${num(R.fc.C,1)}</td><td>${num(R.fc.T,1)}</td></tr>
-      <tr><td class="l">Analyst consensus</td><td>${num(R.consensus.C,1)}</td><td>${num(R.consensus.T,1)}</td></tr>
-      <tr><td class="l">Design room expectation</td><td>${num(R.D.C.mu,1)}</td><td>${num(R.D.T.mu,1)}</td></tr>
-      ${R.ins?`<tr><td class="l">Market study estimate</td><td>${num(R.ins.est.C,1)}</td><td>${num(R.ins.est.T,1)}</td></tr>`:""}
-      <tr><td class="l"><b>Actual average demand</b></td><td><b>${num(R.meanDem.C,1)}</b></td><td><b>${num(R.meanDem.T,1)}</b></td></tr>
-      <tr><td class="l">Leftover at year end (k)</td><td>${num(R.left.C,1)}</td><td>${num(R.left.T,1)}</td></tr>
-      <tr><td class="l">Lost sales (k)</td><td>${num(R.acc.lost.C,1)}</td><td>${num(R.acc.lost.T,1)}</td></tr>${R.retCost>0?`<tr><td class="l">Returns and warranty (inside revenue)</td><td colspan="2">${fmt(R.retCost)}</td></tr>`:""}</table>
+    <div class="card"><h3>What really happened</h3><table class="tbl"><tr><th class="l"></th>${KEYS.map(k=>`<th>${NAME[k]}<span class="model">${MODEL[k]}</span></th>`).join("")}</tr>
+      <tr><td class="l">Your forecast (k/month)</td>${KEYS.map(k=>`<td>${num(R.fc[k],1)}</td>`).join("")}</tr>
+      <tr><td class="l">Analyst consensus</td>${KEYS.map(k=>`<td>${num(R.consensus[k],1)}</td>`).join("")}</tr>
+      <tr><td class="l">Design room expectation</td>${KEYS.map(k=>`<td>${num(R.D[k].mu,1)}</td>`).join("")}</tr>
+      ${R.ins?`<tr><td class="l">Market study estimate</td>${KEYS.map(k=>`<td>${num(R.ins.est[k],1)}</td>`).join("")}</tr>`:""}
+      <tr><td class="l"><b>Actual average demand</b></td>${KEYS.map(k=>`<td><b>${num(R.meanDem[k],1)}</b></td>`).join("")}</tr>
+      <tr><td class="l">Leftover at year end (k)</td>${KEYS.map(k=>`<td>${num(R.left[k],1)}</td>`).join("")}</tr>
+      <tr><td class="l">Lost sales (k)</td>${KEYS.map(k=>`<td>${num(R.acc.lost[k],1)}</td>`).join("")}</tr>${R.retCost>0?`<tr><td class="l">Returns and warranty (inside revenue)</td><td colspan="${KEYS.length}">${fmt(R.retCost)}</td></tr>`:""}</table>
       <p class="note" style="margin-top:10px">${ev} Market this year: <b>${R.theme}</b>.${R.ins?` ${insVerdict(R)}`:""}</p>${R.actLog&&R.actLog.length?`<h4 class="sub4">What you did this season</h4><ul class="list">${R.actLog.map(l=>`<li><b>${MON[Math.min(l.m,11)]}:</b> ${esc(l.txt)}</li>`).join("")}</ul>`:""}</div></div>
-    <div id="worthB"></div><div id="shortB"></div><div id="portB"></div><div id="supB"></div><div id="lensB"></div>
+    ${objOn()?objBoardHTML(R):""}<div id="worthB"></div><div id="shortB"></div><div id="portB"></div><div id="supB"></div><div id="tcB"></div><div id="lensB"></div><div id="probB"></div>
     <div class="card"><h3>Supply against demand, month by month</h3><p class="cap">The thick line is demand, which is what perfect foresight would have supplied. Where your blue line falls below it you ran out of bikes and lost sales; where it sits well above it, bikes piled up and some were left over.${G.cfg.help>=2?" The dashed teal line is the best fixed schedule in hindsight.":""}</p>
-      <div class="split"><div><div class="plot" id="scC"></div><p class="tag2" id="scCn"></p></div><div><div class="plot" id="scT"></div><p class="tag2" id="scTn"></p></div></div><div class="legend" id="scLg"></div></div>
+      <div class="split">${KEYS.map(k=>`<div><div class="plot" id="sc${k}"></div><p class="tag2" id="sc${k}n"></p></div>`).join("")}</div><div class="legend" id="scLg"></div></div>
     <div class="card"><h3>Forecasts against reality</h3><p class="cap">Every estimate shown as a share of the demand that really happened. Dots to the right of the dashed line were too high; to the left, too low.</p><div class="plot" id="fcR"></div></div>
     <div id="flowB"></div> <div id="helpB" class="room-help"></div>
     <div class="actions"><button class="btn go" id="nxt" type="button">${last?"See final results":"Start year "+(R.y+2)}</button></div></div>`;
-  buildHelpB(R);drawSupply(R);drawForecastReality(R);flowRender("B");worthRender(R);shortRender(R);portRender(R);supRender(R);lensRender(R);
+  buildHelpB(R);drawSupply(R);drawForecastReality(R);flowRender("B");worthRender(R);shortRender(R);portRender(R);supRender(R);tcBoardRender(R);lensRender(R);probRender(R);
   $("#nxt").addEventListener("click",()=>{if(last){finishGame();}else{G.y++;startYear();render();}});
 }
 /**
@@ -67,7 +67,7 @@ function waterfallHTML(items,fmt,marker){
  */
 function drawSupply(R){
   const det=(G.cfg.help>=2&&R.hs)?replayDetail(R.hs.prod,baseAct()):null,season=[3,4,5,6,7,8];
-  [["C","#scC"],["T","#scT"]].forEach(([k,id],n)=>{
+  KEYS.map(k=>[k,"#sc"+k]).forEach(([k,id],n)=>{
     const host=$(id);if(!host)return;
     const dem=R.demM[k],you=R.availYou[k],lost=R.lostMonth[k],best=det?det.avail[k]:null;
     const top=Math.max(1,...dem,...you,...(best||[0]))*1.12;
@@ -93,7 +93,7 @@ function drawSupply(R){
  */
 function drawForecastReality(R){
   const host=$("#fcR");if(!host)return;
-  const series=[],labels=[],all=[1],rows=[["C",0.74],["T",0.26]];
+  const series=[],labels=[],all=[1],rows=KEYS.map((k,i)=>[k,KEYS.length>1?0.74-i*0.48/(KEYS.length-1):0.5]);   // the bikes' rows from the top down: 0.74 and 0.26 for two
   rows.forEach(([k,y])=>{const act=R.meanDem[k];if(!(act>0))return;
     const an=R.an[k].map(v=>v/act),cons=R.consensus[k]/act,mine=R.fc[k]/act,des=R.D[k].mu/act;all.push(...an,cons,mine,des);
     series.push({type:"line",pts:[[Math.min(...an),y],[Math.max(...an),y]],color:"var(--grid)",w:12});

@@ -1,21 +1,29 @@
 /* ===== The Guide in frames: each block under its own title, in its own iframe. ===== */
-details.gframe{padding:0}
-details.gframe>summary{cursor:pointer;display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 24px;font-weight:700;font-size:1.1875rem;list-style:none}
+/* one card, one row per block: a title, a line saying what is in it, a chevron; a hairline between rows */
+.gframe-list{padding:0;overflow:hidden;margin-top:12px}
+details.gframe{margin:0;border-top:1px solid var(--line)}
+details.gframe:first-child{border-top:0}
+details.gframe>summary{cursor:pointer;display:flex;align-items:center;gap:16px;min-height:60px;padding:12px 24px;list-style:none}
 details.gframe>summary::-webkit-details-marker{display:none}
-details.gframe>summary::before{content:"\25B8";display:inline-block;width:1em;transition:transform .15s}
-details.gframe[open]>summary::before{transform:rotate(90deg)}
-@media (prefers-reduced-motion:reduce){details.gframe>summary::before{transition:none}}
-.gframe-host{min-height:2px;padding:0 24px 8px}
-iframe.gframe-f{display:block;width:100%;border:0;background:transparent}   /* no colour-scheme override: when the frame's scheme differs from the page's, browsers paint the frame an opaque colour (a dark box that did not match the card) */
-@media (max-width:480px){details.gframe>summary{padding:8px 16px}.gframe-host{padding:0 16px 8px}}
+details.gframe>summary::after{content:"";flex:none;margin-left:auto;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
+details.gframe[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+details.gframe>summary:hover{background:var(--sunk)}
+details.gframe>summary:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.gframe-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gframe-t{font-weight:650;font-size:1.0625rem;line-height:1.3;color:var(--ink)}
+.gframe-h{font-size:.9375rem;line-height:1.35;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){details.gframe>summary::after{transition:none}}
+.gframe-host{min-height:2px;padding:2px 22px 20px}   /* 22 not 24: the frame has 2px of its own inside, so its text lines up with the row titles */
+iframe.gframe-f{display:block;width:100%;border:0;background:transparent}   /* no colour-scheme override: when the frame's scheme differs from the page's, browsers paint the frame an opaque colour */
+@media (max-width:480px){details.gframe>summary{padding:12px 16px}.gframe-host{padding:2px 14px 16px}}
 /* inside a frame: only the block, with none of the page around it */
 html.gf-card,html.gf-card body{background:transparent;margin:0}
 html.gf-card .skip,html.gf-card header,html.gf-card #a11y,html.gf-card dialog{display:none!important}
-html.gf-card #view{padding:0 0 12px;max-width:none}
+html.gf-card #view{padding:2px 2px 12px;max-width:none}   /* 2px so a button's border at the frame's edge is not clipped */
 html.gf-card .room{padding:0;margin:0}
 html.gf-card input[type=range]{margin-left:0;margin-right:0;max-width:100%}   /* the browser's 2px side margins pushed the sliders 2px past a narrow frame */
 html.gf-card .card.guide{margin:0;border:0;border-radius:0;box-shadow:none;background:transparent;padding:0}
-html.gf-card .card.guide>h2:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* the title is the summary in the page; it stays for screen readers */
+html.gf-card .gf-title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* the title is the row in the page; it stays for screen readers */
 
 /* the Guide's navigation stays on screen while you read: one row that scrolls sideways, below the tab bar on a wide screen */
 nav.gframe-nav{position:sticky;top:var(--gf-tabs,0px);z-index:25;display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;margin:12px 0 0;padding:8px 0;background:var(--paper);border-bottom:1px solid var(--line);scrollbar-width:thin}
@@ -23,3 +31,17 @@ nav.gframe-nav .btn{flex:none;white-space:nowrap}
 nav.gframe-nav .gf-sep{flex:1 0 8px}
 @media (min-width:521px){.room>.tabs{position:sticky;top:0;z-index:30;background:var(--paper);margin-top:0;padding-top:12px}}
 .card.guide,details.gframe{scroll-margin-top:calc(var(--gf-stick,0px) + 12px)}
+
+/* Guide text is long, so its secondary text (everything the game greys with --muted) is darker here than elsewhere: about 8:1 against the card in light and 9:1 in dark, where the rest of the game has 5.6:1 and 6.4:1.
+   Standard contrast only: the high-contrast setting already uses darker text, and must keep it. In a frame the variable is set on the frame's own root. */
+html:not([data-contrast="high"]) .card.guide{--muted:#3D4F56}
+html.gf-card:not([data-contrast="high"]){--muted:#3D4F56}
+@media (prefers-color-scheme:dark){
+  html:not([data-scheme="light"]):not([data-contrast="high"]) .card.guide{--muted:#B9C8CD}
+  html.gf-card:not([data-scheme="light"]):not([data-contrast="high"]){--muted:#B9C8CD}
+}
+html[data-scheme="dark"]:not([data-contrast="high"]) .card.guide{--muted:#B9C8CD}
+html.gf-card[data-scheme="dark"]:not([data-contrast="high"]){--muted:#B9C8CD}
+
+/* the labels in the Updates tab's lists (set aside, planned next) stay whole: on a phone a label that does not fit moves to the next line as one piece instead of breaking inside its outline (and only wraps inside itself when it is wider than the screen, as at the largest text size) */
+.setaside .chip{display:inline-block;max-width:100%;white-space:normal}

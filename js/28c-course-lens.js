@@ -29,12 +29,12 @@ const lensDet=(id,title,sub,body,open)=>`<details class="lens-s" data-lens="${id
 /* ---------- 1. Concepts you used (works from the result alone, so the final screen can use it too) ---------- */
 function lensConcepts(R,rich){
   const by=(R.acc&&R.acc.bySup)||[],tot=by.reduce((s,q)=>s+q,0),fast=by.reduce((s,q,i)=>s+((R.supL&&R.supL[i]<=1)?q:0),0),nsup=by.filter(q=>q>0.05).length,
-    names=(R.opts||[]).map(i=>OPTS[i]&&OPTS[i].n),e=k=>Math.abs(R.fc[k]-R.meanDem[k])/R.meanDem[k],both=Math.abs(R.fc.C+R.fc.T-R.meanDem.C-R.meanDem.T)/(R.meanDem.C+R.meanDem.T),out=[];
+    names=(R.opts||[]).map(i=>OPTS[i]&&OPTS[i].n),e=k=>Math.abs(R.fc[k]-R.meanDem[k])/R.meanDem[k],both=Math.abs(KEYS.reduce((t,k)=>t-R.meanDem[k],KEYS.reduce((t,k)=>t+R.fc[k],0)))/KEYS.reduce((t,k)=>t+R.meanDem[k],0),out=[];
   out.push({id:"nv",term:"Too few or too many",book:"the newsvendor problem",where:"Module 3 \u00b7 Ch 14",line:`Lost margin ${M$(R.lostMargin)} against leftover loss ${M$(R.over)}.`});
   if(tot>0&&fast/tot>=0.05)out.push({id:"qr",term:"Speed costs money",book:"quick response",where:"Module 3 \u00b7 levers",line:`${pc(fast/tot)} of your bikes came from suppliers a month or less away, and speed premiums cost ${M$(R.prem)}.`});
   if(nsup>=2)out.push({id:"ts",term:"Mix your suppliers",book:"tailored sourcing",where:"Module 3 \u00b7 levers",line:`You used ${nsup} of the four suppliers.`});
   if(names.includes("Modular frame"))out.push({id:"pp",term:"Delay the commitment",book:"postponement",where:"Module 1 and Module 3",line:"The Modular frame let you decide later which bike to build."});
-  out.push({id:"rp",term:"Combine uncertain things",book:"risk pooling",where:"Module 4 \u00b7 Ch 17",line:`Your forecast missed by ${pc(e("C"),1)} on Commuters and ${pc(e("T"),1)} on Trails, and by ${pc(both,1)} on the two together.`});
+  out.push({id:"rp",term:"Combine uncertain things",book:"risk pooling",where:"Module 4 \u00b7 Ch 17",line:`Your forecast missed by ${KEYS.map(k=>pc(e(k),1)+" on "+NAME[k]+"s").join(" and ")}, and by ${pc(both,1)} on the ${KEYS.length===2?"two":"bikes"} together.`});
   out.push({id:"fc",term:"Forecast as a group",book:"combining expert forecasts",where:"Module 2 \u00b7 bias and noise",line:`Your forecast missed actual demand by ${pc(R.fcErr,1)}; the analysts\u2019 average by ${pc(R.consErr,1)}.`});
   if((R.contr||0)>0||(R.rebate||0)>0||(R.conc||0)>0)out.push({id:"ct",term:"Contracts shift risk",book:"supply contracts",where:"Module 3 \u00b7 Ch 19",line:`Contract terms cost ${M$(R.contr||0)}${R.rebate>0?` and returned a rebate of ${M$(R.rebate)}`:""}.`});
   if(R.ev||(R.late&&R.late.n>0))out.push({id:"rk",term:"When things go wrong",book:"supply risk",where:"Module 4 \u00b7 risk",line:`${R.ev?LENS_EVENT[R.ev.type]+". ":""}${R.late&&R.late.n>0?`${R.late.n} late shipment${R.late.n>1?"s":""}.`:""}`.trim()});
@@ -47,9 +47,9 @@ function lensConceptsHTML(R){
 
 /* ---------- 2. Strategic fit and the efficient frontier ---------- */
 function lensShares(R){if(R.y!==G.y||!G.hist||G.hist.length<12)return null;
-  const o={C:{tot:0,fast:0,by:[0,0,0,0]},T:{tot:0,fast:0,by:[0,0,0,0]}};
+  const o=perKey(()=>({tot:0,fast:0,by:[0,0,0,0]}));
   G.hist.forEach(h=>(h.lots||[]).forEach(l=>{const X=o[l.k];X.tot+=l.q;X.by[l.i]+=l.q;if(R.supL[l.i]<=1)X.fast+=l.q;}));return o;}
-function lensFrontier(R){const open=SUPS.map((s,i)=>({i,L:R.supL[i],cost:costOf("C",i)})).filter(p=>!SUPS[p.i].blocked),cheap=Math.min(...open.map(p=>p.cost));
+function lensFrontier(R){const open=SUPS.map((s,i)=>({i,L:R.supL[i],cost:costOf(KEYS[0],i)})).filter(p=>!SUPS[p.i].blocked),cheap=Math.min(...open.map(p=>p.cost));
   open.forEach(p=>{p.extra=p.cost-cheap;p.dom=open.some(q=>q!==p&&q.L<=p.L&&q.cost<=p.cost&&(q.L<p.L||q.cost<p.cost));});return open;}
 function lensFrontierSVG(pts,used){const W=360,H=210,pl=46,pr=14,pt=14,pb=40,xs=pts.map(p=>p.L),xm=Math.max(4,...xs),ym=Math.max(10,...pts.map(p=>p.extra))*1.15,X=v=>pl+((xm+0.5)-v)/(xm+1)*(W-pl-pr),Y=v=>H-pb-((v+ym*0.1)/(ym*1.1))*(H-pt-pb);
   const fr=pts.filter(p=>!p.dom).sort((a,b)=>b.L-a.L);let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(`Cost against lead time for the suppliers open to you. ${pts.map(p=>`${SUPS[p.i].n}: lead time ${p.L} months, ${p.extra>0?"$"+p.extra+" more":"cheapest"}`).join("; ")}.`)}" class="lens-svg">`;
@@ -60,7 +60,7 @@ function lensFrontierSVG(pts,used){const W=360,H=210,pl=46,pr=14,pt=14,pb=40,xs=
   pts.forEach(p=>{const u=used[p.i]>0.05;s+=`<circle cx="${X(p.L)}" cy="${Y(p.extra)}" r="${u?8:6}" fill="${u?"var(--blue)":"var(--surface,#fff)"}" stroke="var(--blue)" stroke-width="2"/><text x="${X(p.L)}" y="${Y(p.extra)-13}" text-anchor="${p.L>=xm-0.5?"start":p.L<=0.5?"end":"middle"}" font-size="12" font-weight="600" fill="var(--ink)" stroke="var(--surface,#fff)" stroke-width="3" paint-order="stroke">${esc(SUPS[p.i].n.split(" ")[0])}</text>`;});
   return s+"</svg>";}
 function lensFitHTML(R){const S=lensShares(R);if(!S)return "";
-  const ks=KEYS.slice().sort((a,b)=>R.D[a].cv-R.D[b].cv),lo=ks[0],hi=ks[1],sh=k=>S[k].tot>0?S[k].fast/S[k].tot:0,avg=k=>S[k].tot>0?R.acc.cogs[k]/S[k].tot:0,pts=lensFrontier(R),used=SUPS.map((s,i)=>S.C.by[i]+S.T.by[i]);
+  const ks=KEYS.slice().sort((a,b)=>R.D[a].cv-R.D[b].cv),lo=ks[0],hi=ks[ks.length-1],sh=k=>S[k].tot>0?S[k].fast/S[k].tot:0,avg=k=>S[k].tot>0?R.acc.cogs[k]/S[k].tot:0,pts=lensFrontier(R),used=SUPS.map((s,i)=>KEYS.reduce((t,k)=>t+S[k].by[i],0));
   const verdict=sh(hi)>sh(lo)+0.05?`<b>Matched.</b> The less predictable ${NAME[hi]} got the more responsive chain (${pc(sh(hi))} of its bikes from suppliers a month or less away, against ${pc(sh(lo))} for the ${NAME[lo]}).`
     :sh(hi)<sh(lo)-0.05?`<b>The opposite of the usual match.</b> The less predictable ${NAME[hi]} got the slower chain (${pc(sh(hi))} from suppliers a month or less away, against ${pc(sh(lo))} for the ${NAME[lo]}).`
     :`<b>Much the same chain for both.</b> About ${pc(sh(hi))} of the ${NAME[hi]} and ${pc(sh(lo))} of the ${NAME[lo]} came from suppliers a month or less away.`;
@@ -76,7 +76,7 @@ function lensFitHTML(R){const S=lensShares(R);if(!S)return "";
 /* ---------- 3. Service levels, the hand calculation and a calculator ---------- */
 function lensServiceHTML(R){
   const rows=KEYS.map(k=>lensBike(R,k)),f=(v,d=2)=>num(v,d);
-  const th=`<th scope="col" class="uc">${NAME.C}</th><th scope="col" class="uc">${NAME.T}</th>`;
+  const th=KEYS.map(k=>`<th scope="col" class="uc">${NAME[k]}</th>`).join("");
   const line=(lab,fn)=>`<tr><td class="l">${lab}</td>${rows.map(b=>`<td class="uc">${fn(b)}</td>`).join("")}</tr>`;
   const calc=rows.map(b=>`<div class="lens-calc" data-k="${b.k}"><h4 class="sub4">${NAME[b.k]} calculator</h4>
     <div class="lens-fields">${[["P","Price ($)",b.P],["c","Unit cost ($)",b.cost],["s","Clearance price ($)",b.clr],["mu","Expected season demand (thousand)",b.mu],["cv","Typical error (%)",b.cv*100],["Q","Your order (thousand)",b.Q]].map(([id,lab,v])=>`<label>${lab}<input type="number" step="any" inputmode="decimal" data-f="${id}" value="${+(+v).toFixed(2)}"></label>`).join("")}</div>
@@ -100,7 +100,7 @@ function lensVarHTML(R){
     :Math.abs(r.own)<Math.abs(r.cons)?`You overruled the group on the ${NAME[r.k]} and ended closer to demand than it did.`:`You overruled the group on the ${NAME[r.k]} and ended further from demand than it did.`;
   const supply=(R.ev?`${LENS_EVENT[R.ev.type]}. `:"")+(R.late&&R.late.n>0?`${R.late.n} shipment${R.late.n>1?"s":""} arrived late (${num(R.late.q,1)}k bikes). `:"")||"No supply surprises this year. ";
   return `<p>The course sorts variability by where it enters. Three entered this year.</p>
-  <ul class="list"><li><b>Demand.</b> Real demand differed from your forecast by ${sgn(err("C"))} on the Commuter and ${sgn(err("T"))} on the Trail. The game warned of typical errors of \u00b1${pc(R.D.C.cv)} and \u00b1${pc(R.D.T.cv)}.</li>
+  <ul class="list"><li><b>Demand.</b> Real demand differed from your forecast by ${KEYS.map(k=>sgn(err(k))+" on the "+NAME[k]).join(" and ")}. The game warned of typical errors of ${KEYS.map(k=>"\u00b1"+pc(R.D[k].cv)).join(" and ")}.</li>
   <li><b>Supply.</b> ${supply}</li><li><b>Judgement.</b> Six analysts guessed at the same demand. Their <b>bias</b> is how far their average was from the truth; their <b>noise</b> is how much they disagreed with each other.</li></ul>
   <div class="scroll"><table class="tbl"><caption class="vh">The six analysts against actual demand</caption><thead><tr><th scope="col" class="l">Bike</th><th scope="col" class="uc">Actual demand</th><th scope="col" class="uc">Analysts\u2019 average</th><th scope="col" class="uc">Bias</th><th scope="col" class="uc">Noise (spread)</th><th scope="col" class="uc">Lowest to highest</th><th scope="col" class="uc">Your forecast</th></tr></thead><tbody>
   ${rows.map(r=>`<tr data-k="${r.k}"><td class="l"><b>${NAME[r.k]}</b></td><td class="uc">${num(R.meanDem[r.k],1)}k</td><td class="uc">${num(r.mean,1)}k</td><td class="uc">${sgn(r.bias)}</td><td class="uc">\u00b1${pc(r.noise,1)}</td><td class="uc">${num(r.lo,1)}k to ${num(r.hi,1)}k</td><td class="uc">${num(R.fc[r.k],1)}k (${sgn(r.own)})</td></tr>`).join("")}</tbody></table></div>
@@ -118,9 +118,9 @@ function lensBull(R){
   KEYS.forEach(k=>{const d=Array(12).fill(0),o=Array(12).fill(0);
     G.hist.forEach((h,m)=>{d[m]=(h.dem&&h.dem[k])||0;(h.lots||[]).forEach(l=>{if(l.k!==k)return;const t0=Number.isFinite(l.t)?Math.max(0,Math.min(11,l.t)):m;o[t0]+=l.q;lag.q+=l.q;lag.w+=l.q*Math.max(0,m-t0);});});
     per[k]={d,o};});
-  const both={d:per.C.d.map((v,i)=>v+per.T.d[i]),o:per.C.o.map((v,i)=>v+per.T.o[i])};
+  const both={d:per[KEYS[0]].d.map((v,i)=>KEYS.reduce((t,k)=>t+per[k].d[i],0)),o:per[KEYS[0]].o.map((v,i)=>KEYS.reduce((t,k)=>t+per[k].o[i],0))};
   const sum=a=>a.reduce((s,v)=>s+v,0),row=s=>{const cd=cv(s.d),co=cv(s.o);return {d:s.d,o:s.o,totD:sum(s.d),totO:sum(s.o),cvD:cd,cvO:co,ratio:cd&&co!=null?co/cd:null};};
-  const rows={C:row(per.C),T:row(per.T),B:row(both)};
+  const rows=Object.assign(perKey(k=>row(per[k])),{B:row(both)});
   const months=both.o.filter(v=>v>0.05).length,peak=sum(both.o)>0?Math.max(...both.o)/sum(both.o):0;
   return {rows,months,peak,lag:lag.q>0?lag.w/lag.q:null};}
 function lensBullHTML(R){const B=lensBull(R);if(!B)return "";
@@ -129,15 +129,15 @@ function lensBullHTML(R){const B=lensBull(R);if(!B)return "";
   const verdict=r==null?"There was not enough ordering or demand this year to compare.":r>=1.1?`Your orders were more bunched than customer demand (ratio ${num(r,2)}). Orders piling into a few months while demand is spread out is where the bullwhip effect starts, and batching and long lead times both push that way.`
     :r<=0.9?`Your orders were spread over more months than customer demand (ratio ${num(r,2)}), so they smoothed demand instead of amplifying it. Ordering ahead does that; the price is stock you carry before the season starts.`
     :`Your orders were about as bunched as customer demand (ratio ${num(r,2)}).`;
-  const names={C:"Commuter",T:"Trail",B:"Both bikes"};
+  const names=Object.assign({},NAME,{B:KEYS.length===2?"Both bikes":"All bikes"});
   const fee=R.revFees>0?` (fees ${M$(R.revFees)})`:"";
   return `<p>In a supply chain, orders tend to swing more than the demand behind them, and the swings grow as you move upstream. That is the <b>bullwhip effect</b>. This is a one-stage version: your orders to your suppliers against customer demand, month by month.</p>
   <div class="scroll"><table class="tbl bw-t"><caption>Bunching of your orders and of customer demand, and the ratio between them</caption><thead><tr><th scope="col" class="l">Bike</th><th scope="col" class="uc">Orders</th><th scope="col" class="uc">Demand</th><th scope="col" class="uc">Ratio</th></tr></thead><tbody>
-  ${["C","T","B"].map(k=>{const s=B.rows[k];return `<tr data-k="${k}"><td class="l"><b>${names[k]}</b></td><td class="uc">${f(s.cvO)}</td><td class="uc">${f(s.cvD)}</td><td class="uc"><b>${x(s.ratio)}</b></td></tr>`;}).join("")}</tbody></table></div>
+  ${[...KEYS,"B"].map(k=>{const s=B.rows[k];return `<tr data-k="${k}"><td class="l"><b>${names[k]}</b></td><td class="uc">${f(s.cvO)}</td><td class="uc">${f(s.cvD)}</td><td class="uc"><b>${x(s.ratio)}</b></td></tr>`;}).join("")}</tbody></table></div>
   <p class="sumbox">${verdict}</p>
-  <p>You ordered ${num(B.rows.C.totO,0)}k Commuter and ${num(B.rows.T.totO,0)}k Trail bikes this year, for customer demand of ${num(B.rows.C.totD,0)}k and ${num(B.rows.T.totD,0)}k.</p>
-  <details class="lens-m"><summary>Month by month</summary><div class="scroll"><table class="tbl bw-t"><caption class="vh">Customer demand and bikes ordered, thousands, by month</caption><thead><tr><th scope="col" rowspan="2" class="l">Month</th><th scope="colgroup" colspan="2" class="uc">Commuter</th><th scope="colgroup" colspan="2" class="uc">Trail</th></tr><tr><th scope="col" class="uc">Demand</th><th scope="col" class="uc">Orders</th><th scope="col" class="uc">Demand</th><th scope="col" class="uc">Orders</th></tr></thead><tbody>
-  ${MON.map((m,i)=>`<tr data-m="${i}"><td class="l">${m}</td><td class="uc">${cell(B.rows.C.d[i])}</td><td class="uc">${cell(B.rows.C.o[i])}</td><td class="uc">${cell(B.rows.T.d[i])}</td><td class="uc">${cell(B.rows.T.o[i])}</td></tr>`).join("")}</tbody></table></div></details>
+  <p>You ordered ${KEYS.map(k=>num(B.rows[k].totO,0)+"k "+NAME[k]).join(" and ")} bikes this year, for customer demand of ${KEYS.map(k=>num(B.rows[k].totD,0)+"k").join(" and ")}.</p>
+  <details class="lens-m"><summary>Month by month</summary><div class="scroll"><table class="tbl bw-t"><caption class="vh">Customer demand and bikes ordered, thousands, by month</caption><thead><tr><th scope="col" rowspan="2" class="l">Month</th>${KEYS.map(k=>`<th scope="colgroup" colspan="2" class="uc">${NAME[k]}</th>`).join("")}</tr><tr>${KEYS.map(()=>`<th scope="col" class="uc">Demand</th><th scope="col" class="uc">Orders</th>`).join("")}</tr></thead><tbody>
+  ${MON.map((m,i)=>`<tr data-m="${i}"><td class="l">${m}</td>${KEYS.map(k=>`<td class="uc">${cell(B.rows[k].d[i])}</td><td class="uc">${cell(B.rows[k].o[i])}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>
   <p><b>Where amplification comes from, and where you can see it in your year.</b></p>
   <ul class="list"><li><b>Lead times.</b> ${B.lag==null?"Nothing you ordered arrived this year.":`What you ordered took ${num(B.lag,1)} months on average from order to arrival. The longer the delay, the further ahead you must guess and the less you can react.`}</li>
   <li><b>Batching.</b> You placed orders in ${B.months} of 12 months, and your biggest month held ${pc(B.peak,0)} of everything you ordered.</li>
@@ -150,8 +150,8 @@ function lensDual(R){
   if(R.y!==G.y||!G.prod||!R.lostMonth||typeof replayDetail!=="function")return null;
   const act=baseAct(),base=replayDetail(G.prod,act).profit,cells=[];
   SUPS.forEach((s,i)=>{if(s.blocked)return;const cap=capOf(i);
-    for(let t=0;t<12;t++){const use=(G.prod[i].C[t]||0)+(G.prod[i].T[t]||0);if(cap-use>0.05)continue;const m=t+s.L;if(m>11)continue;
-      const lc=R.lostMonth.C[m]||0,lt=R.lostMonth.T[m]||0;if(lc<0.5&&lt<0.5)continue;cells.push({i,t,m,k:lc>=lt?"C":"T",lost:Math.max(lc,lt)});}});
+    for(let t=0;t<12;t++){const use=KEYS.reduce((a,k)=>a+(G.prod[i][k][t]||0),0);if(cap-use>0.05)continue;const m=t+s.L;if(m>11)continue;
+      const lv=KEYS.map(k=>R.lostMonth[k][m]||0);if(lv.every(x=>x<0.5))continue;let bi=0;lv.forEach((x,j)=>{if(x>lv[bi])bi=j;});cells.push({i,t,m,k:KEYS[bi],lost:Math.max(...lv)});}});
   cells.sort((a,b)=>b.lost-a.lost);
   const rows=cells.slice(0,6).map(c=>{const p=JSON.parse(JSON.stringify(G.prod));p[c.i][c.k][c.t]+=1;return Object.assign(c,{gain:replayDetail(p,act).profit-base});}).filter(c=>c.gain>0.05).sort((a,b)=>b.gain-a.gain).slice(0,3);
   return {rows,full:cells.length};}
@@ -191,12 +191,12 @@ function lensCSV(){
   const head=["Year","Bike","Forecast per month (k)","Analyst average per month (k)","Actual demand per month (k)","Bikes received (k)","Bikes sold (k)","Lost sales (k)","Leftover (k)","Fill rate","Price ($)","Unit cost, cheapest open supplier ($)","Clearance price ($)","Critical ratio","In-stock probability of your order","Profit, both bikes ($k)"];
   const q=v=>/[",\n]/.test(String(v))?`"${String(v).replace(/"/g,'""')}"`:String(v),rows=[head];
   G.results.forEach(R=>KEYS.forEach(k=>{const b=lensBike(R,k),cons=lensAvg(R.an[k]);
-    rows.push([R.y+1,NAME[k],R.fc[k].toFixed(2),cons.toFixed(2),R.meanDem[k].toFixed(2),b.Q.toFixed(2),b.sold.toFixed(2),b.lost.toFixed(2),b.left.toFixed(2),b.fill.toFixed(4),b.P.toFixed(2),b.cost.toFixed(2),b.clr.toFixed(2),b.cr.toFixed(4),b.csl.toFixed(4),k==="C"?R.profit.toFixed(1):""]);}));
+    rows.push([R.y+1,NAME[k],R.fc[k].toFixed(2),cons.toFixed(2),R.meanDem[k].toFixed(2),b.Q.toFixed(2),b.sold.toFixed(2),b.lost.toFixed(2),b.left.toFixed(2),b.fill.toFixed(4),b.P.toFixed(2),b.cost.toFixed(2),b.clr.toFixed(2),b.cr.toFixed(4),b.csl.toFixed(4),k===KEYS[0]?R.profit.toFixed(1):""]);}));
   return "\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n")+"\r\n";}
 function lensText(){
   const L=["GRADIENT FOUNDRY: MY DECISIONS AND NOTES","This file holds your own numbers and your own notes. It writes nothing for you: your reports and answers are yours to write.","World code: "+G.cfg.seed+"   Track: "+(G.cfg.track==="director"?"Director":"Analyst"),""];
   G.results.forEach(R=>{const nm=(R.opts||[]).map(i=>OPTS[i]&&OPTS[i].n).filter(Boolean).join(", ")||"none",rf=(G.reflect&&G.reflect[R.y])||{};
-    L.push("YEAR "+(R.y+1),"Options: "+nm,"Forecast per month: Commuter "+R.fc.C.toFixed(1)+"k, Trail "+R.fc.T.toFixed(1)+"k (analysts\u2019 average "+lensAvg(R.an.C).toFixed(1)+"k and "+lensAvg(R.an.T).toFixed(1)+"k; actual "+R.meanDem.C.toFixed(1)+"k and "+R.meanDem.T.toFixed(1)+"k)",
+    L.push("YEAR "+(R.y+1),"Options: "+nm,"Forecast per month: "+KEYS.map(k=>NAME[k]+" "+R.fc[k].toFixed(1)+"k").join(", ")+" (analysts\u2019 average "+KEYS.map(k=>lensAvg(R.an[k]).toFixed(1)+"k").join(" and ")+"; actual "+KEYS.map(k=>R.meanDem[k].toFixed(1)+"k").join(" and ")+")",
       "Bikes by supplier (k): "+SUPS.map((s,i)=>s.n+" "+((R.acc.bySup||[])[i]||0).toFixed(1)).join(", "),"Profit "+M$(R.profit)+" ("+pc(R.ratio,0)+" of the hindsight potential), board votes "+R.votes+" of 5",
       "My plan: "+(R.note||"(none written)"),"What I would say about my strategy and why: "+(rf.why||"(not written)"),"What I learned: "+(rf.learned||"(not written)"),"What I would change: "+(rf.change||"(not written)"),"");});
   return L.join("\r\n");}

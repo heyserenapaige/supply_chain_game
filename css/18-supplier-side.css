@@ -12,3 +12,40 @@
 #ccG>p,#ccG>.pq-note{margin:12px 0}
 @media (max-width:480px){#g-supcalc .tbl.pq-tbl{font-size:.8125rem}#g-supcalc .tbl.pq-tbl th,#g-supcalc .tbl.pq-tbl td{padding:var(--g2,8px) 3px}}
 @media (max-width:360px){#g-supcalc .tbl.pq-tbl{font-size:.75rem}#g-supcalc .tbl.pq-tbl th,#g-supcalc .tbl.pq-tbl td{padding:var(--g2,8px) 2px}}
+/* the textbook contracts block (C1): the table fits a phone by dropping the Order column below 400px (the cards above it give the orders that matter) */
+#g-chain .tbl.pq-tbl{display:table;width:100%}
+@media (max-width:480px){#g-chain .tbl.pq-tbl{font-size:.8125rem}#g-chain .tbl.pq-tbl th,#g-chain .tbl.pq-tbl td{padding:var(--g2,8px) 3px}}
+@media (max-width:400px){#g-chain .tbl.pq-tbl th:nth-child(2),#g-chain .tbl.pq-tbl td:nth-child(2){display:none}}
+@media (max-width:360px){#g-chain .tbl.pq-tbl{font-size:.75rem}#g-chain .tbl.pq-tbl th,#g-chain .tbl.pq-tbl td{padding:var(--g2,8px) 2px}}
+/* the Board room panel on the textbook contracts (C2): in the room's 24px rhythm, an empty slot takes no space, and its tables fit a phone like the Guide block's */
+.room>#tcB{margin:var(--g5) 0}
+#tcB:empty{display:none}
+#tcB>.pq{margin:0}
+#tcB .tbl.pq-tbl{display:table;width:100%}
+#tcB .pq-b h4{margin:16px 0 4px}
+@media (max-width:480px){#tcB .tbl.pq-tbl{font-size:.8125rem}#tcB .tbl.pq-tbl th,#tcB .tbl.pq-tbl td{padding:var(--g2,8px) 3px}}
+@media (max-width:400px){#tcB .tbl.pq-tbl th:nth-child(2),#tcB .tbl.pq-tbl td:nth-child(2){display:none}}
+@media (max-width:360px){#tcB .tbl.pq-tbl{font-size:.75rem}#tcB .tbl.pq-tbl th,#tcB .tbl.pq-tbl td{padding:var(--g2,8px) 2px}}
+/* the vendor-managed inventory block (C4a): its table fits the smallest phones like the other blocks' tables */
+#g-vmi .tbl.pq-tbl{display:table;width:100%}
+@media (max-width:480px){#g-vmi .tbl.pq-tbl{font-size:.8125rem}#g-vmi .tbl.pq-tbl th,#g-vmi .tbl.pq-tbl td{padding:var(--g2,8px) 3px}}
+@media (max-width:360px){#g-vmi .tbl.pq-tbl{font-size:.75rem}#g-vmi .tbl.pq-tbl th,#g-vmi .tbl.pq-tbl td{padding:var(--g2,8px) 2px}}
+/* the order-up-to block (O1): its chart scales to the card and its table fits the smallest phones */
+.ou-chart{margin:var(--g4,16px) 0}.ou-svg{display:block;width:100%;height:auto}
+#g-oup .tbl.pq-tbl{display:table;width:100%}
+@media (max-width:480px){#g-oup .tbl.pq-tbl{font-size:.8125rem}#g-oup .tbl.pq-tbl th,#g-oup .tbl.pq-tbl td{padding:var(--g2,8px) 3px}}
+@media (max-width:360px){#g-oup .tbl.pq-tbl{font-size:.75rem}#g-oup .tbl.pq-tbl th,#g-oup .tbl.pq-tbl td{padding:var(--g2,8px) 2px}}
+/* the practice problems card in the Board room (P1) */
+.probs .pr{border-top:1px solid var(--line);padding-top:var(--g4,16px);margin-top:var(--g4,16px)}.probs .pr h4{margin:0 0 var(--g2,8px);font-size:1rem}
+.probs .pr-q{margin:var(--g2,8px) 0 var(--g4,16px);padding-left:1.4rem}.probs .pr-q li{margin-bottom:4px}
+.probs .pr-sol summary{cursor:pointer;font-weight:700;color:var(--blue);min-height:44px;display:flex;align-items:center}.probs .pr-steps{padding-left:1.4rem}.probs .pr-steps li{margin-bottom:6px}.probs .pr-ans{margin:var(--g2,8px) 0 0;padding:var(--g2,8px) var(--g4,16px);background:var(--grid);border-radius:8px}
+.probs .pr-tabs{display:flex;flex-wrap:wrap;gap:var(--g2,8px);margin:var(--g2,8px) 0}.probs .pr-tabs .btn{min-height:44px}.probs .pr-tabs .btn.on{border-color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue);font-weight:700}
+/* the practice problems slot follows the room's 24px rhythm, like #worthB and #lensB */
+.room>#probB{margin:var(--g5) 0}
+#probB:empty{display:none}
+.probs .pr-copy{display:flex;flex-wrap:wrap;gap:var(--g2,8px);margin-top:var(--g2,8px)}.probs .pr-copy .btn{min-height:44px}.probs .pr-copied{min-height:1.4em;margin:var(--g4,16px) 0 0;color:var(--muted)}
+/* the yearly objective, debrief and challenge goals cards (Y1, Y2) */
+.card.obj .obj-goals{list-style:none;margin:var(--g2,8px) 0;padding:0}.card.obj .obj-goals li{padding:6px 0;border-top:1px solid var(--line)}.card.obj .obj-goals li.met b{color:var(--teal)}.card.obj .obj-goals li span{display:inline-block;width:1.4em}
+/* the Crossover's order-up-to panel (Production room) */
+.pol .pol-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--g2,8px);margin:var(--g2,8px) 0}.pol #polS{width:7rem;min-height:44px}.pol .pol-row .btn{min-height:44px}.pol .pol-t{margin-top:var(--g2,8px)}
+.pol .pol-adv{margin-top:var(--g4,16px)}.pol .pol-adv .btn{min-height:44px}

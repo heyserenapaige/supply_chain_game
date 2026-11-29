@@ -43,7 +43,7 @@ function committee(sel,y){
  */
 function drawCommittee(C,sel,y){
   const Bm=calcDesign([],y),Dm=calcDesign(sel,y);
-  [["C","#dcC"],["T","#dcT"]].forEach(([k,id],n)=>{
+  KEYS.map(k=>[k,"#dc"+k]).forEach(([k,id],n)=>{
     const host=$(id);if(!host)return;
     const base=C.analysts.map(a=>a.base[k]),now=C.analysts.map(a=>a.est[k]),B=Bm[k].mu,D=Dm[k].mu;
     const lo=0.6*B,hi=Math.max(1.9*B,Math.max(...now)*1.06),yb=0.74,yn=0.30;
@@ -69,19 +69,19 @@ function committeeHTML(C,sel,y){
   const tr=G.world.traits,tk=THEME_TAKES[G.world.themes[y]];let bu=0,be=0;
   tr.forEach((t,j)=>{if(t.b>tr[bu].b)bu=j;if(t.b<tr[be].b)be=j;});
   const f=v=>num(v,1);
-  const rows=C.analysts.map(a=>`<tr><td class="l">${a.name}</td><td>${f(a.base.C)}</td><td>${f(a.est.C)}</td><td>${f(a.base.T)}</td><td>${f(a.est.T)}</td></tr>`).join("");
-  const orows=C.opts.map(o=>`<tr><td class="l">${OPTS[o.i].n}${sel.includes(o.i)?' <span class="pill g">picked</span>':""}</td><td>${pctS(o.per[0].mean)} <span class="tag2">${pctS(o.per[0].lo)} to ${pctS(o.per[0].hi)}</span></td><td>${pctS(o.per[1].mean)} <span class="tag2">${pctS(o.per[1].lo)} to ${pctS(o.per[1].hi)}</span></td><td class="l"><span class="pill ${o.level==="agree"?"g":o.level==="mixed"?"a":"r"}">${o.level}</span></td></tr>`).join("");
+  const rows=C.analysts.map(a=>`<tr><td class="l">${a.name}</td>${KEYS.map(k=>`<td>${f(a.base[k])}</td><td>${f(a.est[k])}</td>`).join("")}</tr>`).join("");
+  const orows=C.opts.map(o=>`<tr><td class="l">${OPTS[o.i].n}${sel.includes(o.i)?' <span class="pill g">picked</span>':""}</td>${KEYS.map((k,ki)=>`<td>${pctS(o.per[ki].mean)} <span class="tag2">${pctS(o.per[ki].lo)} to ${pctS(o.per[ki].hi)}</span></td>`).join("")}<td class="l"><span class="pill ${o.level==="agree"?"g":o.level==="mixed"?"a":"r"}">${o.level}</span></td></tr>`).join("");
   return `<h3>Analyst committee</h3><p class="cap">The same six analysts you will meet in the forecasting room, giving their read before you commit. Their habits carry over: an upbeat analyst here is upbeat there. Where they disagree, the market is harder to read.</p>
     <div class="quotes"><p class="pf-qp">${peopleAvatar(peopleId(ANALYSTS[bu]),"smile",60)}<span class="pf-qt"><b>${ANALYSTS[bu]}</b> <span class="tag2">most upbeat</span><br>“${tk[0]}”</span></p><p class="pf-qp">${peopleAvatar(peopleId(ANALYSTS[be]),"concern",60)}<span class="pf-qt"><b>${ANALYSTS[be]}</b> <span class="tag2">most cautious</span><br>“${tk[1]}”</span></p></div>
     <div class="cgrid"><section class="csec"><h4 class="sub4">Where the analysts put demand</h4>
     <p class="tag2">Each dot is one analyst. The top row is the market without options; the bottom row is with your picks, on the same scale. As you add options, watch the dots shift right (more demand) and spread out (more uncertainty).</p>
-    <div class="plot" id="dcC"></div><div class="plot" id="dcT"></div>
+    ${KEYS.map(k=>`<div class="plot" id="dc${k}"></div>`).join("")}
     <p class="note" id="dcNote" style="margin-top:6px">${KEYS.map(k=>{const cs=C.cons[k],dm=cs.base>0?cs.est/cs.base-1:0;return `<b>${NAME[k]}:</b> consensus ${f(cs.est)}k with your picks against ${f(cs.base)}k without (${pctS(dm)}); spread ${f(cs.sdEst)}k against ${f(cs.sdBase)}k.`;}).join("<br>")}</p></section><section class="csec">
     <h4 class="sub4">Estimated monthly demand (thousand)</h4><p class="tag2">Without options, and with your current picks.</p>
-    <div class="scroll"><table class="tbl"><tr><th class="l">Analyst</th><th>Commuter: base</th><th>Commuter: now</th><th>Trail: base</th><th>Trail: now</th></tr>${rows}
-      <tr class="gmrow"><td class="l">Consensus</td><td>${f(C.cons.C.base)}</td><td>${f(C.cons.C.est)}</td><td>${f(C.cons.T.base)}</td><td>${f(C.cons.T.est)}</td></tr>
-      <tr><td class="l">Spread (std. dev.)</td><td>${f(C.cons.C.sdBase)}</td><td>${f(C.cons.C.sdEst)}</td><td>${f(C.cons.T.sdBase)}</td><td>${f(C.cons.T.sdEst)}</td></tr></table></div></section><section class="csec">
+    <div class="scroll"><table class="tbl"><tr><th class="l">Analyst</th>${KEYS.map(k=>`<th>${NAME[k]}: base</th><th>${NAME[k]}: now</th>`).join("")}</tr>${rows}
+      <tr class="gmrow"><td class="l">Consensus</td>${KEYS.map(k=>`<td>${f(C.cons[k].base)}</td><td>${f(C.cons[k].est)}</td>`).join("")}</tr>
+      <tr><td class="l">Spread (std. dev.)</td>${KEYS.map(k=>`<td>${f(C.cons[k].sdBase)}</td><td>${f(C.cons[k].sdEst)}</td>`).join("")}</tr></table></div></section><section class="csec">
     <h4 class="sub4">Their read on each option this year</h4><p class="tag2">The demand lift each option would add. The range runs from the lowest to the highest analyst.</p>
-    <div class="scroll"><table class="tbl"><tr><th class="l">Option</th><th>Commuter<span class="model">Parkway</span></th><th>Trail<span class="model">Canton</span></th><th>Analysts</th></tr>${orows}</table></div></section></div>`;
+    <div class="scroll"><table class="tbl"><tr><th class="l">Option</th>${KEYS.map(k=>`<th>${NAME[k]}<span class="model">${MODEL[k]}</span></th>`).join("")}<th>Analysts</th></tr>${orows}</table></div></section></div>`;
 }
 

@@ -38,3 +38,6 @@
 .wo-all>summary{cursor:pointer;color:var(--blue);font-weight:600;min-height:36px;display:flex;align-items:center}
 .wo-all>summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
 @media (max-width:480px){#worthBody .tbl{font-size:.8125rem}#worthBody .tbl th,#worthBody .tbl td{padding:var(--g2) 3px}.wo-body{padding:var(--g3)}.wo-verdict{padding:var(--g3)}}
+
+/* with three products the bike buttons may not fit in one row on a narrow screen: let them wrap */
+.wo-seg{flex-wrap:wrap;max-width:100%}

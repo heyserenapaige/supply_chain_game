@@ -9,6 +9,7 @@ function rDesign(){
   const y=G.y;
   view.innerHTML=`<div class="room"><h2>Year ${y+1} · Design room</h2>
     <p class="lead">This year's menu has ${G.menu.length} options. Pick up to ${MAXOPT} for both bikes. Each lifts demand and price, adds cost and usually makes demand harder to predict. The cards show advertised lifts; the table on the right shows what to expect this year after market, novelty and overlap effects, and the analyst committee gives its own read beside it. Some options carry a trait (bulky, compact or quality risk), shown under the chips.</p>
+    ${objOn()?objDesignHTML(y):""}
     <div class="card" id="lessons" hidden></div>
     <div class="card" id="mkt"></div>
     <div class="split"><div class="opts" id="opts"></div>
@@ -46,11 +47,11 @@ function rebuildYearDerived(){applyYearSuppliers(G.opts,G.y);G.L=realized(G.D,W(
 function lockDesign(){
   const y=G.y;
   G.optHist[y]=G.opts.slice();G.D=calcDesign(G.opts,y);rebuildYearDerived();
-  const an={C:[],T:[]};
+  const an=perKey(()=>[]);
   KEYS.forEach(k=>{for(let i=0;i<6;i++)an[k].push(Math.round(G.L[k]*(1+G.world.bias+G.world.traits[i].b+0.07*W().common[k]+SD_EST[k]*G.world.traits[i].nm*W().an[k][i])*10)/10);});
-  G.an=an;G.cons={C:+(an.C.reduce((a,b)=>a+b,0)/6).toFixed(1),T:+(an.T.reduce((a,b)=>a+b,0)/6).toFixed(1)};
-  G.sig={C:G.L.C*(1+0.06*W().sig.C),T:G.L.T*(1+0.06*W().sig.T)};
-  G.fc={C:G.cons.C,T:G.cons.T};G.phase="forecast";render();
+  G.an=an;G.cons=perKey(k=>+(an[k].reduce((a,b)=>a+b,0)/6).toFixed(1));
+  G.sig=perKey(k=>G.L[k]*(1+0.06*W().sig[k]));
+  G.fc=perKey(k=>G.cons[k]);G.phase="forecast";render();
 }
 /**
  * Redraws everything that depends on the current option selection: card states (selected, disabled once MAXOPT are chosen), per-card
@@ -71,20 +72,20 @@ function updDesign(){
     $("#sx"+i).innerHTML=ex;});
   $("#comm").innerHTML=committeeHTML(COM,G.opts,y);drawCommittee(COM,G.opts,y);poolRender();
   const mp=supplyFor(G.opts,y).minPrem,mpB=supplyFor([],y).minPrem;
-  const row=(l,f)=>`<tr><td class="l">${l}</td><td>${f("C")}</td><td>${f("T")}</td></tr>`;
+  const row=(l,f)=>`<tr><td class="l">${l}</td>${KEYS.map(k=>`<td>${f(k)}</td>`).join("")}</tr>`;
   const w=(a,b,fm)=>fm(a)+(Math.abs(a-b)>1e-9?` <span class="tag2">(base ${fm(b)})</span>`:"");
   // Director Track: leftovers clear at a price that falls with the size of the pile (62% of list price for a small pile, 32% for a big one), less with a salvage option
   const clearTxt=k=>{const a=clearRange(k,D),b=clearRange(k,B),f=r=>"$"+num(r.hi)+" falling to $"+num(r.lo);return f(a)+((Math.abs(a.hi-b.hi)>1e-9||Math.abs(a.lo-b.lo)>1e-9)?` <span class="tag2">(base ${f(b)})</span>`:"");};
-  $("#dsum").innerHTML=`<tr><th class="l"></th><th>Commuter<span class="model">Parkway</span></th><th>Trail<span class="model">Canton</span></th></tr>`+
+  $("#dsum").innerHTML=`<tr><th class="l"></th>${KEYS.map(k=>`<th>${NAME[k]}<span class="model">${MODEL[k]}</span></th>`).join("")}</tr>`+
    row("Price",k=>w(D[k].Pl,B[k].Pl,v=>"$"+num(v)))+row("Unit cost, cheapest available supplier",k=>w(D[k].c+mp,B[k].c+mpB,v=>"$"+num(v)))+
-   row("Margin per bike"+(KEYS.some(k=>D[k].ret>0)?" (after returns)":""),k=>w(D[k].P-D[k].c-mp,B[k].P-B[k].c-mpB,v=>"$"+num(v)))+row(G.act?"Clearance price for leftovers (falls as the pile grows)":"Clearance price for leftovers",G.act?clearTxt:k=>w(D[k].M,B[k].M,v=>"$"+num(v)))+(KEYS.some(k=>D[k].ret>0)?row("Returns and warranty per bike sold",k=>w(D[k].ret,B[k].ret,v=>"$"+num(v))):"")+(Math.abs(D.C.hm-1)>0.001?row("Holding cost per bike per month",k=>w(D[k].h,B[k].h,v=>"$"+num(v,2))):"")+
+   row("Margin per bike"+(KEYS.some(k=>D[k].ret>0)?" (after returns)":""),k=>w(D[k].P-D[k].c-mp,B[k].P-B[k].c-mpB,v=>"$"+num(v)))+row(G.act?"Clearance price for leftovers (falls as the pile grows)":"Clearance price for leftovers",G.act?clearTxt:k=>w(D[k].M,B[k].M,v=>"$"+num(v)))+(KEYS.some(k=>D[k].ret>0)?row("Returns and warranty per bike sold",k=>w(D[k].ret,B[k].ret,v=>"$"+num(v))):"")+(Math.abs(D[KEYS[0]].hm-1)>0.001?row("Holding cost per bike per month",k=>w(D[k].h,B[k].h,v=>"$"+num(v,2))):"")+
    row("Expected demand (k/month)",k=>w(D[k].mu,B[k].mu,v=>num(v,1)))+row("Typical forecast error",k=>w(D[k].cv,B[k].cv,v=>"±"+pc(v,0)));
-  $("#dchips").innerHTML=`<span class="chip">${G.opts.length} of ${MAXOPT} options</span><span class="chip">Season demand: ${num(D.C.mu*6)}k Commuter, ${num(D.T.mu*6)}k Trail</span>`;
+  $("#dchips").innerHTML=`<span class="chip">${G.opts.length} of ${MAXOPT} options</span><span class="chip">Season demand: ${KEYS.map(k=>num(D[k].mu*6)+"k "+NAME[k]).join(", ")}</span>`;
   $("#deff").innerHTML=effectLines(G.opts,y).map(x=>`<div class="callout c-${x.t}"><b>${x.t==="bad"?"⚠ ":x.t==="warn"?"▲ ":"✓ "}${x.k}:</b> ${x.x}</div>`).join("");
   const cd=$("#coachD");cd.hidden=!(G.cfg.help>=1);
   if((G.cfg.help>=1)){
     const a=benchD(D,G.opts,y),b=benchD(B,[],y);
-    const pa=a[0].profit+a[1].profit,pb=b[0].profit+b[1].profit,cr=k=>critRatio(k,D,mp);
-    cd.innerHTML=`<div class="coach">${peopleCoach(`<b>Coach.</b> Rough benchmark profit if you could supply a steady rate at the cheapest cost: <b>${M$(pa)}</b> with these options vs <b>${M$(pb)}</b> with none (${pa>=pb?"+":"−"}${M$(Math.abs(pa-pb))}). Critical ratios: Commuter ${pc(cr("C"))}, Trail ${pc(cr("T"))}. Above 50% means supply a bit more than demand; below means a bit less.`)}</div>`;}
+    const pa=a.reduce((s,x)=>s+x.profit,0),pb=b.reduce((s,x)=>s+x.profit,0),cr=k=>critRatio(k,D,mp);
+    cd.innerHTML=`<div class="coach">${peopleCoach(`<b>Coach.</b> Rough benchmark profit if you could supply a steady rate at the cheapest cost: <b>${M$(pa)}</b> with these options vs <b>${M$(pb)}</b> with none (${pa>=pb?"+":"−"}${M$(Math.abs(pa-pb))}). Critical ratios: ${KEYS.map(k=>NAME[k]+" "+pc(cr(k))).join(", ")}. Above 50% means supply a bit more than demand; below means a bit less.`)}</div>`;}
 }
 

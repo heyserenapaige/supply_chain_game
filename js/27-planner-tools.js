@@ -57,14 +57,13 @@ function helpDesign(){
     <table class="tbl"><tr><th class="l">Rank</th><th class="l">Options</th><th>Benchmark profit</th><th>vs no options</th><th class="l">Supply effects</th></tr>
     ${show.map(s=>`<tr class="${s.r.key===key?"best":""}"><td class="l">#${s.i+1}</td><td class="l">${s.r.names}${s.r.key===key?" <span class='pill g'>your pick</span>":""}</td><td>${M$(s.r.profit)}</td><td>${s.r.profit>=none.profit?"+":"−"}${M$(Math.abs(s.r.profit-none.profit))}</td><td class="l tag2">${s.r.eff}</td></tr>`).join("")}</table>
     <p class="note" style="margin-top:8px">${pos>=0?`Your selection ranks #${pos+1} of ${rows.length}. `:""}Gaps of a few hundred thousand dollars are within the noise of a real year.</p></div>
-    <div class="two"><div class="card"><h3>Commuter: profit by monthly supply rate</h3><div class="plot" id="hdC"></div></div>
-    <div class="card"><h3>Trail: profit by monthly supply rate</h3><div class="plot" id="hdT"></div></div></div>
+    <div class="two">${KEYS.map(k=>`<div class="card"><h3>${NAME[k]}: profit by monthly supply rate</h3><div class="plot" id="hd${k}"></div></div>`).join("\n    ")}</div>
     <div class="card"><h3 class="pf-h pf-h2">${peopleAvatar("rosa","smile")}Planner: rules of thumb</h3><p class="cap">The textbook rate ignores holding cost, so the simulated best rate is usually a bit lower.</p><table class="tbl" id="hdR"></table></div>`;
   let t='<tr><th class="l">Bike</th><th>Profit per bike sold</th><th>Loss per leftover bike</th><th>Critical ratio</th><th>Textbook rate</th><th>Best steady rate</th><th>Expected demand</th></tr>';
   KEYS.forEach(k=>{
     const rmax=D[k].mu*(1+2.5*D[k].cv),cur=benchCurveG(D[k].P,D[k].c+mp,clearUnit(k,D),D[k].h,D[k].mu,D[k].cv,rmax,50),bas=benchCurveG(B[k].P,B[k].c+mpB,clearUnit(k,B),B[k].h,B[k].mu,B[k].cv,Math.max(rmax,B[k].mu*(1+2.5*B[k].cv)),50);
     const all=cur.concat(bas).map(p=>p[1]),lo=Math.min(...all),hi=Math.max(...all),pad=(hi-lo)*0.08||0.5,bc=bestPt(cur),bb=bestPt(bas);
-    plot($(k==="C"?"#hdC":"#hdT"),{x:[0,Math.max(rmax,bas[bas.length-1][0])],y:[Math.min(lo-pad,0),hi+pad],h:260,xLabel:"Monthly supply rate (thousand bikes)",yLabel:"Expected profit ($ million)",yFmt:v=>axM(v,0),yFmtW:60,aria:"Benchmark profit by supply rate, "+NAME[k],
+    plot($("#hd"+k),{x:[0,Math.max(rmax,bas[bas.length-1][0])],y:[Math.min(lo-pad,0),hi+pad],h:260,xLabel:"Monthly supply rate (thousand bikes)",yLabel:"Expected profit ($ million)",yFmt:v=>axM(v,0),yFmtW:60,aria:"Benchmark profit by supply rate, "+NAME[k],
       series:[{type:"line",pts:bas,color:"var(--muted)",dash:"6 4",w:2},{type:"line",pts:cur,color:"var(--blue)"},
         {type:"vline",pts:[[D[k].mu,Math.min(lo-pad,0)],[D[k].mu,hi+pad]],color:"var(--amber)",dash:"4 4",w:1.5},
         {type:"dot",pts:[[bc[0],bc[1]]],color:"var(--teal)",r:7},{type:"dot",pts:[[bb[0],bb[1]]],color:"var(--muted)",r:5}],
@@ -118,13 +117,16 @@ let ZMC=null;
  * mean 0, sd 1) and monthly-noise draws. A fixed seed (4242) and a cache keyed by sample size mean every plan is judged on the SAME draws
  * (common random numbers), so comparisons between plans are not blurred by sampling luck.
  */
+/** The Planner's flat parameter list, as the hindsight search and the Planner's optimiser use it: for each supplier first the in-season rate of every bike (in KEYS order), then the build-ahead rate of every bike, so 2 x (number of bikes) numbers per supplier. pIdx(i,g,ki) is where supplier i's number for bike number ki lives, g = 0 in season and g = 1 build-ahead; pSize() is the length. For two bikes these are the familiar 4*i + 0, 1, 2, 3 and 16. */
+const pIdx=(i,g,ki)=>2*KEYS.length*i+g*KEYS.length+ki,pSize=()=>SUPS.length*2*KEYS.length;
 function zmc(N){
-  if(ZMC&&ZMC.N===N)return ZMC;
+  if(ZMC&&ZMC.N===N&&ZMC.keys===KEYS.join())return ZMC;   // the draws depend on the products in play, so a game with another set needs its own
   // Fixed seed 4242 makes results repeatable. Antithetic pairs (a and -a) are then re-standardised to mean 0, sd 1.
-  const r=mulberry(4242),half=N/2,zl={C:new Float64Array(N),T:new Float64Array(N)},ze={C:new Float64Array(N*12),T:new Float64Array(N*12)};
-  KEYS.forEach(k=>{for(let i=0;i<half;i++){const a=normal(r);zl[k][i]=a;zl[k][i+half]=-a;}stdz(zl[k]);for(let j=0;j<N*12;j++)ze[k][j]=normal(r);});
+  const r=mulberry(4242),half=N/2,zl=perKey(()=>new Float64Array(N)),ze=perKey(()=>new Float64Array(N*12));
+  KEYS.forEach(k=>{const rk=PROD[k].own?mulberry(4242+hashStr(k)):r;   // a product with its own stream draws from it, so the two bikes' draws are the same with or without it
+    for(let i=0;i<half;i++){const a=normal(rk);zl[k][i]=a;zl[k][i+half]=-a;}stdz(zl[k]);for(let j=0;j<N*12;j++)ze[k][j]=normal(rk);});
   const su=new Float64Array(N*64);for(let j=0;j<su.length;j++)su[j]=r();   // late-batch draws, one per batch per simulated year
-  return ZMC={N,zl,ze,su};
+  return ZMC={N,zl,ze,su,keys:KEYS.join()};
 }
 /**
  * The planner's belief about each bike's true demand level right now, as {mean, sd}.
@@ -136,9 +138,9 @@ function posterior(){
   KEYS.forEach(k=>{
     // Prior sd s0 = FC_ERR x forecast (study-based forecasts are tighter). F0 trims the forecast by FC_BIAS unless a study was adopted.
     const D=G.D[k],F=G.fc[k];let s0=FC_ERR*F;if(G.insAdopted&&G.ins)s0=Math.min(s0,1.15*G.ins.sdPlan*F);
-    const obs=G.hist.filter(h=>inSeason(h.m)).map(h=>h.dem[k]);const F0=F*(1-((G.insAdopted&&G.ins)?0:FC_BIAS));let mean=F0,sd=s0;
+    const obs=G.hist.filter(h=>sellsIn(k,h.m)).map(h=>h.dem[k]);const F0=F*(1-((G.insAdopted&&G.ins)?0:FC_BIAS));let mean=F0,sd=s0;
     // Update with observed in-season months: each month is a noisy reading (6% / sqrt(n)) of the true level; combine by precision (1/variance).
-    if(obs.length){const yb=obs.reduce((a,b)=>a+b,0)/obs.length,so=Math.max(0.01*yb,0.06*yb/Math.sqrt(obs.length)),w0=1/(s0*s0),w1=1/(so*so);mean=(F0*w0+yb*w1)/(w0+w1);sd=Math.sqrt(1/(w0+w1));}
+    if(obs.length){const yb=obs.reduce((a,b)=>a+b,0)/obs.length,so=Math.max(0.01*yb,(PROD[k].noise||0.06)*yb/Math.sqrt(obs.length)),w0=1/(s0*s0),w1=1/(so*so);mean=(F0*w0+yb*w1)/(w0+w1);sd=Math.sqrt(1/(w0+w1));}
     out[k]={mean,sd};});
   return out;
 }
@@ -152,36 +154,48 @@ function posterior(){
  */
 function evalFuture(prod,N,evx){
   // Common random numbers: every plan is judged on the same draws Z, so differences between plans are real, not sampling luck.
-  const Z=zmc(N),D=G.D,m0=G.m,post=posterior(),cmn=G.cmin||{C:G.D.C.c,T:G.D.T.c};
-  const rec={C:new Float64Array(12),T:new Float64Array(12)},cg={C:new Float64Array(12),T:new Float64Array(12)};
+  const Z=zmc(N),D=G.D,m0=G.m,post=posterior(),cmn=G.cmin||perKey(k=>G.D[k].c);
+  const rec=perKey(()=>new Float64Array(12)),cg=perKey(()=>new Float64Array(12));
   const defIn=evx?G.defLots.map(a=>a?a.slice():a):G.defLots;   // with an event, strike delays are written to a private copy
   const av=actView(evx),sb=[],sidx={};
+  const bbS=tbOn()?tbSuppliers():[],rsS=tbOn()&&G.act.contract.some(c=>c&&c.type==="rs"),need=bbS.length>0||rsS,capI=Object.assign({},need&&G.acc.recS?G.acc.recS:{});   // buyback or revenue share: what each supplier has sold you so far, and will sell you in this plan (the most that can be returned; the weights of a revenue share's cut)
   for(let t=m0;t<12;t++){const lots=monthLots(t,prod,evx||null,defIn,evx?defIn:null,av),norm=[];
+    if(need)lots.forEach(l=>{capI[l.i+l.k]=(capI[l.i+l.k]||0)+l.q;});
     lots.forEach(l=>{if(l.sl>0&&t+1<=11){const key=l.i+"|"+t;if(!(key in sidx))sidx[key]=Object.keys(sidx).length;sb.push({k:l.k,t,q:l.q,c:l.c,c1:l.c0+((av&&av.shock&&t+1>=av.shock.t0)?shockSurch(av):0),p:l.sl,u:sidx[key]});}else norm.push(l);});   // one draw per shipment: both bikes of a shipment slip together
     KEYS.forEach(k=>{const x=lotTotals(norm,k);rec[k][t]=x.q;cg[k][t]=x.c;});}
-  const rN={C:new Float64Array(12),T:new Float64Array(12)},cN={C:new Float64Array(12),T:new Float64Array(12)};   // arrivals in one simulated year once late batches are drawn
-  const clr={C:clearFn("C"),T:clearFn("T")},fx={C:[],T:[]};KEYS.forEach(k=>{for(let t=0;t<12;t++){fx[k][t]=actFx(k,t);if(evx)fx[k][t].dm*=eventDm(evx,k,t);}});   // committed sales and price moves (plus the event, when asked)
+  const rN=perKey(()=>new Float64Array(12)),cN=perKey(()=>new Float64Array(12));   // arrivals in one simulated year once late batches are drawn
+  const clr=perKey(k=>(PROD[k].policy&&G.y<3)?(q=>q*costOf(k,PROD[k].onlyAt)):clearFn(k)),fx=perKey(()=>[]);KEYS.forEach(k=>{for(let t=0;t<12;t++){fx[k][t]=actFx(k,t);if(evx)fx[k][t].dm*=eventDm(evx,k,t);}});   // committed sales and price moves (plus the event, when asked)
   // If the clock has not started, sign-up fees for suppliers that will be used are still to come.
+  // Returns at the season-end stop, assumed made as a sensible player would: every leftover bike up to what each contract supplier sold you, the supplier paying most first. The player's forecast, not the true demand, still drives the plan.
+  const bl=perKey(()=>[]);if(bbS.length)KEYS.forEach(k=>{bl[k]=bbS.map(i=>({b:G.act.contract[i].t[k].b,cap:capI[i+k]||0})).sort((x,y)=>y.b-x.b);});
+  const rsc=perKey(()=>0);if(rsS)KEYS.forEach(k=>{let tot=0;SUPS.forEach((s,i)=>{tot+=capI[i+k]||0;});if(tot>1e-9)G.act.contract.forEach((c,i)=>{if(c&&c.type==="rs"&&c.t&&c.t[k])rsc[k]+=(1-c.t[k].phi)*((capI[i+k]||0)/tot);});});   // the share of each bike's revenue that goes to revenue-share suppliers
+  // The products the order-up-to policy runs are simulated with the policy itself: each month it orders up to its level, as far as Local Assembly has capacity free under THIS plan.
+  const PFREE=[],SLEV=perKey(k=>PROD[k].policy?polLevel(k):0);if(polOn())for(let t=m0;t<12;t++)PFREE[t]=localFreeFor(prod,t);
   let setupNew=0;
-  if(!G.clock)SUPS.forEach((s,i)=>{if(prod[i].C.some(x=>x>0)||prod[i].T.some(x=>x>0))setupNew+=s.K;});
-  const runNew=batchOn()?runCost(prod)-(G.led.run||0):0;   // setup cost of the runs in this plan that is not in the ledger yet
-  const cc0=contractCosts(prod,G.act),base=profitToDate()-setupNew-runNew-(G.clock?0:cc0.fee+cc0.fin)-cc0.forfeit-cc0.short+cc0.rebate,prof=new Float64Array(N),left=[0,0],lost=[0,0];let s1=0,s2=0,loss=0,fail=0;
+  if(!G.clock)SUPS.forEach((s,i)=>{if(KEYS.some(k=>prod[i][k].some(x=>x>0)))setupNew+=s.K;});
+  const runNew=batchOn()?runCost(prod)+RUN.S*spotRuns(G.act,prod)-(G.led.run||0):0;   // setup cost of the runs in this plan that is not in the ledger yet
+  const cc0=contractCosts(prod,G.act),base=profitToDate()-setupNew-runNew-(G.clock?0:cc0.fee+cc0.fin)-cc0.forfeit-cc0.short+cc0.rebate,prof=new Float64Array(N),left=KEYS.map(()=>0),lost=KEYS.map(()=>0);let s1=0,s2=0,loss=0,fail=0;
   for(let n=0;n<N;n++){
     let p=base,perf=0,R=rec,Cg=cg;
     if(sb.length){R=rN;Cg=cN;KEYS.forEach(k=>{rN[k].set(rec[k]);cN[k].set(cg[k]);});for(let b=0;b<sb.length;b++){const x=sb[b],late=Z.su[n*64+x.u]<x.p,tt=late?x.t+1:x.t;rN[x.k][tt]+=x.q;cN[x.k][tt]+=x.q*(late?x.c1:x.c);}}
     KEYS.forEach((k,ki)=>{
       // One simulated year per n: draw the demand level L from the posterior (floored at 35% of expectation), then run the remaining months with 6% monthly noise.
-      const L=Math.max(DEMAND_FLOOR*D[k].mu,post[k].mean+post[k].sd*Z.zl[k][n]),q=D[k];let inv=G.inv[k],dsum=G.acc.dem0?G.acc.dem0[k]:G.acc.dem[k];
+      const L=Math.max(DEMAND_FLOOR*D[k].mu,post[k].mean+post[k].sd*Z.zl[k][n]),q=D[k];let inv=G.inv[k],dsum=G.acc.dem0?G.acc.dem0[k]:G.acc.dem[k],rvk=rsS?(G.acc.rev&&G.acc.rev[k]||0):0;
+      const pol=PROD[k].policy,nz=PROD[k].noise||0.06;
       for(let t=m0;t<12;t++){
-        const d0=inSeason(t)?Math.max(0,L*(1+0.06*Z.ze[k][n*12+t])):0,d=d0*fx[k][t].dm,sm=sellMonth(inv,R[k][t],d),s=sm.sold;
-        p+=q.P*fx[k][t].pm*s-Cg[k][t];inv=sm.inv;p-=q.h*inv;lost[ki]+=sm.lost;dsum+=d0;}
+        let arr=R[k][t],cst=Cg[k][t];
+        if(pol){arr=SUPS[PROD[k].onlyAt].blocked?0:Math.floor(Math.min(Math.max(0,SLEV[k]-inv),PFREE[t])*10+1e-9)/10;cst=arr*costOf(k,PROD[k].onlyAt);}
+        const d0=sellsIn(k,t)?Math.max(0,L*(1+nz*Z.ze[k][n*12+t])):0,d=d0*fx[k][t].dm,sm=sellMonth(inv,arr,d),s=sm.sold;
+        p+=q.P*fx[k][t].pm*s-cst;if(rsS)rvk+=q.P*fx[k][t].pm*s;inv=sm.inv;p-=q.h*inv;lost[ki]+=sm.lost;dsum+=d0;}
       // Year-end clearance of leftovers. perf accumulates THIS draw's hindsight potential: margin on all demand at the cheapest cost.
-      p+=clr[k](inv);left[ki]+=inv;perf+=(q.P-cmn[k])*dsum;});
+      let rr=0,rv=0,lf=inv;for(const o of bl[k]){const tk=Math.min(lf,o.cap);if(tk>0){lf-=tk;rr+=tk;rv+=tk*o.b;}}   // bikes returned to a supplier: paid at the buyback price and not held through October to December
+      const lo_=rv+clr[k](inv-rr);p+=lo_+q.h*rr*OFF.months;if(rsS)p-=rsc[k]*(rvk+clr[k](inv-rr));left[ki]+=inv;   // the supplier's cut of this bike's sales and leftover revenue, paid at the year close
+      perf+=(q.P-cmn[k])*dsum;});
     // pFail uses the board's own test: a loss, or profit under FAIL_RATIO of this draw's hindsight potential.
     prof[n]=p;s1+=p;s2+=p*p;if(p<0)loss++;if(p<0||p<FAIL_RATIO*perf)fail++;
   }
   const mean=s1/N,sorted=Float64Array.from(prof).sort();
-  return {mean,sd:Math.sqrt(Math.max(0,s2/N-mean*mean)),pLoss:loss/N,pFail:fail/N,p10:sorted[Math.floor(N*0.1)],p90:sorted[Math.floor(N*0.9)],profits:prof,left:[left[0]/N,left[1]/N],lost:[lost[0]/N,lost[1]/N]};
+  return {mean,sd:Math.sqrt(Math.max(0,s2/N-mean*mean)),pLoss:loss/N,pFail:fail/N,p10:sorted[Math.floor(N*0.1)],p90:sorted[Math.floor(N*0.9)],profits:prof,left:left.map(x=>x/N),lost:lost.map(x=>x/N)};
 }
 /**
  * Every combination of two or more available (unblocked) suppliers that the schedule search will try (all suppliers if fewer than two are available).
@@ -201,36 +215,52 @@ const setName=s=>s.map(i=>SUPS[i].n).join(" + ");
  * @param {number[]} set - supplier indices. @param {number} N - simulated years per evaluation.
  * @returns {{set,t0,rate,prod,win}} the plan as rates, a full production grid, and each supplier's window.
  */
+/** Switches for the schedule search. spec: with the run setting on, also try the SPECIALISE move (see optimizeSched). It exists so a test can compare the search with and without the move. */
+const PLAN_OPT={spec:true};
 function optimizeSched(set,N){
   const t0=SUPS.map(s=>Math.max(0,3-s.L)),hiM=SUPS.map(s=>8-s.L),win=SUPS.map((s,i)=>[t0[i],hiM[i]]);
-  const prod=SUPS.map(()=>({C:new Array(12).fill(0),T:new Array(12).fill(0)})),rate=SUPS.map(()=>({C:0,T:0,pC:0,pT:0}));
+  // rate[i] holds supplier i's in-season rate for each bike (named by its key) and its build-ahead rate (named "p" + key): C, T, pC, pT today.
+  const PK=KEYS.filter(k=>!PROD[k].policy);   // the products the schedule search plans (not the ones the order-up-to policy orders)
+  const prod=SUPS.map(()=>perKey(()=>new Array(12).fill(0))),rate=SUPS.map(()=>Object.fromEntries([...KEYS.map(k=>[k,0]),...KEYS.map(k=>["p"+k,0])]));
   const cyc=SUPS.map(()=>1);   // months between runs at each supplier (1 = every month). Only searched when runs have a setup cost: a longer gap means fewer, bigger runs
-  const paint=()=>SUPS.forEach((s,i)=>{for(let t=0;t<12;t++){let c=0,tt=0;
-    if(set.includes(i)){if(t>=t0[i]&&t<=hiM[i]){if((t-t0[i])%cyc[i]===0){c=rate[i].C;tt=rate[i].T;}}else if(t<t0[i]){if(t%cyc[i]===0){c=rate[i].pC;tt=rate[i].pT;}}}
-    prod[i].C[t]=c;prod[i].T[t]=tt;}});
+  const paint=()=>SUPS.forEach((s,i)=>{for(let t=0;t<12;t++){const v=KEYS.map(()=>0);
+    if(set.includes(i)){if(t>=t0[i]&&t<=hiM[i]){if((t-t0[i])%cyc[i]===0)KEYS.forEach((k,ki)=>{v[ki]=rate[i][k];});}else if(t<t0[i]){if(t%cyc[i]===0)KEYS.forEach((k,ki)=>{v[ki]=rate[i]["p"+k];});}}
+    KEYS.forEach((k,ki)=>{prod[i][k][t]=v[ki];});}});
   // Starting point: forecast demand spread across the chosen suppliers in proportion to capacity.
-  const capSum=set.reduce((a,i)=>a+capPlan(i),0),sc=Math.min(1,capSum/(G.fc.C+G.fc.T+1e-9));
-  set.forEach(i=>{const w=capPlan(i)/capSum;rate[i].C=Math.round(G.fc.C*sc*w);rate[i].T=Math.round(G.fc.T*sc*w);});
+  const capSum=set.reduce((a,i)=>a+capPlan(i),0),sc=Math.min(1,capSum/(PK.reduce((a,k)=>a+G.fc[k],0)+1e-9));
+  set.forEach(i=>{const w=capPlan(i)/capSum;PK.forEach(k=>{rate[i][k]=Math.round(G.fc[k]*sc*w);});});
   const f=()=>{paint();return evalFuture(prod,N).mean;};
   let best=f();
-  // Decision variables: [supplier, bike being changed, the other bike]. Build-ahead variables exist only for suppliers with months before their window.
-  // The capacity limit is shared, so each rate is capped at capacity minus the other bike's rate.
-  const vars=[];set.forEach(i=>{vars.push([i,"C","T"],[i,"T","C"]);if(t0[i]>0)vars.push([i,"pC","pT"],[i,"pT","pC"]);});
-  for(let pass=0;pass<3;pass++){
+  // Decision variables: [supplier, the rate being changed, the other bikes' rates in the same group]. Build-ahead variables exist only for suppliers with months before their window.
+  // The capacity limit is shared, so each rate is capped at capacity minus the other bikes' rates. The order is the bikes in KEYS order, in season first and then build-ahead.
+  const vars=[];set.forEach(i=>{PK.forEach(k=>vars.push([i,k,KEYS.filter(x=>x!==k)]));if(t0[i]>0)PK.forEach(k=>vars.push([i,"p"+k,KEYS.filter(x=>x!==k).map(x=>"p"+x)]));});
+  const descend=()=>{for(let pass=0;pass<3;pass++){
     let imp=false;
     if(batchOn())for(const i of set)for(const v of [1,2,3]){   // try producing every month, every second or every third month, scaling each run so the same bikes are made
       if(v===cyc[i])continue;const was=cyc[i],old=Object.assign({},rate[i]),sc=v/was;
-      cyc[i]=v;rate[i].C=Math.min(rateMaxFor(i,0),Math.round(old.C*sc));rate[i].T=Math.min(rateMaxFor(i,rate[i].C),Math.round(old.T*sc));rate[i].pC=Math.min(rateMaxFor(i,0),Math.round(old.pC*sc));rate[i].pT=Math.min(rateMaxFor(i,rate[i].pC),Math.round(old.pT*sc));
+      cyc[i]=v;[KEYS,KEYS.map(k=>"p"+k)].forEach(names=>{const done=[];names.forEach(nm=>{rate[i][nm]=Math.min(rateMaxFor(i,done.slice()),Math.round(old[nm]*sc));done.push(rate[i][nm]);});});
       const p=f();if(p>best+1e-6){best=p;imp=true;}else{cyc[i]=was;Object.assign(rate[i],old);}
     }
     for(const [i,k,o] of vars){
-      const hi=Math.max(0,Math.floor(batchOn()?rateMaxFor(i,rate[i][o]):capOf(i)-rate[i][o])),step=k[0]==="p"?2:1;let bv=rate[i][k],bp=best;
+      const oth=o.map(x=>rate[i][x]),hi=Math.max(0,Math.floor(batchOn()?rateMaxFor(i,oth):capOf(i)-oth.reduce((a,x)=>a+x,0))),step=KEYS.includes(k)?1:2;let bv=rate[i][k],bp=best;
       for(let v=0;v<=hi;v+=step){rate[i][k]=v;const p=f();if(p>bp+1e-6){bp=p;bv=v;}}
       rate[i][k]=bv;if(bp>best+1e-6){best=bp;imp=true;}
     }
     if(!imp)break;
-  }
-  paint();return Object.assign({set,t0,rate:rate.map(r=>({C:r.C,T:r.T,pC:r.pC,pT:r.pT})),prod:prod.map(p=>({C:p.C.slice(),T:p.T.slice()})),win},batchOn()?{cyc:cyc.slice()}:{});
+  }};   // the original search: cycles, then one rate at a time, up to three passes
+  /* The SPECIALISE move, tried only AFTER the search above has converged, so that it can only improve on what the search found (a first version tried it inside the passes and sometimes steered the search into a worse
+   * plan). With a setup cost per run, two suppliers each making both bikes pay four setups a month where one making only the Commuter and the other only the Trail pay two. Changing one rate at a time cannot get
+   * there (emptying a supplier's Commuter rate loses those bikes until the other supplier's rate is raised, so each step alone looks worse), so this moves a whole bike from one supplier to another in one step: all of
+   * supplier i's in-season and build-ahead rate for bike k is added to supplier j's, scaled for the two suppliers' run spacing so the same bikes are made, and kept only if the expected profit rises. When any move
+   * is kept the original search runs again from there, up to two rounds. */
+  const specialise=()=>{let any=false;for(const i of set)for(const j of set){if(i===j)continue;for(const k of PK){
+      const oth=KEYS.filter(x=>x!==k),pk="p"+k,mvC=rate[i][k],mvP=rate[i][pk];if(mvC<=0&&mvP<=0)continue;
+      const wi=Object.assign({},rate[i]),wj=Object.assign({},rate[j]),f2=cyc[j]/cyc[i];
+      rate[j][k]=Math.min(rateMaxFor(j,oth.map(x=>rate[j][x])),Math.round(rate[j][k]+mvC*f2));rate[j][pk]=Math.min(rateMaxFor(j,oth.map(x=>rate[j]["p"+x])),Math.round(rate[j][pk]+mvP*f2));rate[i][k]=0;rate[i][pk]=0;
+      const p=f();if(p>best+1e-6){best=p;any=true;}else{Object.assign(rate[i],wi);Object.assign(rate[j],wj);}}}return any;};
+  descend();
+  if(batchOn()&&PLAN_OPT.spec)for(let round=0;round<2;round++){if(!specialise())break;descend();}
+  paint();return Object.assign({set,t0,rate:rate.map(r=>Object.assign({},r)),prod:prod.map(p=>perKey(k=>p[k].slice())),win},batchOn()?{cyc:cyc.slice()}:{});
 }
 /**
  * Total bikes (both types) that the plan will have delivered in January to March, i.e. stock waiting when the season opens.
@@ -297,7 +327,7 @@ function renderSugg(){
   const host=$("#hpRes");if(!host||!G.sugg)return;
   const rs=G.sugg.rows;
   host.innerHTML=`<table class="tbl" style="margin-top:10px"><tr><th class="l">Suppliers</th><th>Expected profit</th><th>Chance of loss</th><th>Chance of failed review</th><th>Bad year (10th pct)</th><th></th></tr>`+
-    rs.map((o,i)=>{const sm=o.set.filter(j=>o.rate[j].C+o.rate[j].T+o.rate[j].pC+o.rate[j].pT>0).map(j=>`${SUPS[j].n}: C ${o.rate[j].C}k, T ${o.rate[j].T}k`+(o.cyc&&o.cyc[j]>1?` every ${o.cyc[j]===2?"second":"third"} month`:"")+((o.rate[j].pC+o.rate[j].pT)>0?` + build-ahead C ${o.rate[j].pC}k, T ${o.rate[j].pT}k in ${MON[0]}${o.t0[j]>1?" to "+MON[o.t0[j]-1]:""}`:"")).join(" · ")+` · stock ready before April: ${num(readyBeforeApril(o.prod))}k`;
+    rs.map((o,i)=>{const sm=o.set.filter(j=>KEYS.reduce((a,k)=>a+o.rate[j][k]+o.rate[j]["p"+k],0)>0).map(j=>`${SUPS[j].n}: ${KEYS.map(k=>k+" "+o.rate[j][k]+"k").join(", ")}`+(o.cyc&&o.cyc[j]>1?` every ${o.cyc[j]===2?"second":"third"} month`:"")+((KEYS.reduce((a,k)=>a+o.rate[j]["p"+k],0))>0?` + build-ahead ${KEYS.map(k=>k+" "+o.rate[j]["p"+k]+"k").join(", ")} in ${MON[0]}${o.t0[j]>1?" to "+MON[o.t0[j]-1]:""}`:"")).join(" · ")+` · stock ready before April: ${num(readyBeforeApril(o.prod))}k`;
       return `<tr class="${i===0?"best":""}"><td class="l">${setName(o.set)}<div class="tag2">${sm}</div></td><td>${M$(o.R.mean)}</td><td>${riskPct(o.R.pLoss,1000)}</td><td>${riskPct(o.R.pFail,1000)}</td><td>${M$(o.R.p10)}</td><td><button class="btn" data-ls="${i}" type="button">Load schedule</button></td></tr>`;}).join("")+"</table>";
   host.querySelectorAll("[data-ls]").forEach(b=>b.addEventListener("click",()=>loadSched(rs[+b.dataset.ls])));
 }
@@ -306,8 +336,8 @@ function renderSugg(){
  * so it never rewrites played months.
  */
 function loadSched(o){
-  SUPS.forEach((s,i)=>{G.prod[i].C=o.prod[i].C.slice();G.prod[i].T=o.prod[i].T.slice();
-    const on=o.set.includes(i);Object.assign(G.ui[i],{rC:on?o.rate[i].C:0,rT:on?o.rate[i].T:0,from:o.win[i][0],through:o.win[i][1],wish:o.win[i][1]});});
+  SUPS.forEach((s,i)=>{KEYS.forEach(k=>{G.prod[i][k]=o.prod[i][k].slice();});
+    const on=o.set.includes(i);Object.assign(G.ui[i],Object.fromEntries(KEYS.map(k=>["r"+k,on?o.rate[i][k]:0])),{from:o.win[i][0],through:o.win[i][1],wish:o.win[i][1]});});
   pRefresh("Schedule loaded. Changes are free until you advance.");
 }
 /* --- hindsight lab (board room) --- */
@@ -317,18 +347,21 @@ function loadSched(o){
  * Used for the hindsight search, the revision-impact estimate and identity checks. Includes sign-up fees for suppliers used; excludes change fees and research (not part of a fixed plan).
  */
 function replayDetail(prod,act){
-  const D=G.D,ev=W().ev,def=[],inv={C:0,T:0};act=act||null;
-  const o={avail:{C:[],T:[]},rev:0,md:0,cogs:0,hold:0,prem:0,setup:0,conc:0,promo:(act&&act.choice&&act.choice.type==="discount"&&act.choice.opt==="promo")?DR.PROMO_COST:0,hedge:(act&&act.choice&&act.choice.type==="freight"&&act.choice.opt==="lock")?SHOCK.lockFee:0,sold:{C:0,T:0},lost:{C:0,T:0},dem:{C:0,T:0},rec:{C:0,T:0},left:{C:0,T:0}};
-  SUPS.forEach((s,i)=>{if(prod[i].C.some(x=>x>0)||prod[i].T.some(x=>x>0))o.setup+=s.K;});
-  o.setup+=runCost(prod);
+  const D=G.D,ev=W().ev,def=[],inv=perKey(k=>(G.open&&G.open[k])||0);act=act||null;   // inv starts from the stock carried into the year
+  const o={avail:perKey(()=>[]),rev:0,md:0,cogs:0,hold:0,prem:0,setup:0,conc:0,promo:(act&&act.choice&&act.choice.type==="discount"&&act.choice.opt==="promo")?DR.PROMO_COST:0,hedge:(act&&act.choice&&act.choice.type==="freight"&&act.choice.opt==="lock")?SHOCK.lockFee:0,sold:perKey(()=>0),lost:perKey(()=>0),dem:perKey(()=>0),rec:perKey(()=>0),left:perKey(()=>0)};
+  SUPS.forEach((s,i)=>{if(KEYS.some(k=>prod[i][k].some(x=>x>0)))o.setup+=s.K;});
+  o.cogs+=KEYS.reduce((s,k)=>s+((G.carryVal&&G.carryVal[k])||0),0);   // the cost of the stock carried in is charged in the year it is sold, as in the ledger
+  o.setup+=runCost(prod)+RUN.S*spotRuns(act,prod);   // the spot lots' runs at Local, with the run setting on
+  const rcv={};o.revK=perKey(()=>0);o.mdK=perKey(()=>0);   // what each supplier sold you, and the revenue per bike: for a revenue-share contract
   for(let m=0;m<12;m++){
-    const lots=monthLots(m,prod,ev,def,def,act);
+    const lots=monthLots(m,prod,ev,def,def,act);lots.forEach(l=>{rcv[l.i+l.k]=(rcv[l.i+l.k]||0)+l.q;});
     KEYS.forEach(k=>{const t=lotTotals(lots,k),rq=t.q,rc=t.c,pr=t.pr;
       const fx=actFx(k,m,act),d=demandAt(k,m)*fx.dm,sm=sellMonth(inv[k],rq,d),s=sm.sold;inv[k]=sm.inv;o.avail[k][m]=sm.avail;
-      o.rev+=D[k].P*fx.pm*s;o.conc+=D[k].P*(1-fx.pm)*s;o.cogs+=rc;o.prem+=pr;o.hold+=D[k].h*inv[k];o.sold[k]+=s;o.lost[k]+=d-s;o.dem[k]+=d;o.rec[k]+=rq;});
+      o.revK[k]+=D[k].P*fx.pm*s;o.rev+=D[k].P*fx.pm*s;o.conc+=D[k].P*(1-fx.pm)*s;o.cogs+=rc;o.prem+=pr;o.hold+=D[k].h*inv[k];o.sold[k]+=s;o.lost[k]+=d-s;o.dem[k]+=d;o.rec[k]+=rq;});
   }
-  KEYS.forEach(k=>{o.md+=clearRev(k,inv[k],D);o.left[k]=inv[k];});
-  {const cc=contractCosts(prod,act);o.contr=cc.fee+cc.fin+cc.forfeit+cc.short;o.rebate=cc.rebate;}
+  KEYS.forEach(k=>{const rt=act&&act.ret&&act.ret[k],r=rt?Math.min(rt.q,inv[k]):0,rv=rt&&rt.q>1e-9?rt.rev*r/rt.q:0;   // bikes returned to a supplier at the stop: paid at the contract price and not held through the closeout months
+    o.mdK[k]=(PROD[k].policy&&G.y<3)?(inv[k]-r)*costOf(k,PROD[k].onlyAt):clearRev(k,inv[k]-r,D);o.md+=rv+o.mdK[k];o.hold-=D[k].h*r*OFF.months;o.left[k]=inv[k];});   // mdK leaves out the returns' money: a revenue share takes no cut of it
+  {const cc=contractCosts(prod,act);o.contr=cc.fee+cc.fin+cc.forfeit+cc.short;o.rebate=cc.rebate;const rd=rsDue(act,rcv,o.revK,o.mdK);o.contr+=rd.total;o.rs=rd;}   // a revenue share is a contract cost, as in the year close
   o.profit=o.rev+o.md-o.cogs-o.hold-o.setup-o.promo-o.hedge-o.contr+o.rebate;return o;
 }
 /**
@@ -338,21 +371,30 @@ function replayProfit(prod,act){return replayDetail(prod,act).profit;}
 /**
  * The 'best fixed plan in hindsight': a seeded stochastic hill-climb over a fixed schedule, scored by replayDetail on the true demand.
  * 16 parameters: for each supplier, in-season rate for each bike and build-ahead rate for each bike. Deterministic for a given world code and year.
+ * (With a setup cost per production run there are 4 more: the months between each supplier's runs, so the yardstick can skip months as the Planner can.)
+ * THE YARDSTICK DELIBERATELY IGNORES CONTRACTS AND LEVERS (it replays with baseAct(), which carries none): it is what a manager who knew the demand would earn from a fixed plan alone. A player who uses a
+ * contract well (take-or-pay, a buyback) can therefore score above 100% of it. That was decided in late November 2026 and is not to be changed: scores must stay comparable, so the goalposts do not move for players.
  * @returns {{p,profit,win,prod}} parameters, the profit it achieves, windows and the production grid.
  */
 function hindsightSearch(){
   const t0=SUPS.map(s=>Math.max(0,3-s.L)),hiM=SUPS.map(s=>8-s.L),win=SUPS.map((s,i)=>[t0[i],hiM[i]]),caps=SUPS.map((s,i)=>s.blocked?0:capOf(i)),r=mulberry(hashStr(G.cfg.seed+"h"+G.y));
   // p = 16 numbers: for each supplier [in-season Commuter rate, in-season Trail rate, build-ahead Commuter, build-ahead Trail]. mk() paints them into a production grid.
-  const mk=p=>SUPS.map((s,i)=>{const o={C:new Array(12).fill(0),T:new Array(12).fill(0)};
-    for(let t=t0[i];t<=hiM[i];t++){o.C[t]=p[4*i];o.T[t]=p[4*i+1];}
-    for(let t=0;t<t0[i];t++){o.C[t]=p[4*i+2];o.T[t]=p[4*i+3];}return o;});
-  const clampP=p=>{for(let i=0;i<4;i++){for(const b of [0,2]){p[4*i+b]=Math.max(0,Math.min(caps[i],Math.round(p[4*i+b])));p[4*i+b+1]=Math.max(0,Math.min(caps[i]-p[4*i+b],Math.round(p[4*i+b+1])));if(batchOn()){const L=legalRates(i,p[4*i+b],p[4*i+b+1]);p[4*i+b]=L.rC;p[4*i+b+1]=L.rT;}}
-    if(t0[i]===0){p[4*i+2]=0;p[4*i+3]=0;}}return p;};
-  let best=clampP([40,15,0,0, 10,5,0,0, 0,0,0,0, 0,0,0,0]),bv=replayProfit(mk(best),baseAct());
+  // With a setup cost per production run (batchOn) p carries four more numbers, p[16+i]: how many months apart supplier i makes its runs (1 = every month, up to 3), as the Planner may also choose. Without it p has 16 numbers and nothing changes.
+  const NS=pSize(),cy=(p,i)=>batchOn()?Math.max(1,Math.min(3,Math.round(p[NS+i]||1))):1;
+  const mk=p=>SUPS.map((s,i)=>{const o=perKey(()=>new Array(12).fill(0)),c=cy(p,i);
+    for(let t=t0[i];t<=hiM[i];t++){if((t-t0[i])%c===0){KEYS.forEach((k,ki)=>{o[k][t]=p[pIdx(i,0,ki)];});}}
+    for(let t=0;t<t0[i];t++){if(t%c===0){KEYS.forEach((k,ki)=>{o[k][t]=p[pIdx(i,1,ki)];});}}return o;});
+  // Each group of rates (in season, then build-ahead) is brought within what the supplier can make: each bike takes up to the capacity the bikes before it have left; with the setup setting on, legalRatesN also takes the setups out.
+  const clampP=p=>{for(let i=0;i<SUPS.length;i++){for(const g of [0,1]){const v=[];KEYS.forEach((k,ki)=>{const x=Math.max(0,Math.min(caps[i]-v.reduce((s,y)=>s+y,0),Math.round(p[pIdx(i,g,ki)])));v.push(x);p[pIdx(i,g,ki)]=x;});if(batchOn()){const L=legalRatesN(i,v);L.forEach((x,ki)=>{p[pIdx(i,g,ki)]=x;});}}
+    if(t0[i]===0)KEYS.forEach((k,ki)=>{p[pIdx(i,1,ki)]=0;});
+    KEYS.forEach((k,ki)=>{if(PROD[k].policy){p[pIdx(i,0,ki)]=0;p[pIdx(i,1,ki)]=0;}});}return p;};   // a product ordered by the policy is not part of the best fixed plan
+  // The starting guess: each bike's in-season rate at each supplier from the registry (hsStart), nothing built ahead; with setup costs, one month between runs.
+  const start=[];SUPS.forEach((s,i)=>{KEYS.forEach(k=>start.push(PROD[k].hsStart[i]||0));KEYS.forEach(()=>start.push(0));});
+  let best=clampP(start.concat(batchOn()?SUPS.map(()=>1):[])),bv=replayProfit(mk(best),baseAct());const NP=batchOn()?NS+SUPS.length:NS,ITER=batchOn()?4800:3600;
   // Seeded hill-climb: nudge 1-3 parameters at a time and keep the change if the replay profit (true demand) improves.
-  for(let it=0;it<3600;it++){
+  for(let it=0;it<ITER;it++){
     const p=best.slice(),n=1+Math.floor(r()*3);
-    for(let j=0;j<n;j++)p[Math.floor(r()*16)]+=Math.round((r()-0.5)*14);
+    for(let j=0;j<n;j++){const x=Math.floor(r()*NP);if(x>=NS)p[x]=1+Math.floor(r()*3);else p[x]+=Math.round((r()-0.5)*14);}   // (with no setup cost NP is 16 and the random numbers are used exactly as before)
     clampP(p);const v=replayProfit(mk(p),baseAct());if(v>bv){best=p;bv=v;}
   }
   return {p:best,profit:bv,win,prod:mk(best)};
@@ -378,23 +420,23 @@ function buildHelpB(R){
     <p class="cap">Now that the year is over, find the best fixed schedule a manager with perfect foresight could have chosen, and compare it with what you did, line by line. It ignores in-season revisions, so it is a yardstick, not a target.</p>
     <div class="actions"><button class="btn go" id="hlRun" type="button">Find the best schedule in hindsight</button></div><div id="hlRes"></div></div>`;
   $("#hlRun").addEventListener("click",()=>{
-    const h=R.hs||hindsightSearch(),det=replayDetail(h.prod,baseAct()),d=h.profit-R.profit,bestFill=(det.sold.C+det.sold.T)/Math.max(1e-9,det.dem.C+det.dem.T);
-    const usedYou=G.used.filter(Boolean).length,usedBest=h.prod.filter(p=>p.C.some(x=>x>0)||p.T.some(x=>x>0)).length;
+    const h=R.hs||hindsightSearch(),det=replayDetail(h.prod,baseAct()),d=h.profit-R.profit,bestFill=KEYS.reduce((a,k)=>a+det.sold[k],0)/Math.max(1e-9,KEYS.reduce((a,k)=>a+det.dem[k],0));
+    const usedYou=G.used.filter(Boolean).length,usedBest=h.prod.filter(p=>KEYS.some(k=>p[k].some(x=>x>0))).length;
     const row=(label,a,b,kind,dir)=>{
       let ya,yb,df,cls="";
       if(kind==="m"){ya=M$(a);yb=M$(b);const x=a-b;df=(x>=0?"+":"−")+M$(Math.abs(x));if(dir&&Math.abs(x)>=5)cls=dir*x>0?"good":"bad";}
       else if(kind==="p"){ya=pc(a,1);yb=pc(b,1);const x=a-b;df=(x>=0?"+":"−")+Math.abs(x*100).toFixed(1)+" pts";if(dir&&Math.abs(x)>=0.002)cls=dir*x>0?"good":"bad";}
-      else if(kind==="pair"){ya=num(a[0],1)+" / "+num(a[1],1);yb=num(b[0],1)+" / "+num(b[1],1);const x=[a[0]-b[0],a[1]-b[1]];df=x.map(v=>(v>=0?"+":"−")+num(Math.abs(v),1)).join(" / ");const sm=x[0]+x[1];if(dir&&Math.abs(sm)>=0.5)cls=dir*sm>0?"good":"bad";}
+      else if(kind==="pair"){ya=a.map(v=>num(v,1)).join(" / ");yb=b.map(v=>num(v,1)).join(" / ");const x=a.map((v,ii)=>v-b[ii]);df=x.map(v=>(v>=0?"+":"−")+num(Math.abs(v),1)).join(" / ");const sm=x.reduce((q,v)=>q+v,0);if(dir&&Math.abs(sm)>=0.5)cls=dir*sm>0?"good":"bad";}
       else{ya=a;yb=b;const x=a-b;df=(x>=0?"+":"−")+Math.abs(x);}
       return `<tr><td class="l">${label}</td><td>${ya}</td><td>${yb}</td><td class="${cls}">${df}</td></tr>`;};
     const rows=[row("Profit",R.profit,det.profit,"m",1),row("Revenue (sales + clearance)",R.rev,det.rev+det.md,"m",1),row("Production cost",R.cogs,det.cogs,"m",-1),
       row("&nbsp;&nbsp;of which speed premiums and tariffs",R.prem,det.prem,"m",-1),row("Holding cost",R.hold,det.hold,"m",-1),row("Sign-up payments",R.setup,det.setup,"m",-1),row("Change fees",R.fees,0,"m",-1),row("Market research",R.research,0,"m",-1),row("Dealer promotion",R.promo||0,0,"m",-1),row("Freight rate lock fee",R.hedge||0,0,"m",-1),
-      row("Fill rate",R.fill,bestFill,"p",1),row("Lost sales, Commuter / Trail (k)",[R.acc.lost.C,R.acc.lost.T],[det.lost.C,det.lost.T],"pair",-1),
-      row("Leftover, Commuter / Trail (k)",[R.left.C,R.left.T],[det.left.C,det.left.T],"pair",-1),row("Bikes received, Commuter / Trail (k)",[R.acc.rec.C,R.acc.rec.T],[det.rec.C,det.rec.T],"pair",0),
+      row("Fill rate",R.fill,bestFill,"p",1),row(`Lost sales, ${KEYS.map(k=>NAME[k]).join(" / ")} (k)`,KEYS.map(k=>R.acc.lost[k]),KEYS.map(k=>det.lost[k]),"pair",-1),
+      row(`Leftover, ${KEYS.map(k=>NAME[k]).join(" / ")} (k)`,KEYS.map(k=>R.left[k]),KEYS.map(k=>det.left[k]),"pair",-1),row(`Bikes received, ${KEYS.map(k=>NAME[k]).join(" / ")} (k)`,KEYS.map(k=>R.acc.rec[k]),KEYS.map(k=>det.rec[k]),"pair",0),
       row("Suppliers used",usedYou,usedBest,"n",0)].join("");
     let sup="";
     SUPS.forEach((s,i)=>{
-      const mine=G.prod[i],best=h.prod[i],mu=mine.C.some(x=>x>0)||mine.T.some(x=>x>0),bu=best.C.some(x=>x>0)||best.T.some(x=>x>0);
+      const mine=G.prod[i],best=h.prod[i],mu=KEYS.some(k=>mine[k].some(x=>x>0)),bu=KEYS.some(k=>best[k].some(x=>x>0));
       if(!mu&&!bu)return;
       sup+=`<div style="margin-top:12px"><b>${s.n}</b> <span class="tag2">${mu?"you used it":"you did not use it"} · ${bu?"best plan uses it":"best plan skips it"}</span>${stripCmp(mine,best,G.plan0?G.plan0[i]:null)}</div>`;});
     let rv;

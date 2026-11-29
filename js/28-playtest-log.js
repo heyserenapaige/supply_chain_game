@@ -26,8 +26,8 @@ function logFlush(){
 /** Starts the record for a new game and stamps the game with its id. */
 function logBegin(){
   try{const L=logMem(),c=G.cfg;G.gid="g"+Date.now().toString(36)+(++LOGSEQ);
-    L.games.push({gid:G.gid,t0:Date.now(),track:c.track||"analyst",events:c.events!==false,fire:c.fire!==false,queue:!!c.queue,batch:!!c.batch,help:c.help,world:c.seed,status:"playing",ev:[],last:null});
-    logEv("start",{track:c.track||"analyst",events:c.events!==false,fire:c.fire!==false,queue:!!c.queue,batch:!!c.batch,help:c.help,world:c.seed});}catch(e){}
+    L.games.push({gid:G.gid,t0:Date.now(),track:c.track||"analyst",events:c.events!==false,fire:c.fire!==false,queue:!!c.queue,batch:!!c.batch,tb:!!c.tb,tbShare:c.tbShare,hybrid:!!c.hybrid,help:c.help,world:c.seed,status:"playing",ev:[],last:null});
+    logEv("start",{track:c.track||"analyst",events:c.events!==false,fire:c.fire!==false,queue:!!c.queue,batch:!!c.batch,tb:!!c.tb,tbShare:c.tbShare,hybrid:!!c.hybrid,help:c.help,world:c.seed});}catch(e){}
 }
 /** The record of the current game (one is made if an older save has none). */
 function logRec(){
@@ -97,10 +97,10 @@ function logGap(R){
  * indexed [supplier][Commuter or Trail][month]. Each decision carries what the Planner expected (x), what it was worth in the end (v) and the board's verdict.
  */
 function logReview(R){
- const r0=Math.round,r1=x=>Math.round(x*10)/10,sch=p=>p.map(s=>[s.C.map(r1),s.T.map(r1)]);
+ const r0=Math.round,r1=x=>Math.round(x*10)/10,sch=p=>p.map(s=>KEYS.map(k=>s[k].map(r1)));
  return {profit:r0(R.profit),perfect:r0(R.perfect),best:r0(R.bestFixed),
   gap:logGap(R),
-  dem:{C:r1(R.meanDem.C),T:r1(R.meanDem.T)},fc:{C:r1(R.fc.C),T:r1(R.fc.T)},cons:{C:r1(R.consensus.C),T:r1(R.consensus.T)},fcErr:r1(R.fcErr*100),consErr:r1(R.consErr*100),theme:R.theme||null,
+  dem:perKey(k=>r1(R.meanDem[k])),fc:perKey(k=>r1(R.fc[k])),cons:perKey(k=>r1(R.consensus[k])),fcErr:r1(R.fcErr*100),consErr:r1(R.consErr*100),theme:R.theme||null,
   me:sch(G.prod),bp:(R.hs&&R.hs.prod)?sch(R.hs.prod):null,
   decisions:(R.decisions||[]).map(d=>{let tag="";try{tag=decisionVoice(d).tag;}catch(e){}
    const o={k:d.kind,ty:d.type||null,m:d.m,txt:d.txt,x:r0(d.x||0),v:r0(d.v||0),tag};
@@ -111,12 +111,12 @@ function logInstall(){
   const o={stepMonth,startClock,applySchedule,doExpedite,doSpot,doSale,chooseEvent,closeYear,finishGame,resumeGame,buyInsight,lockDesign};
   stepMonth=function(){const top=LOGDEPTH===0,m0=G&&G.m;LOGDEPTH++;let r;try{r=o.stepMonth.apply(this,arguments);}finally{LOGDEPTH--;}if(top&&G&&G.phase!=="start")logEv("advance",{m:m0});return r;};   // logged after the month runs, so the season plan (committed inside the first month) comes before it
   startClock=function(){const was=G.clock,r=o.startClock.apply(this,arguments);
-    if(!was&&G.clock)try{const act=G.act,sp=SUPS.map((s,i)=>{const C=logSum(G.prod[i].C),T=logSum(G.prod[i].T),mo=G.prod[i].C.map((c,t)=>c+G.prod[i].T[t]).map((v,t)=>v>0?t:-1).filter(t=>t>=0);return {i,n:s.n||s.name,C:Math.round(C*10)/10,T:Math.round(T*10)/10,from:mo.length?mo[0]:null,to:mo.length?mo[mo.length-1]:null};}).filter(s=>s.C>0||s.T>0);
+    if(!was&&G.clock)try{const act=G.act,sp=SUPS.map((s,i)=>{const q=perKey(k=>Math.round(logSum(G.prod[i][k])*10)/10),mo=G.prod[i][KEYS[0]].map((c,t)=>planMonth(G.prod[i],t)).map((v,t)=>v>0?t:-1).filter(t=>t>=0);return Object.assign({i,n:s.n||s.name},q,{from:mo.length?mo[0]:null,to:mo.length?mo[mo.length-1]:null});}).filter(s=>KEYS.some(k=>s[k]>0));
       logEv("plan",{sup:sp,contracts:act&&act.contract?act.contract.map(c=>c?(c.type+(c.R?"+"+c.R:"")+(c.tier!=null?"/"+c.tier:"")):null):null,carriers:act&&act.carrier?act.carrier.slice():null});}catch(e){}
     return r;};
-  applySchedule=function(){const r=o.applySchedule.apply(this,arguments);if(G&&G.clock)logEv("revise",{i:arguments[0],from:arguments[1],to:arguments[2],rC:arguments[3],rT:arguments[4],fee:r&&r.fee,kind:r&&r.kind});return r;};
+  applySchedule=function(){const r=o.applySchedule.apply(this,arguments);if(G&&G.clock)logEv("revise",Object.assign({i:arguments[0],from:arguments[1],to:arguments[2]},Object.fromEntries(KEYS.map((k,j)=>["r"+k,arguments[3+j]])),{fee:r&&r.fee,kind:r&&r.kind}));return r;};
   doExpedite=function(){const r=o.doExpedite.apply(this,arguments);logEv("expedite",{i:arguments[0],bike:arguments[1],months:arguments[2],bikes:arguments[3],ok:!(r&&r.ok===false)});return r;};
-  doSpot=function(){const r=o.doSpot.apply(this,arguments);logEv("spot",{C:arguments[0],T:arguments[1],ok:!(r&&r.ok===false)});return r;};
+  doSpot=function(){const r=o.doSpot.apply(this,arguments);logEv("spot",Object.assign(Object.fromEntries(KEYS.map((k,j)=>[k,arguments[j]])),{ok:!(r&&r.ok===false)}));return r;};
   doSale=function(){const r=o.doSale.apply(this,arguments);logEv("sale",{bike:arguments[0],disc:arguments[1],ok:!(r&&r.ok===false)});return r;};
   chooseEvent=function(opt){let t=null;try{const pd=pendingDecision();t=pd&&pd.type;}catch(e){}const r=o.chooseEvent.apply(this,arguments);logEv("event",{type:t,opt});return r;};
   closeYear=function(){const r=o.closeYear.apply(this,arguments);
@@ -134,7 +134,7 @@ logInstall();
 window.addEventListener("pagehide",logFlush);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")logFlush();});
 // "Main menu" link in the header: flush the autosave, then show the start screen. The game stays on the Resume card until the player discards it or starts another.
-$("#toMenu").addEventListener("click",()=>{logEv("leave",{});logFlush();saveNow();G={phase:"start",cfg:{events:G.cfg.events,fire:G.cfg.fire,queue:G.cfg.queue,batch:G.cfg.batch,help:G.cfg.help,track:G.cfg.track,seed:""}};startTab="play";render();});
+$("#toMenu").addEventListener("click",()=>{logEv("leave",{});logFlush();saveNow();G={phase:"start",cfg:{events:G.cfg.events,fire:G.cfg.fire,queue:G.cfg.queue,batch:G.cfg.batch,tb:G.cfg.tb,tbShare:G.cfg.tbShare,hybrid:G.cfg.hybrid,help:G.cfg.help,track:G.cfg.track,seed:""}};startTab="play";render();});
 $("#helpSel").addEventListener("change",e=>{G.cfg.help=+e.target.value;logEv("help",{help:G.cfg.help});store.set("vc_help",G.cfg.help);render();});
 window.__vc={flowCalc,flowMetrics,flowWhatIf,flowLots,FLOW,logEv,logMem,logExport,logClear,logFlush,logRec,LOG_MAX_EVENTS,TITLE_STARS,TITLE_STARS_DIR,titleStarsFor,BADGES,BADGE_PROOF,careerAward,loadCareer,trophyHTML,diffText,finishGame,recommendAsync,REFS,refsHTML,R,topTerms,conLine,REC,recommendContracts,recHTML,CON,capOf,contractCosts,contractCbar,qfOK,boardDecisions,decisionVoice,decisionSummary,DEC_T,noteDec,LT,slipP,yearSlips,OFF,closeoutPlan,closeoutCheck,doCloseout,yearEndRev,clearRev,clearFn,SHOCK,CLR,yearShock,shockSurch,actView,baseAct,expFee,localFree,WARN,shippingWarning,warnActive,futureMean,leverGain,eventGain,expediteCheck,spotCheck,saleCheck,expediteQty,eventSpots,eventDm,DR,actFx,newActions,doExpedite,doSpot,doSale,pendingDecision,eventOptions,chooseEvent,monthLots,lotTotals,sellMonth,BADGES,TRACKS,resultSummary,cardText,challengeCode,decodeChallenge,resultCode,parseResultCode,compareResults,loadCareer,careerAward,earnedBadges,LOW_RATIO,STAR_T,TITLE_STARS,TITLE_CAP,FAIL_RATIO,computeTitle,readyBeforeApril,committee,makeInsight,buyInsight,takeaways,INS_COST,INS_TIERS,replayDetail,THEMES,supplyFor,effectLines,buildMenu,benchD,themeOf,streakOf,evalFuture,optimizeSched,replayProfit,hindsightSearch,rankCombos,posterior,schedSets,G:()=>G,newGame,calcDesign,realized,stepMonth,runToEnd,applySchedule,feeFor,closeYear,startYear,SUPS,OPTS,render,genWorld,plannedRec,benchBest};
 // Flush any pending save when the page is hidden or closed, so the very last change is never lost.
