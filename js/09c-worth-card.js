@@ -24,7 +24,8 @@ function worthCalc(R){
   // Pack one replay into the figures the card shows, counting a chosen closeout the way the board counts it.
   const pack=(rd,k,s)=>{let adj=0,hold=rd.hold;const over={},lost={};
     KEYS.forEach(j=>{const q=rd.left[j],cm=R.cmin[j],rt=act&&act.ret&&act.ret[j],r=rt?Math.min(rt.q,q):0,rv=rt&&rt.q>1e-9?rt.rev*r/rt.q:0,q2=q-r;   // q2: what is left after bikes were returned to a supplier
-      let ov=cm*q-rv-clearRev(j,q2,D);const disc=(R.closeout&&R.closeout[j])?R.closeout[j].disc:null;
+      const carried=PROD[j].policy&&G.y<3;   // stock the policy carries into next year is worth its cost: no leftover loss
+      let ov=carried?0:cm*q-rv-clearRev(j,q2,D);const disc=(R.closeout&&R.closeout[j])?R.closeout[j].disc:null;
       if(disc&&q2>1e-9){const pl=closeoutPlan(j,q2,disc,D);if(pl.sold>1e-9){const dumpH=D[j].h*q2*OFF.months;adj+=pl.total-(clearRev(j,q2,D)-dumpH);hold+=pl.hold-dumpH;ov=cm*q-rv-(pl.rev+pl.restRev);
         adj-=rsCoef(act,(R.acc&&R.acc.recS)||{},j)*((pl.rev+pl.restRev)-clearRev(j,q2,D));}}   // a revenue-share supplier also takes its cut of the extra the closeout brought in
       over[j]=ov;lost[j]=(D[j].P-R.cmin[j])*rd.lost[j];});

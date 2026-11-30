@@ -192,7 +192,7 @@ function actFx(k,t,act){
     if(c.type==="viral"&&c.opt==="raise"&&k===EVENT_KEY.viral){pm*=1+DR.RAISE;dm*=elast(1+DR.RAISE);}
     if(c.type==="discount"&&c.opt==="match"&&k===EVENT_KEY.discount){pm*=1-DR.MATCH;dm*=elast(1-DR.MATCH);}
     if(c.type==="discount"&&c.opt==="promo"&&k===EVENT_KEY.discount&&t<c.m+DR.PROMO_LEN)dm*=1+DR.PROMO_UP;
-    if(c.type==="freight"&&c.opt==="pass"){pm*=1+SHOCK.pass;dm*=elast(1+SHOCK.pass);}
+    if(c.type==="freight"&&c.opt==="pass"&&PROD[k].onlyAt==null){pm*=1+SHOCK.pass;dm*=elast(1+SHOCK.pass);}   // the bikes freight can reach: a bike only one stateside supplier builds is neither hit by the surcharge nor repriced
   }
   return {pm,dm};
 }
@@ -452,7 +452,7 @@ function eventOptions(type){
 function eventSpots(ev,opt){
   if(ev.type==="strike"&&opt==="spot"){
     const tmp=[];monthLots(G.m,G.prod,ev,G.defLots,tmp);const dq=perKey(()=>0);(tmp[G.m+1]||[]).forEach(l=>{dq[l.k]+=l.q;});
-    const cap=Math.floor(Math.min(DR.SPOT_MAX_Q,localFree(G.m))*2)/2,tot=KEYS.reduce((s,k)=>s+dq[k],0),out=[];let left=cap;KEYS.forEach((k,i)=>{const q=i===KEYS.length-1?left:(tot>0?Math.floor(cap*dq[k]/tot*2)/2:0);left-=q;if(q>0)out.push({m:G.m,k,qty:q,ev:true,lag:0});});return out;}   // each bike but the last gets its share of the strike lot, rounded down to half a thousand; the last gets the rest   // the strike lot arrives straight away (lag 0): it covers the gap while the port is shut
+    const cap=Math.floor(Math.min(DR.SPOT_MAX_Q,localFree(G.m))*2)/2,SK=KEYS.filter(k=>!PROD[k].policy),tot=SK.reduce((s,k)=>s+dq[k],0),out=[];let left=cap;SK.forEach((k,i)=>{const q=i===SK.length-1?left:(tot>0?Math.floor(cap*dq[k]/tot*2)/2:0);left-=q;if(q>0)out.push({m:G.m,k,qty:q,ev:true,lag:0});});return out;}   // each bike but the last gets its share of the strike lot, rounded down; the last takes the rest. Only the bikes that would slip share it: the product the policy runs is built where there is no strike and takes none of it to half a thousand; the last gets the rest   // the strike lot arrives straight away (lag 0): it covers the gap while the port is shut
   if(ev.type==="viral"&&opt==="spot"){const q=Math.floor(Math.min(DR.SPOT_MAX_Q,localFree(G.m+1))*2)/2;return q>0?[{m:G.m,k:EVENT_KEY.viral,qty:q,ev:true}]:[];}
   return [];
 }
@@ -467,6 +467,8 @@ function chooseEvent(opt){
   const a=G.act,spots=eventSpots(ev,opt);
   const opts0=eventOptions(ev.type),base0=futureMean(400,ev),alts=opts0.map(o=>({opt:o.opt,label:o.label,x:o.opt===opts0[0].opt?0:eventGain(ev,o.opt,base0),spots:eventSpots(ev,o.opt)}));   // what the Planner said about every option at this moment
   a.choice={type:ev.type,opt,m:ev.t0};
+  // A late batch that slipped into this month was priced when it slipped, before this decision, at the full surcharge; a locked rate applies to every overseas batch arriving from now on, so re-price those.
+  if(ev.type==="freight"&&opt==="lock"&&a.shock){const d=a.shock.S-shockSurch(a);(G.defLots[G.m]||[]).forEach(l=>{if(l.slip!=null&&SUPS[l.i].L>=2)l.c-=d;});}
   const name={strike:"Port strike",viral:"Viral review",discount:"Competitor discount",freight:"Freight-rate shock"}[ev.type],lab=eventOptions(ev.type).find(o=>o.opt===opt).label;
   spots.forEach(s=>a.spot.push(s));
   if(ev.type==="discount"&&opt==="promo")G.led.promo=(G.led.promo||0)+DR.PROMO_COST;

@@ -164,6 +164,7 @@
   .tl-step.cur{font-weight:700;border-width:2px}
   .tl-verdict{margin-top:6px;font-size:0.9375rem}
   @media (max-width:700px){ .tl-row{grid-template-columns:minmax(0,1fr)} }
+  @media (max-width:360px){ .tl-steps{grid-template-columns:repeat(3,minmax(0,1fr))} }   /* five pills in one row are too narrow for their words on the narrowest phones: three and two */
   .wfx{display:grid;gap:0}
   .wfx-row{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(0,2fr) 92px;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--grid);font-size:0.875rem}
   .wfx-track{position:relative;height:18px;background:var(--sunk);border-radius:4px}
@@ -922,8 +923,30 @@ html[data-size="125"] .pf-castgrid,html[data-size="150"] .pf-castgrid{grid-templ
 /* the yearly objective, debrief and challenge goals cards (Y1, Y2) */
 .card.obj .obj-goals{list-style:none;margin:var(--g2,8px) 0;padding:0}.card.obj .obj-goals li{padding:6px 0;border-top:1px solid var(--line)}.card.obj .obj-goals li.met b{color:var(--teal)}.card.obj .obj-goals li span{display:inline-block;width:1.4em}
 /* the Crossover's order-up-to panel (Production room) */
-.pol .pol-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--g2,8px);margin:var(--g2,8px) 0}.pol #polS{width:7rem;min-height:44px}.pol .pol-row .btn{min-height:44px}.pol .pol-t{margin-top:var(--g2,8px)}
+.pol .pol-t{margin-top:var(--g2,8px)}
 .pol .pol-adv{margin-top:var(--g4,16px)}.pol .pol-adv .btn{min-height:44px}
+/* the Crossover's board card (Board room) and run summary (final screen) */
+.card.cross .cross-sum td:last-child{text-align:left}.card.cross tr.short td{color:var(--brick)}
+
+/* the Crossover's level control: a slider with steppers and a marker for the recommended level (Production room) */
+.pol .pol-lvl{margin:var(--g3,12px) 0}.pol .pol-lvl-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--g3,12px)}
+.pol .pol-step{display:flex;align-items:center;gap:var(--g3,12px)}.pol .pol-step .btn{min-width:44px;min-height:44px;font-size:1.25rem;line-height:1;padding:0 var(--g3,12px)}
+.pol .pol-step output{min-width:5.5rem;text-align:center;font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.pol .pol-track{position:relative;padding-top:14px}.pol .pol-track input[type=range]{width:100%;margin:0;min-height:32px}
+.pol .pol-mark{position:absolute;top:0;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:10px solid var(--teal);transform:translateX(-7px)}
+.pol .pol-scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.8125rem;margin:2px 0 var(--g3,12px)}.pol #polRecBtn{min-height:44px}
+/* the Crossover's traffic light on the Board room card: every outcome shown, the one that happened lit */
+.tlights{display:flex;flex-wrap:wrap;gap:var(--g2,8px) var(--g5,24px);margin:var(--g2,8px) 0 var(--g3,12px)}
+.lamp{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:.9375rem}.lamp i{width:18px;height:18px;flex:none;border-radius:50%;background:var(--line);border:2px solid var(--line)}
+.lamp.on{color:var(--ink);font-weight:700}.lamp.on.red i{--tlc:var(--brick);background:var(--brick);border-color:var(--brick)}.lamp.on.amber i{--tlc:var(--amber);background:var(--amber);border-color:var(--amber)}.lamp.on.green i{--tlc:var(--teal);background:var(--teal);border-color:var(--teal)}
+.lamp.on i{box-shadow:0 0 0 4px color-mix(in srgb,var(--tlc) 28%,transparent)}
+.card.cross details{margin-top:var(--g4,16px)}
+/* folding the boxes of the Production room: the arrow is drawn here so the button has no text; a folded box shows only its heading */
+.foldh{display:flex;align-items:center;justify-content:space-between;gap:var(--g3,12px);cursor:pointer}
+.fold{flex:none;width:44px;height:44px;margin:-10px -10px -10px 0;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.fold::before{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
+.card.folded .fold::before{transform:rotate(-45deg)}.card.folded{align-self:start}.card.folded>*:not(h3){display:none}   /* a folded box beside another in a row is not stretched to its height */.fold:hover{background:var(--sunk)}
+@media (prefers-reduced-motion:reduce){.fold::before{transition:none}}
 /* ===== The Guide in frames: each block under its own title, in its own iframe. ===== */
 /* one card, one row per block: a title, a line saying what is in it, a chevron; a hairline between rows */
 .gframe-list{padding:0;overflow:hidden;margin-top:12px}
@@ -1179,7 +1202,7 @@ const PRODUCTS=[
 /** The bikes. KEYS drives every per-bike loop; NAME gives the display names; BASE the starting economics per bike. */
 /** The products in play in the current game, in registry order: the two bikes always, and a product with an optIn setting only when that setting is on. It is changed IN PLACE by setActiveProducts, so every loop over KEYS sees the game's own list. */
 const KEYS=PRODUCTS.filter(p=>!p.optIn).map(p=>p.key), PROD=Object.fromEntries(PRODUCTS.map(p=>[p.key,p]));
-function setActiveProducts(cfg){KEYS.length=0;PRODUCTS.forEach(p=>{if(!p.optIn||(cfg&&cfg[p.optIn]))KEYS.push(p.key);});}
+function setActiveProducts(cfg){KEYS.length=0;PRODUCTS.forEach(p=>{if(!p.optIn||(cfg&&cfg[p.optIn]))KEYS.push(p.key);});if(typeof dirUIInit==="function")dirUIInit();}   // the Director screens keep per-product state of their own
 const NAME=Object.fromEntries(PRODUCTS.map(p=>[p.key,p.name]));
 const BASE=Object.fromEntries(PRODUCTS.map(p=>[p.key,p.base])), SHORT_RANK=Object.fromEntries(PRODUCTS.map(p=>[p.key,p.short])), MODEL=Object.fromEntries(PRODUCTS.map(p=>[p.key,p.model])), COLOR=Object.fromEntries(PRODUCTS.map(p=>[p.key,p.color]));   // COLOR: the line colour of a bike in charts that draw both   // MODEL: the model name shown under a bike's name (Parkway, Canton)
 /** An object with one entry per bike, in KEYS order, each made by f(key): perKey(()=>0) is {C:0,T:0} today. Use it wherever a per-bike object used to be written out by hand. */
@@ -1765,7 +1788,7 @@ function newGame(cfg){
  */
 function startYear(){
   Object.assign(G,{phase:"design",opts:[],D:null,L:null,fc:null,m:0,clock:false,built:false,
-    prod:SUPS.map(()=>perKey(()=>new Array(12).fill(0))),inv:perKey(k=>(PROD[k].policy&&G.carry&&G.carry[k])||0),open:perKey(k=>(PROD[k].policy&&G.carry&&G.carry[k])||0),pol:polFresh(),lo:Object.assign(perKey(()=>null),{ok:false}),used:SUPS.map(()=>false),
+    prod:SUPS.map(()=>perKey(()=>new Array(12).fill(0))),inv:perKey(k=>(PROD[k].policy&&G.carry&&G.carry[k])||0),open:perKey(k=>(PROD[k].policy&&G.carry&&G.carry[k])||0),openVal:perKey(k=>(PROD[k].policy&&G.carryVal&&G.carryVal[k])||0),pol:polFresh(),lo:Object.assign(perKey(()=>null),{ok:false}),used:SUPS.map(()=>false),
     led:{setup:0,fees:0,research:0,promo:0,hedge:0},ins:null,insAdopted:false,fc0:null,hist:[],defLots:[],ui:null,act:isDirector()?newActions():null,
     acc:{rev:perKey(()=>0),cogs:perKey(k=>(PROD[k].policy&&G.carryVal&&G.carryVal[k])||0),hold:perKey(()=>0),prem:perKey(()=>0),sold:perKey(()=>0),lost:perKey(()=>0),dem:perKey(()=>0),rec:perKey(()=>0),bySup:[0,0,0,0],conc:perKey(()=>0),dem0:perKey(()=>0),d0m:perKey(()=>[]),clos:perKey(()=>({rev:0,sold:0,hold:0}))}});
   G.menu=buildMenu(G.y);resetSuppliers();G.cmin=null;G.sugg=null;G.hpRes=null;G.revs=[];G.plan0=null;if(G.act){G.act.shock=yearShock();G.act.slipU=yearSlips();}
@@ -2338,7 +2361,8 @@ function worthCalc(R){
   // Pack one replay into the figures the card shows, counting a chosen closeout the way the board counts it.
   const pack=(rd,k,s)=>{let adj=0,hold=rd.hold;const over={},lost={};
     KEYS.forEach(j=>{const q=rd.left[j],cm=R.cmin[j],rt=act&&act.ret&&act.ret[j],r=rt?Math.min(rt.q,q):0,rv=rt&&rt.q>1e-9?rt.rev*r/rt.q:0,q2=q-r;   // q2: what is left after bikes were returned to a supplier
-      let ov=cm*q-rv-clearRev(j,q2,D);const disc=(R.closeout&&R.closeout[j])?R.closeout[j].disc:null;
+      const carried=PROD[j].policy&&G.y<3;   // stock the policy carries into next year is worth its cost: no leftover loss
+      let ov=carried?0:cm*q-rv-clearRev(j,q2,D);const disc=(R.closeout&&R.closeout[j])?R.closeout[j].disc:null;
       if(disc&&q2>1e-9){const pl=closeoutPlan(j,q2,disc,D);if(pl.sold>1e-9){const dumpH=D[j].h*q2*OFF.months;adj+=pl.total-(clearRev(j,q2,D)-dumpH);hold+=pl.hold-dumpH;ov=cm*q-rv-(pl.rev+pl.restRev);
         adj-=rsCoef(act,(R.acc&&R.acc.recS)||{},j)*((pl.rev+pl.restRev)-clearRev(j,q2,D));}}   // a revenue-share supplier also takes its cut of the extra the closeout brought in
       over[j]=ov;lost[j]=(D[j].P-R.cmin[j])*rd.lost[j];});
@@ -2678,7 +2702,7 @@ function actFx(k,t,act){
     if(c.type==="viral"&&c.opt==="raise"&&k===EVENT_KEY.viral){pm*=1+DR.RAISE;dm*=elast(1+DR.RAISE);}
     if(c.type==="discount"&&c.opt==="match"&&k===EVENT_KEY.discount){pm*=1-DR.MATCH;dm*=elast(1-DR.MATCH);}
     if(c.type==="discount"&&c.opt==="promo"&&k===EVENT_KEY.discount&&t<c.m+DR.PROMO_LEN)dm*=1+DR.PROMO_UP;
-    if(c.type==="freight"&&c.opt==="pass"){pm*=1+SHOCK.pass;dm*=elast(1+SHOCK.pass);}
+    if(c.type==="freight"&&c.opt==="pass"&&PROD[k].onlyAt==null){pm*=1+SHOCK.pass;dm*=elast(1+SHOCK.pass);}   // the bikes freight can reach: a bike only one stateside supplier builds is neither hit by the surcharge nor repriced
   }
   return {pm,dm};
 }
@@ -2938,7 +2962,7 @@ function eventOptions(type){
 function eventSpots(ev,opt){
   if(ev.type==="strike"&&opt==="spot"){
     const tmp=[];monthLots(G.m,G.prod,ev,G.defLots,tmp);const dq=perKey(()=>0);(tmp[G.m+1]||[]).forEach(l=>{dq[l.k]+=l.q;});
-    const cap=Math.floor(Math.min(DR.SPOT_MAX_Q,localFree(G.m))*2)/2,tot=KEYS.reduce((s,k)=>s+dq[k],0),out=[];let left=cap;KEYS.forEach((k,i)=>{const q=i===KEYS.length-1?left:(tot>0?Math.floor(cap*dq[k]/tot*2)/2:0);left-=q;if(q>0)out.push({m:G.m,k,qty:q,ev:true,lag:0});});return out;}   // each bike but the last gets its share of the strike lot, rounded down to half a thousand; the last gets the rest   // the strike lot arrives straight away (lag 0): it covers the gap while the port is shut
+    const cap=Math.floor(Math.min(DR.SPOT_MAX_Q,localFree(G.m))*2)/2,SK=KEYS.filter(k=>!PROD[k].policy),tot=SK.reduce((s,k)=>s+dq[k],0),out=[];let left=cap;SK.forEach((k,i)=>{const q=i===SK.length-1?left:(tot>0?Math.floor(cap*dq[k]/tot*2)/2:0);left-=q;if(q>0)out.push({m:G.m,k,qty:q,ev:true,lag:0});});return out;}   // each bike but the last gets its share of the strike lot, rounded down; the last takes the rest. Only the bikes that would slip share it: the product the policy runs is built where there is no strike and takes none of it to half a thousand; the last gets the rest   // the strike lot arrives straight away (lag 0): it covers the gap while the port is shut
   if(ev.type==="viral"&&opt==="spot"){const q=Math.floor(Math.min(DR.SPOT_MAX_Q,localFree(G.m+1))*2)/2;return q>0?[{m:G.m,k:EVENT_KEY.viral,qty:q,ev:true}]:[];}
   return [];
 }
@@ -2953,6 +2977,8 @@ function chooseEvent(opt){
   const a=G.act,spots=eventSpots(ev,opt);
   const opts0=eventOptions(ev.type),base0=futureMean(400,ev),alts=opts0.map(o=>({opt:o.opt,label:o.label,x:o.opt===opts0[0].opt?0:eventGain(ev,o.opt,base0),spots:eventSpots(ev,o.opt)}));   // what the Planner said about every option at this moment
   a.choice={type:ev.type,opt,m:ev.t0};
+  // A late batch that slipped into this month was priced when it slipped, before this decision, at the full surcharge; a locked rate applies to every overseas batch arriving from now on, so re-price those.
+  if(ev.type==="freight"&&opt==="lock"&&a.shock){const d=a.shock.S-shockSurch(a);(G.defLots[G.m]||[]).forEach(l=>{if(l.slip!=null&&SUPS[l.i].L>=2)l.c-=d;});}
   const name={strike:"Port strike",viral:"Viral review",discount:"Competitor discount",freight:"Freight-rate shock"}[ev.type],lab=eventOptions(ev.type).find(o=>o.opt===opt).label;
   spots.forEach(s=>a.spot.push(s));
   if(ev.type==="discount"&&opt==="promo")G.led.promo=(G.led.promo||0)+DR.PROMO_COST;
@@ -3195,8 +3221,8 @@ function closeYear(){
   if(tbOn()){const mdx={};KEYS.forEach(k=>{mdx[k]=R.md[k]-((G.act.ret&&G.act.ret[k])?G.act.ret[k].rev:0);});const rd=rsDue(G.act,a.recS||{},a.rev,mdx);if(rd.total>0){prof-=rd.total;R.rs=rd;}}   // (not the money buyback suppliers paid for returned bikes)   // a revenue-share contract: the supplier's cut of the year's sales and leftover revenue, a contract cost
   // A freight shock is nobody's fault, so the benchmark prices it in: a perfect manager would pay the cheapest post-shock cost for bikes arriving from the shock month on.
   R.shockAdj=0;R.shockInfo=(G.act&&G.act.shock)?{t0:G.act.shock.t0,S:G.act.shock.S}:null;
-  if(R.shockInfo){const sh=G.act.shock;KEYS.forEach(k=>{let pre=Infinity,post=Infinity;SUPS.forEach((s,i)=>{if(s.blocked)return;const c0=costOf(k,i);pre=Math.min(pre,c0);post=Math.min(post,c0+(s.L>=2?sh.S:0));});
-    let dem=0;if(a.d0m)for(let t=sh.t0;t<12;t++)dem+=(a.d0m[k][t]||0);R.shockAdj+=Math.max(0,post-pre)*dem;});R.perfect-=R.shockAdj;}
+  if(R.shockInfo){const shK={};const sh=G.act.shock;KEYS.forEach(k=>{let pre=Infinity,post=Infinity;SUPS.forEach((s,i)=>{if(s.blocked||(PROD[k].onlyAt!=null&&i!==PROD[k].onlyAt))return;const c0=costOf(k,i);pre=Math.min(pre,c0);post=Math.min(post,c0+(s.L>=2?sh.S:0));});
+    let dem=0;if(a.d0m)for(let t=sh.t0;t<12;t++)dem+=(a.d0m[k][t]||0);shK[k]=Math.max(0,post-pre)*dem;R.shockAdj+=shK[k];});R.perfect-=R.shockAdj;if(polOn())R.shockK=shK;}   // each product's share of the allowance, kept only when a product the policy runs is in the game
   // Headline results: fill rate (demand served), leftover share of bikes received, gross margin, and ratio = profit as a share of perfect hindsight.
   Object.assign(R,{profit:prof,prem,hold,setup:G.led.setup+(G.led.run||0),fees:G.led.fees,rev,cogs,sold,dem,leftTot:left,recTot:rec,
     fill:dem>0?sold/dem:1,leftPct:rec>0?left/rec:0,gm:rev-cogs,ratio:R.perfect>0?prof/R.perfect:0});
@@ -3213,11 +3239,12 @@ function closeYear(){
   R.consBias=avgMiss(G.cons,true);
   R.promo=G.led.promo||0;R.hedge=G.led.hedge||0;R.contr=(G.led.resv||0)+cc.forfeit+cc.short+(R.rs?R.rs.total:0);R.rebate=cc.rebate;R.decisions=boardDecisions(R);{const seen={};R.late={n:0,q:0};G.hist.forEach(x=>(x.late||[]).forEach(l=>{R.late.q+=l.q;if(!seen[x.m+"|"+l.i]){seen[x.m+"|"+l.i]=1;R.late.n++;}}));}R.conc=a.conc?KEYS.reduce((t,k)=>t+a.conc[k],0):0;R.actLog=(G.act?G.act.log.slice():[]).concat(Object.keys(R.closeout||{}).map(k=>({m:11,txt:`Closeout of the ${NAME[k]}: ${num(R.closeout[k].sold,1)}k of ${num(R.closeout[k].q,1)}k sold over October to December at ${Math.round(R.closeout[k].disc*100)}% off${R.closeout[k].rest>0.05?`, ${num(R.closeout[k].rest,1)}k dumped at year end`:""}.`})));
   R.costPct=rev>0?(Math.max(0,prem-(R.shockAdj||0))+G.led.setup+(G.led.run||0)+G.led.fees+G.led.research+R.promo+R.hedge+R.contr)/rev:0;   // the board does not count the part of a freight shock that no manager could avoid (the same allowance the hindsight potential makes)
+  if(polOn())boardView(R);   // a product the policy runs is in the game: the board scores the others alone, so its decision is what it would be without it
   // Board scoring: star() turns a higher-is-better metric into 1-5 stars, low() does the same for lower-is-better metrics (thresholds in STAR_T).
   const star=(v,t)=>v>=t[0]?5:v>=t[1]?4:v>=t[2]?3:v>=t[3]?2:1;
   const low=(v,t)=>v<=t[0]?5:v<=t[1]?4:v<=t[2]?3:v<=t[3]?2:1;
   R.starsRaw=[star(R.ratio,STAR_T.ratio),star(R.fill,STAR_T.fill),low(R.leftPct,STAR_T.left),low(R.fcErr,STAR_T.fc),low(R.costPct,STAR_T.cost)];
-  R.starCap=R.profit<=0?1:R.ratio<LOW_RATIO?2:R.ratio<FAIL_RATIO?3:5;   // nobody rates a weak year highly
+  R.starCap=(R.profitB!=null?R.profitB:R.profit)<=0?1:R.ratio<LOW_RATIO?2:R.ratio<FAIL_RATIO?3:5;   // nobody rates a weak year highly
   R.stars=R.starsRaw.map(s=>Math.min(s,R.starCap));
   R.votes=R.stars.filter(s=>s>=3).length;
   // Snapshot of the year's inputs and outputs for the Board, Final and lessons screens.
@@ -3241,11 +3268,12 @@ function closeYear(){
   const hs=hindsightSearch();R.bestFixed=hs.profit;R.hs=hs;   // keep the whole plan so the Board room can chart and compare it without searching again
   // Yearly review: a year fails if it loses money or captures under FAIL_RATIO of the hindsight potential.
   // Two failures end the game (when firing is on); the first is a formal warning.
-  R.failed=(R.ratio<FAIL_RATIO||R.profit<0);
+  R.failed=(R.ratio<FAIL_RATIO||(R.profitB!=null?R.profitB:R.profit)<0);   // the board's profit: the Crossover is not part of the review
   const prevS=G.results.filter(r=>r.failed).length;R.strikes=prevS+(R.failed?1:0);
   R.fired=G.cfg.fire!==false&&R.strikes>=2;R.warned=G.cfg.fire!==false&&R.failed&&R.strikes===1;
   // No badge is awarded in a year that fails the board review (R.failed), so weak or idle play never collects badges.
   {const rsNow=G.results.concat([R]);R.badges=BADGES.filter(b=>b.scope==="year"&&!R.failed&&b.test(R,rsNow)).map(b=>b.id);R.newBadges=careerAward(G.cfg.track||"analyst",R.badges,{world:G.cfg.seed,help:R.help,year:G.y+1,events:G.cfg.events!==false,fire:G.cfg.fire!==false},id=>BADGE_PROOF[id]&&BADGE_PROOF[id](R,rsNow));}
+  if(polOn())R.cross=polYear(R);   // the Crossover's year for the board: recorded now, while the year's state is still in place
   G.results.push(R);return R;
 }
 /**
@@ -3357,7 +3385,8 @@ function memberComment(i,R){
     [`Speed premiums, fees and research ate ${f(R.costPct)} of revenue. Too much.`,`${f(R.costPct)} of revenue went to premiums, fees and research. Look for savings.`,`Premiums, fees and research were ${f(R.costPct)} of revenue. Reasonable.`,`Premiums, fees and research held to ${f(R.costPct)} of revenue. Disciplined.`,`Premiums, fees and research only ${f(R.costPct)} of revenue. Very efficient.`]];
   let base=T[i][s-1];
   if(R.recTot<=0){if(i===1)base="No bikes arrived, so none of your customers were served.";if(i===2)base="You never received a single bike, so there was no inventory to manage.";if(i===4)base="There was no revenue to measure cost control against.";}
-  if(R.starsRaw&&R.starsRaw[i]>R.stars[i])base+=R.profit<=0?" But with no profit to show for it, the board cannot give you credit.":` But with profit at only ${f(R.ratio)} of the potential, the board cannot rate this year above ${R.starCap} star${R.starCap>1?"s":""}.`;
+  if(R.cross)base+=" "+polRemark(i,R);   // each board member also weighs in on the Crossover, in their own area
+  if(R.starsRaw&&R.starsRaw[i]>R.stars[i])base+=(R.profitB!=null?R.profitB:R.profit)<=0?" But with no profit to show for it, the board cannot give you credit.":` But with profit at only ${f(R.ratio)} of the potential, the board cannot rate this year above ${R.starCap} star${R.starCap>1?"s":""}.`;
   return base;
 }
 
@@ -4160,7 +4189,8 @@ function changesParts(frame){
     ["Yearly objectives, debriefs and challenge goals",B,"At the Coach and Planner levels (Off, the real test, shows none of it) each year now has one objective tied to a course topic: forecast within 9% of demand in year 1, serve at least 94% of demand in year 2, keep leftovers to 6% of the bikes received in year 3, and earn at least 72% of the hindsight profit in year 4. Each is one of the five measures the board already scores, with its target taken from the board's own four-star line, so the same number appears in the stars. The Design room states the objective, the Board room says whether it was met and adds a debrief written from that year's own numbers (which way the forecast missed, the critical ratio for each bike, the overage cost of a leftover bike, or the four leaks and the biggest), and the final screen lists six challenge goals for the whole run, such as 97% service in a year or never losing money. None of it is part of the board's score, the title or the challenge codes, and the results of a game are the same with it on or off.","The board scores five measures every year but never says which to work on. One goal a year, in course order, gives a student something to aim at and a reason for the result afterwards.","Design room, Board room and final screen, at the Coach and Planner levels."],
     ["A safety net for the product registry",B,"Nothing a player sees has changed. Before the game's code is rewritten to hold a list of products instead of two bikes, a record was made of ten scripted games (26 game-years) on both tracks with the waiting line, the setup cost per run, the buyback and the revenue share switched on, spot buys, closeouts, returns, contracts, the Planner and the contract advice. It holds every number the game keeps for each year, with full precision, and the text of the Design, Forecast, Production, Board and final screens. A test replays the same games and reports any difference: numbers must agree to a relative one part in a billion and words exactly. A second test shows that the record notices a changed number and a changed word and ignores a comment. An audit found 96 of the game's 533 functions and 14 data tables tied to exactly two bikes, with the Planner, the year close and the Pooling card the biggest, and put them in an order of work.","The registry rewrites code that names the bikes in hundreds of places, and the rule is that the game a player sees must not change. A record to check against is what lets that rule be tested.","Source folder: tests/test_golden.py and tools/audit_two_bikes.py; the audit workbook is Gradient_Foundry_Product_Registry_Audit.xlsx."],
     ["The product registry",B,"Nothing a player sees has changed. The game no longer names its two bikes throughout its code: a list of products in the data file (each with its key, name, model, starting economics, estimate spread, chart colour, order of service in a shortage and the Planner's starting guess) is now the one place that lists them, and the world generator, the design and forecast maths, the monthly engine, the year close, the Director Track, the schedule fees, saves, badges, the Planner and every screen and card loop over it. Of the roughly one hundred functions that were tied to exactly two bikes, all but 17 now work for any number, and those 17 are deliberate, each with its reason written down (the registry and its data, the Pooling card that pools a pair, the worked examples of the guide calculators, the Guide's prose, and labels that are not bikes). The golden record of ten scripted games and fifty screens passed after every step, both baselines are identical, and a game saved by the earlier Volt Cycles build still resumes.","A third product, one that sells all year under an order-up-to rule, could not be added without this. It is now a matter of adding an entry and the data that goes with it.","Source folder: PRODUCTS in js/02-game-data.js, tests/test_saves.py, tools/audit_two_bikes.py."],
-    ["The Crossover: a third bike that sells all year",B,"A new setting on the start screen, off by default and for the Director Track only (it changes results), adds a third bike, the Crossover: a bespoke bike between the Commuter and the Trail, at $525 with a base cost of $365. Unlike the other two it sells in every month of the year, with more month-to-month noise (18% against 6%), and only Local Assembly in the United States can build it. You do not plan it in the schedule. Each month the game orders enough to bring its stock up to a level you set, as far as Local Assembly has capacity free, or up to a recommended level (your forecast plus the safety stock for 97.5% of months without a stockout) until you set your own. Stock left at the end of a year carries into the next, valued at cost, and only the last year clears what is left. The design options affect it by the average of their effect on the other two, and its random demand comes from a stream of its own, so turning it on never changes the Commuter's or the Trail's world. Challenge and result codes carry the setting. The Planner\u2019s simulation of the rest of the year now includes the Crossover, so its expected profit covers it; at the Planner help level a button, Ask the Planner for a level, tries a range of levels and reports the best one with what it is worth and every level it tried, at the Coach level a sentence explains why a spare bike costs less than a missing one, and the Guide\u2019s order-up-to block says the Crossover plays that rule. With it off nothing in the game changes.","The textbook order-up-to model is taught for products that sell all year, and the game's two bikes sell for six months. The Crossover is the one that lets a student play the rule they have just calculated in the Guide.","Start screen (the setting) and the Production room (the Crossover panel)."]];
+    ["The Crossover: a third bike that sells all year",B,"A new setting on the start screen, off by default and for the Director Track only (it changes results), adds a third bike, the Crossover: a bespoke bike between the Commuter and the Trail, at $525 with a base cost of $365. Unlike the other two it sells in every month of the year, with more month-to-month noise (18% against 6%), and only Local Assembly in the United States can build it. You do not plan it in the schedule. Each month the game orders enough to bring its stock up to a level you set, as far as Local Assembly has capacity free, or up to a recommended level (your forecast plus the safety stock for 97.5% of months without a stockout) until you set your own. Stock left at the end of a year carries into the next, valued at cost, and only the last year clears what is left. The design options affect it by the average of their effect on the other two, and its random demand comes from a stream of its own, so turning it on never changes the Commuter's or the Trail's world. Challenge and result codes carry the setting. The Planner\u2019s simulation of the rest of the year now includes the Crossover, so its expected profit covers it; at the Planner help level a button, Ask the Planner for a level, tries a range of levels and reports the best one with what it is worth and every level it tried, at the Coach level a sentence explains why a spare bike costs less than a missing one, and the Guide\u2019s order-up-to block says the Crossover plays that rule. At the end of each year the Board room has a card on how the Crossover was balanced (months in stock and short, what the shortages and the stock cost, what carries over, and the level that would have been best in hindsight), each of the five board members adds a sentence about it in their own area, and the final screen sums up the run. The board scores each year on the Commuter and the Trail alone, from the same plan and world, so the Crossover never changes the stars, the votes, the reviews, a dismissal or the final title: a game with it on is judged exactly as the same game without it. With it off nothing in the game changes.","The textbook order-up-to model is taught for products that sell all year, and the game's two bikes sell for six months. The Crossover is the one that lets a student play the rule they have just calculated in the Guide.","Start screen (the setting) and the Production room (the Crossover panel)."],
+    ["Fold the boxes of the Production room, and a clearer Crossover",B,"Every box in the Production room that has a heading can now be folded down to just its heading, with the arrow at the right of the heading or a click on the heading itself. The boxes start open, and which ones you fold is remembered for the next month, the next year and the next visit. The Crossover\u2019s level is now set with a slider, a plus and a minus button that move it by half a thousand bikes, and a marker on the slider for the recommended level, in place of a typed number. On the Board room card a traffic light shows all three ways the Crossover can turn out (ran short too often, more stock than it needed, well balanced) with the one that happened lit and the other two dimmed; carrying a large stock out of the year now counts as more stock than it needed.","The Production room has a box for every feature, and a student rarely needs all of them at once. Folding the ones not in use keeps the plan, the charts and the box being worked in on the screen, which matters most on a phone. A control that is a number you can only get right by typing is also easier to get wrong than one you can see.","Production room (the arrow on each box heading and the Crossover panel) and the Board room (the Crossover card)."]];
   const chip=t=>`<span class="chip ${t===D?"g":""}">${t}</span>`;
   const entry=(e,i)=>`<details class="about"${i>=L.length-3?" open":""}><summary>Update ${i+1}: ${e[0]} ${chip(e[1])}</summary><p>${e[2]}</p><p><b>Why.</b> ${e[3]}</p><p class="tag2"><b>Where.</b> ${e[4]}</p>${e[5]?`<p class="tag2"><b>Sources.</b> ${e[5].map(k=>{const i=REFS.findIndex(r=>r.k===k);return `<a href="${REFS[i].u}" target="_blank" rel="noopener noreferrer">[${i+1}] ${esc(REFS[i].n)}</a>`;}).join(" · ")}</p>`:""}</details>`;
   /* The updates grouped into sprints, in the order they were made: [first update, last update (0 = the newest), title, what the sprint was about].
@@ -4543,6 +4573,20 @@ function pNews(){
  * planned deliveries, demand, stock or shortage), each supplier's strip, preview text and fee, the coach text and the Planner plan check.
  * @param {string} [msg] - optional one-off status line (for example after Apply).
  */
+/** The projection the Production room draws for product k: month by month, deliveries, demand and stock. Past months are what happened. Future months run the plan forward: deliveries are what the schedule delivers (plus lots held back
+ *  and any expedite or spot buy), plus, for a product the order-up-to policy runs, the order the policy will place that month (up to its level less the stock, within what Local Assembly has free); demand is the forecast in the months
+ *  the product sells (the season for the two bikes, every month for the Crossover) times any event's effect; stock follows from them and a shortage shows as a negative number. demOf(t), if given, replaces the forecast demand: the tests
+ *  use it to feed in the demand that really happened and check that the projection reproduces the engine. */
+function prodProj(k,demOf){
+  const m=G.m;let inv=G.inv[k];const rec=[],dem=[],stk=[];
+  for(let t=0;t<12;t++){
+    if(t<m){const h=G.hist[t];rec.push(h.rec[k]);dem.push(h.dem[k]);stk.push(h.inv[k]);}
+    else{
+      let r=plannedRec(k,t)+((G.defLots[t]||[]).filter(l=>l.k===k).reduce((s,l)=>s+l.q,0));
+      if(PROD[k].policy&&!SUPS[PROD[k].onlyAt].blocked)r+=Math.floor(Math.min(Math.max(0,polLevel(k)-inv),localFree(t))*10+1e-9)/10;   // the policy's order that month
+      const d=demOf?demOf(t):(sellsIn(k,t)?G.fc[k]:0)*actFx(k,t).dm,av=inv+r,sh=Math.max(0,d-av);inv=Math.max(0,av-d);rec.push(r);dem.push(d);stk.push(sh>0?-sh:inv);}}
+  return {rec,dem,stk};
+}
 function pRefresh(msg){
   polRender();   // the Crossover's order-up-to panel (empty unless the Crossover is in the game)
   saveGame();syncAll();utilRenderP();flowRender("P");endRender();const m=G.m,a=G.acc,D=G.D;
@@ -4560,19 +4604,14 @@ function pRefresh(msg){
   if(m<12)$("#adv").textContent="Advance: simulate "+FULL[m];
   {const pd=pendingDecision();const ep=endPending();$("#adv").disabled=!!pd||ep;$("#advAll").disabled=!!pd||ep;$("#advHint").textContent=pd?"Choose your response to the event below before you advance.":ep?"Decide what to do with the leftover bikes below, then confirm, before October is played.":"";}
   // planning table + charts
-  const fcAt=(k,t)=>inSeason(t)?G.fc[k]:0;
   const proj={};
-  KEYS.forEach(k=>{let inv=G.inv[k];const rec=[],dem=[],stk=[];
-    for(let t=0;t<12;t++){
-      if(t<m){const h=G.hist[t];rec.push(h.rec[k]);dem.push(h.dem[k]);stk.push(h.inv[k]);}
-      else{const r=plannedRec(k,t)+((G.defLots[t]||[]).filter(l=>l.k===k).reduce((s,l)=>s+l.q,0)),d=fcAt(k,t)*actFx(k,t).dm,av=inv+r,sh=Math.max(0,d-av);inv=Math.max(0,av-d);rec.push(r);dem.push(d);stk.push(sh>0?-sh:inv);}}
-    proj[k]={rec,dem,stk};});
+  KEYS.forEach(k=>{proj[k]=prodProj(k);});
   let t="<table class='plan'><tr><th></th>"+MON.map((x,i)=>`<th>${x}</th>`).join("")+"</tr>";
   KEYS.forEach(k=>{
     t+=`<tr class="mh"><td colspan="13">${NAME[k]} (thousand)</td></tr>`;
     [["Deliveries","rec"],["Demand","dem"],["Stock / shortage","stk"]].forEach(([l,f])=>{
       t+=`<tr><td>${l}</td>`+proj[k][f].map((v,i)=>{const fut=i>=m;let cls=fut?"fut":"";if(f==="stk"&&v<0)cls+=" short";
-        const txt=(f==="dem"&&!inSeason(i))?"·":(Math.abs(v)<0.05?"·":num(v,1));return `<td class="${cls}">${txt}</td>`;}).join("")+"</tr>";});});
+        const txt=(f==="dem"&&!sellsIn(k,i))?"·":(Math.abs(v)<0.05?"·":num(v,1));return `<td class="${cls}">${txt}</td>`;}).join("")+"</tr>";});});
   $("#ptab").innerHTML=t+"</table>";
   KEYS.map((k,i)=>[k,"#gP"+(i+1)]).forEach(([k,id])=>{
     const P=proj[k],pts=a=>a.map((v,i)=>[i,v]),past=m,rec=P.rec,dem=P.dem;
@@ -4616,7 +4655,10 @@ function pRefresh(msg){
 
 /* ===== DIRECTOR TRACK SCREENS ===== */
 /** What the player has typed or selected in the Director cards, kept so a redraw does not lose it. */
-const dirUI={spot:perKey(()=>""),sale:perKey(()=>0.2),ev:null,rec:null};   // spot: what is typed in each bike's spot-buy box; sale: each bike's chosen discount
+const dirUI={spot:{},sale:{},ev:null,rec:null};
+/** The per-product parts of the Director screens' own state (what is typed in each spot-buy box, each bike's chosen discount), made for the products in play when a game starts: the list is not known when the page loads. */
+function dirUIInit(){dirUI.spot=perKey(()=>"");dirUI.sale=perKey(()=>0.2);}
+dirUIInit();   // spot: what is typed in each bike's spot-buy box; sale: each bike's chosen discount
 /** Signed money for expected-profit changes, e.g. +$0.4M. */
 const sgn$=v=>Math.abs(v)<50?"about $0":(v>=0?"+":"−")+"$"+(Math.abs(v)/1000).toFixed(1)+"M";   // one decimal: the estimate itself is only good to about $0.1M
 /**
@@ -4752,8 +4794,9 @@ function rBoard(){
     ${reviewBanner(R)}
     ${badgeStrip(R)}
     <div class="card hero one"><div><div class="lbl">Profit this year</div><div class="big">${fmt(R.profit)}</div>
-      <div class="delta">${pc(R.ratio)} of the ${fmt(R.perfect)} that perfect hindsight would have earned · gross margin ${pc(R.rev>0?R.profit/R.rev:0,1)} of revenue · <b>${R.votes} of 5</b> board votes of confidence${R.starCap<5?` · every rating capped at ${R.starCap} star${R.starCap>1?"s":""} by weak profit`:""}</div></div></div>
+      <div class="delta">${R.cross?`The board scored the ${KEYS.filter(k=>!PROD[k].policy).map(k=>NAME[k]).join(" and the ")} alone: ${fmt(R.profitB)}, ${pc(R.ratio)} of the ${fmt(R.perfectB)} that perfect hindsight would have earned on them (the ${NAME[R.cross.k]}\u2019s ${fmt(R.cross.profit)} is in the profit above but not in the board\u2019s rating)`:`${pc(R.ratio)} of the ${fmt(R.perfect)} that perfect hindsight would have earned`} · gross margin ${pc(R.rev>0?R.profit/R.rev:0,1)} of revenue · <b>${R.votes} of 5</b> board votes of confidence${R.starCap<5?` · every rating capped at ${R.starCap} star${R.starCap>1?"s":""} by weak profit`:""}</div></div></div>
     <div class="members pf-conv">${BOARD.map((b,i)=>`<div class="mem">${peopleAvatar(peopleId(b.who),peopleMood(R.stars[i]))}<div class="pf-bub"><div class="pf-bh"><div class="who">${b.who}</div><div class="role">${b.role}</div><div class="stars" aria-label="${R.stars[i]} of 5 stars">${stars(R.stars[i])}</div></div><p>${memberComment(i,R)}</p></div></div>`).join("")}</div>
+    ${R.cross?polBoardHTML(R):""}
     ${decisionsHTML(R)}
     <div class="split"><div class="card"><h3>Where the profit went</h3><p class="cap">Starts from what a manager who knew demand perfectly would have made, then subtracts each leak. Each bar starts where the last one ended.</p>
       ${waterfallHTML(wf,fmt,{value:R.bestFixed,label:"Best fixed plan"})}</div>
@@ -4924,8 +4967,10 @@ function titleCardHTML(TT){
  * total hindsight potential). A dismissed player gets "Dismissed". Returns the pieces so the screen can explain the title.
  * @returns {{avg,cap,st,pt,tier,fired,title}}
  */
+/** The profit and the hindsight potential the board judges a year by: with the Crossover in the game, those of the other products alone (see boardView); otherwise the year's own. */
+const bP=r=>r.profitB!=null?r.profitB:r.profit,bF=r=>r.perfectB!=null?r.perfectB:r.perfect;
 function computeTitle(rs,track){
-  const avg=avgOf(rs.map(r=>r.stars.reduce((x,y)=>x+y,0)/5)),perfect=rs.reduce((a,r)=>a+r.perfect,0),prof=rs.reduce((a,r)=>a+r.profit,0),cap=perfect>0?prof/perfect:0;
+  const avg=avgOf(rs.map(r=>r.stars.reduce((x,y)=>x+y,0)/5)),perfect=rs.reduce((a,r)=>a+bF(r),0),prof=rs.reduce((a,r)=>a+bP(r),0),cap=perfect>0?prof/perfect:0;
   // st = tier from average stars, pt = tier from profit capture (0 = Intern ... 4 = Chief Supply Chain Officer). The title uses the LOWER of the two.
   const TS=titleStarsFor(track),st=avg>=TS[3]?4:avg>=TS[2]?3:avg>=TS[1]?2:avg>=TS[0]?1:0,pt=cap>=TITLE_CAP[3]?4:cap>=TITLE_CAP[2]?3:cap>=TITLE_CAP[1]?2:cap>=TITLE_CAP[0]?1:0,fired=rs.some(r=>r.fired),tier=Math.min(st,pt);
   return {avg,cap,st,pt,tier,fired,title:fired?"Dismissed":TITLES[tier]};
@@ -4995,11 +5040,11 @@ function takeaways(rs){
  * HTML bar rows per year comparing your profit, the best fixed plan and perfect hindsight, scaled to the largest value.
  */
 function gbarsHTML(rs){
-  const mx=Math.max(...rs.flatMap(r=>[r.perfect,r.bestFixed,Math.abs(r.profit)]),1);
-  return `<div class="gb">${rs.map(r=>`<div><div class="gl">Year ${r.y+1}</div>${[["You",r.profit,"var(--blue)"],["Best fixed plan",r.bestFixed,"var(--teal)"],["Perfect hindsight",r.perfect,"var(--muted)"]].map(x=>`<div class="gr"><span>${x[0]}</span><div class="tr"><div class="f" style="width:${Math.max(0,x[1])/mx*100}%;background:${x[2]}"></div></div><b>${M$(x[1])}</b></div>`).join("")}</div>`).join("")}</div>`;
+  const mx=Math.max(...rs.flatMap(r=>[bF(r),r.bestFixed,Math.abs(bP(r))]),1);
+  return `<div class="gb">${rs.map(r=>`<div><div class="gl">Year ${r.y+1}</div>${[["You",bP(r),"var(--blue)"],["Best fixed plan",r.bestFixed,"var(--teal)"],["Perfect hindsight",bF(r),"var(--muted)"]].map(x=>`<div class="gr"><span>${x[0]}</span><div class="tr"><div class="f" style="width:${Math.max(0,x[1])/mx*100}%;background:${x[2]}"></div></div><b>${M$(x[1])}</b></div>`).join("")}</div>`).join("")}</div>`;
 }
 /**
- * Renders the final results: profit and title hero, dismissal explanation, takeaways, the HBS-style financial summary (cumulative and by year),
+ * Renders the final results: profit and title hero, dismissal explanation, takeaways, the standard financial summary (cumulative and by year),
  * profit-against-potential and leak charts, forecast accuracy, service and leftovers, sourcing, lost sales by month, board ratings by year, market-study review,
  * the year-by-year table, and the new-game / replay / back buttons. Adapts to games shorter than four years.
  */
@@ -5056,6 +5101,7 @@ function rFinal(){
       <div class="tks">${tk.map(x=>`<div class="tk t-${x.tone}"><b>${x.title}</b><p>${x.what}</p><p class="try"><b>${x.lab||"Try next time"}:</b> ${x.tip}</p></div>`).join("")}</div></div>
     ${lensOn()?lensFinalHTML():""}
     ${objOn()?objFinalHTML():""}
+    ${rs.some(r=>r.cross)?polFinalHTML(rs):""}
     <div class="card"><h3>Financial summary</h3><p class="cap">Costs are production and holding. Administrative costs are sign-up fees, change fees and market research. Gross margin is revenue minus costs and administrative costs.${S(r=>r.retCost||0)>0?` Revenue is net of ${M$(S(r=>r.retCost||0))} of returns and warranty costs.`:""}</p>
       <h4 class="sub4">Cumulative totals</h4>
       <div class="scroll"><table class="tbl"><tr><th class="l"></th>${KEYS.map(k=>`<th>${NAME[k]}<span class="model">${MODEL[k]}</span></th>`).join("")}<th>Total</th></tr>
@@ -5658,20 +5704,21 @@ function loadSched(o){
  * without touching game state. Returns the full breakdown: revenue, clearance, goods cost, holding, premiums, setup, units sold/lost/demanded/received and leftovers.
  * Used for the hindsight search, the revision-impact estimate and identity checks. Includes sign-up fees for suppliers used; excludes change fees and research (not part of a fixed plan).
  */
-function replayDetail(prod,act){
+function replayDetail(prod,act,only){
+  const KS=only||KEYS;   // the products simulated: all of them, or the list given (the board's view of a year leaves out the product the policy runs)
   const D=G.D,ev=W().ev,def=[],inv=perKey(k=>(G.open&&G.open[k])||0);act=act||null;   // inv starts from the stock carried into the year
   const o={avail:perKey(()=>[]),rev:0,md:0,cogs:0,hold:0,prem:0,setup:0,conc:0,promo:(act&&act.choice&&act.choice.type==="discount"&&act.choice.opt==="promo")?DR.PROMO_COST:0,hedge:(act&&act.choice&&act.choice.type==="freight"&&act.choice.opt==="lock")?SHOCK.lockFee:0,sold:perKey(()=>0),lost:perKey(()=>0),dem:perKey(()=>0),rec:perKey(()=>0),left:perKey(()=>0)};
-  SUPS.forEach((s,i)=>{if(KEYS.some(k=>prod[i][k].some(x=>x>0)))o.setup+=s.K;});
-  o.cogs+=KEYS.reduce((s,k)=>s+((G.carryVal&&G.carryVal[k])||0),0);   // the cost of the stock carried in is charged in the year it is sold, as in the ledger
+  SUPS.forEach((s,i)=>{if(KS.some(k=>prod[i][k].some(x=>x>0)))o.setup+=s.K;});
+  o.cogs+=KS.reduce((s,k)=>s+((G.openVal&&G.openVal[k])||0),0);   // the cost of the stock carried IN is charged in the year it is sold, as in the ledger (G.carryVal is what carries OUT, and changes when the year closes)
   o.setup+=runCost(prod)+RUN.S*spotRuns(act,prod);   // the spot lots' runs at Local, with the run setting on
   const rcv={};o.revK=perKey(()=>0);o.mdK=perKey(()=>0);   // what each supplier sold you, and the revenue per bike: for a revenue-share contract
   for(let m=0;m<12;m++){
     const lots=monthLots(m,prod,ev,def,def,act);lots.forEach(l=>{rcv[l.i+l.k]=(rcv[l.i+l.k]||0)+l.q;});
-    KEYS.forEach(k=>{const t=lotTotals(lots,k),rq=t.q,rc=t.c,pr=t.pr;
+    KS.forEach(k=>{const t=lotTotals(lots,k),rq=t.q,rc=t.c,pr=t.pr;
       const fx=actFx(k,m,act),d=demandAt(k,m)*fx.dm,sm=sellMonth(inv[k],rq,d),s=sm.sold;inv[k]=sm.inv;o.avail[k][m]=sm.avail;
       o.revK[k]+=D[k].P*fx.pm*s;o.rev+=D[k].P*fx.pm*s;o.conc+=D[k].P*(1-fx.pm)*s;o.cogs+=rc;o.prem+=pr;o.hold+=D[k].h*inv[k];o.sold[k]+=s;o.lost[k]+=d-s;o.dem[k]+=d;o.rec[k]+=rq;});
   }
-  KEYS.forEach(k=>{const rt=act&&act.ret&&act.ret[k],r=rt?Math.min(rt.q,inv[k]):0,rv=rt&&rt.q>1e-9?rt.rev*r/rt.q:0;   // bikes returned to a supplier at the stop: paid at the contract price and not held through the closeout months
+  KS.forEach(k=>{const rt=act&&act.ret&&act.ret[k],r=rt?Math.min(rt.q,inv[k]):0,rv=rt&&rt.q>1e-9?rt.rev*r/rt.q:0;   // bikes returned to a supplier at the stop: paid at the contract price and not held through the closeout months
     o.mdK[k]=(PROD[k].policy&&G.y<3)?(inv[k]-r)*costOf(k,PROD[k].onlyAt):clearRev(k,inv[k]-r,D);o.md+=rv+o.mdK[k];o.hold-=D[k].h*r*OFF.months;o.left[k]=inv[k];});   // mdK leaves out the returns' money: a revenue share takes no cut of it
   {const cc=contractCosts(prod,act);o.contr=cc.fee+cc.fin+cc.forfeit+cc.short;o.rebate=cc.rebate;const rd=rsDue(act,rcv,o.revK,o.mdK);o.contr+=rd.total;o.rs=rd;}   // a revenue share is a contract cost, as in the year close
   o.profit=o.rev+o.md-o.cogs-o.hold-o.setup-o.promo-o.hedge-o.contr+o.rebate;return o;
@@ -6812,10 +6859,13 @@ function polRender(){
   if(!polOn()){host.innerHTML="";return;}
   const k=polKeys()[0],i=PROD[k].onlyAt,m=G.m,S=polLevel(k),rec=polRec(k),inv=G.inv[k],log=(G.pol&&G.pol[k]&&G.pol[k].log)||[],mine=G.pol&&G.pol[k]&&G.pol[k].S!=null;
   const blocked=SUPS[i].blocked,free=m<12?localFree(m):0,want=Math.max(0,S-inv),next=m<12&&!blocked?Math.min(want,free):0;
-  const fc=G.fc&&G.fc[k]!=null?G.fc[k]:G.D[k].mu;
+  const fc=G.fc&&G.fc[k]!=null?G.fc[k]:G.D[k].mu,pmax=Math.max(30,Math.ceil(rec*3/5)*5);   // the slider runs from nothing to at least three times the recommended level
   host.innerHTML=`<div class="card pol"><h3>${NAME[k]}: order up to a level</h3>
     <p class="cap">The ${NAME[k]} sells every month and only ${SUPS[i].n} builds it, so you do not plan it in the schedule. Each month the game orders enough to bring the stock on hand up to your level, as far as ${SUPS[i].n} has capacity free that month. A higher level means fewer months without bikes and more stock to hold. Stock left at the end of the year carries into the next.</p>
-    <div class="pol-row"><label for="polS">Order-up-to level (thousand bikes)</label><input type="number" id="polS" min="0" max="100" step="0.5" inputmode="decimal" value="${S}"><button type="button" class="btn" id="polRecBtn"${mine?"":" disabled"}>Use the recommended level</button></div>
+    <div class="pol-lvl"><div class="pol-lvl-top"><span id="polL">Order-up-to level (thousand bikes)</span><div class="pol-step"><button type="button" class="btn" id="polMinus" aria-label="Lower the level by half a thousand bikes">\u2212</button><output id="polOut" for="polS" aria-live="polite">${num(S,1)}k</output><button type="button" class="btn" id="polPlus" aria-label="Raise the level by half a thousand bikes">+</button></div></div>
+      <div class="pol-track"><span class="pol-mark" style="left:calc(${(rec/pmax*100).toFixed(2)}% + ${(8-16*rec/pmax).toFixed(2)}px)" aria-hidden="true" title="Recommended level"></span><input type="range" id="polS" min="0" max="${pmax}" step="0.5" value="${Math.min(S,pmax)}" aria-labelledby="polL" aria-valuetext="${num(S,1)} thousand bikes"></div>
+      <div class="pol-scale" aria-hidden="true"><span>0</span><span>${pmax}k</span></div>
+      <button type="button" class="btn" id="polRecBtn"${mine?"":" disabled"}>Use the recommended level (${num(rec,1)}k)</button></div>
     <p class="tag2" id="polWhy" role="status">${mine?`Your level, ${num(S,1)}k. The recommended level is ${num(rec,1)}k.`:`The recommended level, ${num(rec,1)}k: your forecast of ${num(fc,1)}k a month plus enough safety stock, 1.96 \u00d7 ${pc(PROD[k].noise,0)} of it, for about 97.5% of months without a stockout.`}</p>
     <table class="tbl pol-t"><tbody>
       <tr><td class="l">Stock on hand now</td><td>${num(inv,1)}k</td></tr>
@@ -6824,9 +6874,13 @@ function polRender(){
     ${polAdviceHTML(k,rec,mine)}
     ${log.length?`<details class="pol-log"><summary>Orders so far this year</summary><div class="scroll"><table class="tbl pol-t"><tr><th class="l">Month</th><th>Stock before</th><th>Level</th><th>Ordered</th></tr>${log.map(x=>`<tr><td class="l">${MON[x.m]}</td><td>${num(x.pos,1)}k</td><td>${num(x.S,1)}k</td><td>${num(x.q,1)}k</td></tr>`).join("")}</table></div></details>`:""}</div>`;
   const ask=$("#polAsk");if(ask)ask.addEventListener("click",()=>{POLADV=polAdvice(k);pRefresh();const e=$("#polAsk");if(e)e.focus();});
-  const inp=$("#polS");
-  inp.addEventListener("change",()=>{const v=+inp.value;if(isFinite(v)&&v>=0&&v<=100&&G.pol&&G.pol[k]){G.pol[k].S=Math.round(v*10)/10;saveGame();pRefresh();const e=$("#polS");if(e)e.focus();}else{$("#polWhy").textContent="Enter a level between 0 and 100.";}});
-  const rb=$("#polRecBtn");if(rb)rb.addEventListener("click",()=>{if(G.pol&&G.pol[k])G.pol[k].S=null;saveGame();pRefresh();const e=$("#polS");if(e)e.focus();});
+  // The slider commits when it is let go (or a key is pressed), not while it is dragged, because committing redraws the panel. The readout follows the thumb as it moves.
+  const inp=$("#polS"),out=$("#polOut"),commit=v=>{if(!(G.pol&&G.pol[k]))return;G.pol[k].S=Math.round(cl(v,0,pmax)*10)/10;saveGame();pRefresh();return true;};
+  inp.addEventListener("input",()=>{out.textContent=num(+inp.value,1)+"k";});
+  inp.addEventListener("change",()=>{commit(+inp.value);const e=$("#polS");if(e)e.focus();});
+  $("#polMinus").addEventListener("click",()=>{commit(S-0.5);const e=$("#polMinus");if(e)e.focus();});
+  $("#polPlus").addEventListener("click",()=>{commit(S+0.5);const e=$("#polPlus");if(e)e.focus();});
+  const rb=$("#polRecBtn");if(rb)rb.addEventListener("click",()=>{if(G.pol&&G.pol[k])G.pol[k].S=null;saveGame();pRefresh();const e=$("#polRecBtn")||$("#polS");if(e)e.focus();});
 }
 
 /** The advice block of the panel. At the Coach level one sentence on the trade-off; at the Planner level a button, and once asked the best level with what it is worth. */
@@ -6842,6 +6896,127 @@ function polAdviceHTML(k,rec,mine){
       <details><summary>All the levels tried</summary><div class="scroll"><table class="tbl pol-t"><tr><th class="l">Level</th><th>Expected profit</th></tr>${A.rows.map(r=>`<tr><td class="l">${num(r.S,1)}k${Math.abs(r.S-A.rec)<1e-9?" (recommended)":""}${Math.abs(r.S-A.cur)<1e-9?" (yours)":""}${r===b?" (best)":""}</td><td>${M$(r.mean)}</td></tr>`).join("")}</table></div></details>`;}
   return h+"</div>";
 }
+
+/* ==== The Crossover and the board (what the board says about the year-round bike) ====
+ * When a year closes with the Crossover in the game, polYear records a summary on the year's result (R.cross): how many months it was in stock and short, what the shortages and the stock cost, what carries into next year, the
+ * level used against the recommended one and the level that would have been best in hindsight. The Board room shows it as a card, each of the five board members adds a sentence in their own area, and the final screen
+ * sums the run. NOTHING here changes the stars or any result: the five measures the board scores already include the Crossover's sales, stock and profit. */
+const fmtMon=ms=>ms.map(t=>MON[t]).join(", ");
+/** What the year's profit from product k would have been at order-up-to level S, minus what it was, given the demand that really happened (the year replayed with the order sizes the policy would have placed, within Local Assembly's free capacity). */
+function polGain(k,S){
+  const i=PROD[k].onlyAt,H=G.hist,base=polGain.base||(polGain.base=replayDetail(G.prod,G.act).profit);
+  const pr=G.prod.map(p=>perKey(x=>p[x].slice()));let inv=(G.open&&G.open[k])||0;
+  for(let t=0;t<12;t++){
+    const mine=G.prod[i][k][t];pr[i][k][t]=0;
+    const oth=plannedRec(k,t)-mine+(G.defLots[t]||[]).filter(l=>l.k===k).reduce((s,l)=>s+l.q,0);
+    const q=SUPS[i].blocked?0:Math.floor(Math.min(Math.max(0,S-inv),localFreeFor(pr,t))*10+1e-9)/10;
+    pr[i][k][t]=q;inv=Math.max(0,inv+q+oth-H[t].dem[k]);}
+  return replayDetail(pr,G.act).profit-base;
+}
+/** The best level in hindsight for product k this year, over a range of levels, and what each was worth against the level actually used. Not worked out with the setup-cost setting on (each run then takes capacity). */
+function polHindsight(k){
+  if(batchOn())return null;
+  polGain.base=null;const rec=polRec(k),rows=[];
+  for(let f=0.4;f<=2.0001;f+=0.05){const S=Math.round(rec*f*10)/10;if(!rows.some(r=>Math.abs(r.S-S)<1e-9))rows.push({S,gain:polGain(k,S)});}
+  polGain.base=null;const best=rows.reduce((b,r)=>r.gain>b.gain?r:b,rows[0]);
+  return {rows,bestS:best.S,bestGain:best.gain,recGain:(rows.find(r=>Math.abs(r.S-rec)<1e-9)||{gain:0}).gain};
+}
+/** The Crossover's year, recorded on the year's result when it closes. */
+function polYear(R){
+  if(G.hist.length<12)return null;   // a year closed before all twelve months were played has no full record to summarise
+  const k=polKeys()[0],i=PROD[k].onlyAt,a=G.acc,D=G.D,H=G.hist,log=(G.pol&&G.pol[k]&&G.pol[k].log)||[];
+  const dem=H.map(h=>h.dem[k]),lost=H.map(h=>h.lost[k]),sold=H.map(h=>h.sold[k]),stk=H.map(h=>h.inv[k]),sum=x=>x.reduce((s,v)=>s+v,0);
+  const short=lost.map((x,t)=>x>1e-9?t:-1).filter(t=>t>=0),capCut=log.filter(x=>x.q<Math.max(0,x.S-x.pos)-0.1-1e-9).map(x=>x.m);
+  const carried=G.y<3,profit=a.rev[k]+R.md[k]-a.cogs[k]-a.hold[k],levels=log.map(x=>x.S);
+  const meanDem=R.meanDem[k],fcErr=meanDem>0?Math.abs(R.fc[k]-meanDem)/meanDem:0,avgStock=stk.length?sum(stk)/stk.length:0;
+  const hind=polHindsight(k);
+  return {k,short,inStock:12-short.length,demand:sum(dem),sold:sum(sold),lost:sum(lost),lostMargin:(D[k].P-G.cmin[k])*a.lost[k],avgStock,cover:meanDem>0?avgStock/meanDem:0,hold:a.hold[k],prem:a.prem[k],localPrem:a.rec[k]*SUPS[i].prem,rev:a.rev[k],profit,
+    carried:carried?R.left[k]:0,carriedVal:carried?R.md[k]:0,cleared:carried?0:R.left[k],capCut,avgLevel:levels.length?sum(levels)/levels.length:0,rec:polRec(k),fc:R.fc[k],meanDem,fcErr,hind,
+    endCover:meanDem>0?R.left[k]/meanDem:0,
+    verdict:short.length>=3?"short":((avgStock>0.9*meanDem||R.left[k]>1.5*meanDem)&&meanDem>0)?"heavy":"balanced"};   // too much stock is either a high average through the year or more than a month and a half left at the end
+}
+const polVerdict={short:["Ran short too often","bad"],heavy:["More stock than it needed","warn"],balanced:["Well balanced","good"]};
+/** The traffic light for how the Crossover was balanced: all three outcomes are shown and the one that happened is lit; the others are dimmed. */
+const polLights=v=>`<div class="tlights" role="group" aria-label="How the ${NAME[polKeys()[0]]} was balanced this year">${[["short","red"],["heavy","amber"],["balanced","green"]].map(([id,col])=>`<span class="lamp ${col}${v===id?" on":""}" aria-current="${v===id}"><i aria-hidden="true"></i>${polVerdict[id][0]}${v===id?'<span class="vh"> (this year)</span>':""}</span>`).join("")}</div>`;
+/** One board member's sentence about the Crossover, in the member's own area (Mia profit, Dev service, Lena inventory, Tomas forecasting, Aisha cost and risk). */
+function polRemark(i,R){
+  const c=R.cross,nm=NAME[c.k],f=x=>pc(x,0);
+  if(i===0)return `The ${nm} earned ${M$(c.profit)}${R.profit>0?`, ${f(c.profit/R.profit)} of the year\u2019s profit`:""}.`;
+  if(i===1)return c.short.length?`The ${nm} was in stock in ${c.inStock} of 12 months and ran short in ${fmtMon(c.short)}, losing ${num(c.lost,1)}k sales and ${M$(c.lostMargin)} of margin.`:`The ${nm} was in stock in all 12 months. That is what a year-round bike is for.`;
+  if(i===2)return `The ${nm} held ${num(c.avgStock,1)}k on average, which cost ${M$(c.hold)} to hold; ${c.carried>0?`${num(c.carried,1)}k (${M$(c.carriedVal)}) carries into next year.`:c.cleared>0?`${num(c.cleared,1)}k was left at the end and cleared.`:"nothing is left at the end."}`;
+  if(i===3)return `You expected ${num(c.fc,1)}k a month of the ${nm}; ${num(c.meanDem,1)}k a month was the truth, ${f(c.fcErr)} off.${c.hind&&c.hind.bestGain>1?` The best level in hindsight was ${num(c.hind.bestS,1)}k against your ${num(c.avgLevel,1)}k.`:""}`;
+  return `As our year-round line the ${nm} is built only at ${SUPS[PROD[c.k].onlyAt].n}, whose $${num(SUPS[PROD[c.k].onlyAt].prem,0)} a bike over design cost came to ${M$(c.localPrem)} this year${c.capCut.length?`, and its capacity cut your order in ${fmtMon(c.capCut)}`:""}.`;
+}
+/** The Board room card: how the Crossover was balanced this year. */
+function polBoardHTML(R){
+  const c=R.cross,nm=NAME[c.k],h=c.hind,H=G.hist;
+  const hindLine=h?(h.bestGain>1?`In hindsight the best level was <b>${num(h.bestS,1)}k</b>, worth ${M$(h.bestGain)} more than the level you used (${num(c.avgLevel,1)}k on average). ${Math.abs(c.avgLevel-c.rec)>0.05?` The recommended level of ${num(c.rec,1)}k would have made ${h.recGain>=0?M$(h.recGain)+" more":M$(-h.recGain)+" less"} than yours.`:" That was the recommended level."}`:`Your level was within ${M$(Math.max(0,h.bestGain))} of the best level in hindsight.`):"";
+  return `<div class="card cross"><h3>The ${nm}: how you balanced it</h3>${polLights(c.verdict)}
+    <p class="cap">The ${nm} sells in every month, so the board looks at it month by month: how often it ran short, how much stock it carried to avoid that, and what each cost. The board scores each year on the ${KEYS.filter(k=>!PROD[k].policy).map(k=>NAME[k]).join(" and the ")} alone, so the ${nm} does not change the stars, the votes or the review: this card and the comments above are the board\u2019s view of it.</p>
+    <table class="tbl cross-sum"><tbody>
+      <tr><td class="l">Months in stock</td><td><b>${c.inStock} of 12</b>${c.short.length?` (short in ${fmtMon(c.short)})`:""}</td></tr>
+      <tr><td class="l">Sales lost to shortages</td><td>${num(c.lost,1)}k of ${num(c.demand,1)}k demanded, ${M$(c.lostMargin)} of margin</td></tr>
+      <tr><td class="l">Average stock held</td><td>${num(c.avgStock,1)}k, about ${num(c.cover,1)} months of demand, costing ${M$(c.hold)} to hold</td></tr>
+      <tr><td class="l">At the end of the year</td><td>${c.carried>0?`${num(c.carried,1)}k carries into next year, valued at its cost of ${M$(c.carriedVal)}`:c.cleared>0?`${num(c.cleared,1)}k left and cleared at the year-end price`:"nothing left over"}</td></tr>
+      <tr><td class="l">Level used / recommended</td><td>${num(c.avgLevel,1)}k / ${num(c.rec,1)}k${c.capCut.length?`; ${SUPS[PROD[c.k].onlyAt].n}\u2019s capacity cut your order in ${fmtMon(c.capCut)}`:""}</td></tr>
+      <tr><td class="l">Profit from the ${nm}</td><td><b>${M$(c.profit)}</b>${R.profit>0?`, ${pc(c.profit/R.profit,0)} of the year\u2019s profit`:""}</td></tr>
+    </tbody></table>
+    ${hindLine?`<p class="note">${hindLine}</p>`:""}
+    <details><summary>Month by month</summary><div class="scroll"><table class="tbl cross-t"><tr><th class="l">Month</th><th>Demand</th><th>Delivered</th><th>Sold</th><th>Short</th><th>Stock at month end</th></tr>${H.map((x,t)=>`<tr${x.lost[c.k]>1e-9?' class="short"':""}><td class="l">${MON[t]}</td><td>${num(x.dem[c.k],1)}</td><td>${num(x.rec[c.k],1)}</td><td>${num(x.sold[c.k],1)}</td><td>${x.lost[c.k]>1e-9?num(x.lost[c.k],1):"\u00b7"}</td><td>${num(x.inv[c.k],1)}</td></tr>`).join("")}</table></div></details></div>`;
+}
+/** The final screen: the Crossover over the years played. */
+function polFinalHTML(rs){
+  const cs=rs.filter(r=>r.cross);if(!cs.length)return "";const nm=NAME[cs[0].cross.k],n=cs.length,sum=f=>cs.reduce((s,r)=>s+f(r.cross),0);
+  const months=12*n,short=sum(c=>c.short.length),tot=sum(c=>c.profit),worst=cs.reduce((w,r)=>r.cross.short.length>w.cross.short.length?r:w,cs[0]);
+  return `<div class="card cross"><h3>The ${nm} over ${n} year${n>1?"s":""}</h3>
+    <p>It was in stock in ${months-short} of ${months} months${short?` and ran short in ${short}${worst.cross.short.length>0?`, most in year ${worst.y+1} (${worst.cross.short.length})`:""}`:""}. It earned ${M$(tot)} in all, carrying ${num(sum(c=>c.avgStock)/n,1)}k on average, which cost ${M$(sum(c=>c.hold))} to hold${short?` against ${M$(sum(c=>c.lostMargin))} of margin lost to shortages`:""}.</p>
+    <div class="scroll"><table class="tbl cross-t"><tr><th class="l"></th>${cs.map(r=>`<th>Year ${r.y+1}</th>`).join("")}</tr>
+      <tr><td class="l">Months in stock</td>${cs.map(r=>`<td>${r.cross.inStock} of 12</td>`).join("")}</tr>
+      <tr><td class="l">Average stock</td>${cs.map(r=>`<td>${num(r.cross.avgStock,1)}k</td>`).join("")}</tr>
+      <tr><td class="l">Profit</td>${cs.map(r=>`<td>${M$(r.cross.profit)}</td>`).join("")}</tr>
+      <tr><td class="l">Left on the table vs the best level</td>${cs.map(r=>`<td>${r.cross.hind?M$(Math.max(0,r.cross.hind.bestGain)):"\u2013"}</td>`).join("")}</tr>
+      <tr><td class="l">Verdict</td>${cs.map(r=>`<td>${polVerdict[r.cross.verdict][0]}</td>`).join("")}</tr></table></div></div>`;
+}
+
+
+/** THE BOARD'S VIEW OF A YEAR WITH THE CROSSOVER IN IT. The board's decision (the five measures, the stars, the votes, the caps, the reviews, a dismissal) must not depend on the Crossover: a year played with it is scored exactly as the same
+ *  year without it. So the five measures are worked out here on the products the policy does not run, from the same plan and the same world, and written over the ones closeYear has just worked out for every product; the all-product
+ *  figures are kept in R.all. Profit and the money itself still include the Crossover. The Crossover's own contribution is found by replaying the year with and without it (the replay reproduces the year's profit, which the tests check), so the
+ *  costs it brings with it, such as Local Assembly's sign-up fee, go with it. R.profitB and R.perfectB are the profit and hindsight potential the board's ratio is made from. */
+function boardView(R){
+  const SK=KEYS.filter(k=>!PROD[k].policy),a=G.acc,D=G.D,sum=(f)=>SK.reduce((s,k)=>s+f(k),0);
+  const prodS=G.prod.map(p=>perKey(k=>PROD[k].policy?new Array(12).fill(0):p[k])),full=replayDetail(G.prod,G.act),seas=replayDetail(prodS,G.act,SK);
+  const profitB=R.profit-(full.profit-seas.profit),setupB=R.setup-(full.setup-seas.setup);
+  const perfectB=sum(k=>(D[k].P-G.cmin[k])*(a.dem0?a.dem0[k]:a.dem[k]))-sum(k=>(R.shockK&&R.shockK[k])||0);
+  const sold=sum(k=>a.sold[k]),dem=sum(k=>a.dem[k]),rec=sum(k=>a.rec[k]),left=sum(k=>R.left[k]),rev=sum(k=>a.rev[k]+R.md[k]),prem=sum(k=>a.prem[k]);   // revenue as closeYear counts it: sales plus what the leftovers cleared for
+  const shockB=sum(k=>(R.shockK&&R.shockK[k])||0);
+  const miss=SK.reduce((t,k)=>{const i=KEYS.indexOf(k),m=R.meanDem[k],F=R.fc[k];return t+Math.abs(F-m)/m;},0)/SK.length;
+  R.all={ratio:R.ratio,fill:R.fill,leftPct:R.leftPct,fcErr:R.fcErr,costPct:R.costPct};
+  R.profitB=profitB;R.perfectB=perfectB;
+  R.ratio=perfectB>0?profitB/perfectB:0;R.fill=dem>0?sold/dem:1;R.leftPct=rec>0?left/rec:0;R.fcErr=miss;
+  R.costPct=rev>0?(Math.max(0,prem-shockB)+setupB+R.fees+G.led.research+R.promo+R.hedge+R.contr)/rev:0;
+}
+/* ==== Collapsible boxes in the Production room ====
+ * Every box in the Production room that has a heading (the market insights, the yearly planning, each bike's chart, the Crossover's panel, the supplier contracts, the Director levers, the Planner's boxes) gets a button on its
+ * heading that folds it down to just the heading, and clicking the heading does the same. Boxes start open. Which are folded is remembered by heading, across rooms, years and visits (the browser's own storage, as the other
+ * preferences are). A box that is already a <details> (Year in flow) is left alone. The buttons carry no text of their own (the arrow is drawn by the stylesheet and the words are in aria-label), so the text of a room is
+ * the same as it was. Boxes are drawn again whenever the room is refreshed, so a watcher on the page puts the button back on whatever is new. Other rooms are not touched. */
+const PFOLD={saved:null,queued:0};
+function pfoldSaved(){if(!PFOLD.saved){try{PFOLD.saved=store.get("vc_pfold")||{};}catch(e){PFOLD.saved={};}}return PFOLD.saved;}
+function pfoldApply(){
+  if(!G||G.phase!=="production")return;
+  document.querySelectorAll("#view .card").forEach(c=>{
+    if(c.tagName==="DETAILS"||c.dataset.fold)return;const h=c.querySelector(":scope > h3");if(!h)return;
+    const key=h.textContent.trim(),S=pfoldSaved(),b=document.createElement("button");c.dataset.fold="1";b.type="button";b.className="fold";h.classList.add("foldh");
+    const set=f=>{c.classList.toggle("folded",f);b.setAttribute("aria-expanded",String(!f));b.setAttribute("aria-label",(f?"Show the box: ":"Hide the box: ")+key);};
+    const toggle=()=>{const f=!c.classList.contains("folded");set(f);const s=pfoldSaved();if(f)s[key]=1;else delete s[key];try{store.set("vc_pfold",s);}catch(e){}};
+    set(!!S[key]);
+    b.addEventListener("click",e=>{e.stopPropagation();toggle();});
+    h.addEventListener("click",e=>{if(e.target.closest("button,a,input,select,label"))return;toggle();});
+    h.appendChild(b);
+  });
+}
+new MutationObserver(()=>{if(PFOLD.queued)return;PFOLD.queued=requestAnimationFrame(()=>{PFOLD.queued=0;pfoldApply();});}).observe(document.getElementById("view"),{childList:true,subtree:true});
 /* ==== The Guide and the Updates tab in frames ====
  * The Guide is eleven blocks and about 15 screens long on a laptop (38 on a phone), so each block can sit under its own title and open on request, in its own iframe.
  * The Updates tab works the same way: a row per sprint (a themed run of the updates, oldest first) and per section (set aside, planned next, how changes are checked, references). A block's id says where it comes from:

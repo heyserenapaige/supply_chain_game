@@ -4,7 +4,7 @@
 Automated browsers get the flat tab unless a page sets window.GF_FRAMES, so the other tests keep reading the whole tab; this test sets it.
 (1) The sprints: nine, numbered in order, each picking up exactly where the one before ended, so that every update appears once, in order, with its number unchanged; each block says which updates it holds and that matches what is inside.
 (2) The framed tab: thirteen rows (nine sprints, set aside, planned next, how changes are checked, references) with a line saying what is in each; only the newest sprint is open and loaded, with its last three updates open.
-(3) Content: the text in each frame equals the text of the same block in the flat tab (entries for a sprint, the whole block for the sections and references), so nothing is lost by framing; all 57 updates reach the screen.
+(3) Content: the text in each frame equals the text of the same block in the flat tab (entries for a sprint, the whole block for the sections and references), so nothing is lost by framing; all 58 updates reach the screen.
 (4) Size: each frame is as tall as its content, also after Open all and Close all inside a sprint.   (5) The bar of names stays on screen after a long scroll, the tab bar too on a wide screen; a jump (including to a block never opened and to the references) lands below the bars.
 (6) "Everything on one page" gives the flat tab, keeps you on the Updates tab, and is remembered across a reload, and it is one switch for the Guide and the Updates tab.   (7) Safety: a frame never writes to the saved game, the log or any storage.
 (8) A page set to dark with frames that cannot read storage: the Updates frames still match the card pixel for pixel.   (9) Fit and contrast: from 320 to 1280 px, light and dark, nothing runs past its box, text is 12 px or more, contrast is 4.5:1 or better, every frame is as tall as its content.   (10) No page errors.
@@ -41,10 +41,10 @@ with sync_playwright() as p:
     c0,flat=ctxpage("window.GF_FLAT=true")
     g=flat.evaluate("""()=>{const out=[];document.querySelectorAll('#g-changes .card.guide').forEach(c=>{const h=c.querySelector('h2').textContent,cap=(c.querySelector('.cap')||{textContent:''}).textContent,nums=[...c.querySelectorAll('details.about summary')].map(s=>+(s.textContent.match(/Update (\\d+):/)||[0,0])[1]);out.push({id:c.id,h,cap,nums})});return out}""")
     sp=[x for x in g if re.match(r'u-s\d+$',x['id'])];allnums=[n for x in sp for n in x['nums']];total=flat.evaluate("()=>document.querySelectorAll('#tp-changes details.about').length")
-    ok=len(sp)==9 and allnums==list(range(1,total+1)) and total==57 and all(re.match(r'Sprint %d: '%(i+1),x['h']) for i,x in enumerate(sp)) and len({x['h'] for x in sp})==9
+    ok=len(sp)==9 and allnums==list(range(1,total+1)) and total==58 and all(re.match(r'Sprint %d: '%(i+1),x['h']) for i,x in enumerate(sp)) and len({x['h'] for x in sp})==9
     ok=ok and all(x['nums'] and ('Updates %d to %d.'%(x['nums'][0],x['nums'][-1])) in x['cap'] and x['nums']==list(range(x['nums'][0],x['nums'][-1]+1)) for x in sp)
     flat_ids=[x['id'] for x in g]
-    report('there are nine sprints, numbered in order and with their own titles; every one of the 57 updates appears exactly once, in order, with its number unchanged; each block says which updates it holds and that matches what is inside',ok,[(x['id'],x['nums'][0],x['nums'][-1]) for x in sp])
+    report('there are nine sprints, numbered in order and with their own titles; every one of the 58 updates appears exactly once, in order, with its number unchanged; each block says which updates it holds and that matches what is inside',ok,[(x['id'],x['nums'][0],x['nums'][-1]) for x in sp])
     flat_text={}
     for cid in ROWS:
         sel='#'+cid if cid!='u-refs' else '#g-refs'
@@ -59,7 +59,7 @@ with sync_playwright() as p:
     report('the framed Updates tab has thirteen rows (nine sprints, set aside, planned next, how changes are checked, references), each with a line saying what is in it; only the newest sprint is open and loaded',
       [r[0] for r in st['rows']]==ROWS and all(r[2] for r in st['rows']) and st['open']==['u-s9'] and st['frames']==['u-s9'] and st['intro'],{'open':st['open'],'frames':st['frames']})
     fr=frame_of(pg,'u-s9');o=fr.evaluate("()=>[...document.querySelectorAll('details.about')].map(d=>[+(d.querySelector('summary').textContent.match(/Update (\\d+):/)||[0,0])[1],d.open])")
-    report('in the newest sprint the last three updates are open and the rest are closed',[n for n,op in o if op]==[55,56,57] and len(o)==17,o)
+    report('in the newest sprint the last three updates are open and the rest are closed',[n for n,op in o if op]==[56,57,58] and len(o)==18,o)
     # ---- 3 and 4. every block
     bad_text=[];bad_size=[];entries=0
     for cid in ROWS:
@@ -70,7 +70,7 @@ with sync_playwright() as p:
             n=next((k for k,(a,c2) in enumerate(zip(t,flat_text[cid])) if a!=c2),min(len(t),len(flat_text[cid])));bad_text.append((cid,len(t),len(flat_text[cid]),t[max(0,n-30):n+30],flat_text[cid][max(0,n-30):n+30]))
         hh=pg.evaluate("(i)=>document.querySelector('iframe[data-card=\"'+i+'\"]').getBoundingClientRect().height",cid);ch=fr.evaluate("()=>document.body.getBoundingClientRect().height")
         if abs(hh-ch)>2:bad_size.append((cid,hh,ch))
-    report('for every block, the text in its frame equals the text of the same block in the flat tab (the entries for a sprint, the whole block for the sections and references), and the nine sprints hold all 57 updates between them',not bad_text and entries==57,bad_text[:1] or entries)
+    report('for every block, the text in its frame equals the text of the same block in the flat tab (the entries for a sprint, the whole block for the sections and references), and the nine sprints hold all 58 updates between them',not bad_text and entries==58,bad_text[:1] or entries)
     report('every frame is exactly as tall as its content',not bad_size,bad_size[:2])
     fr=frame_of(pg,'u-s3');h0=pg.evaluate("()=>document.querySelector('iframe[data-card=\"u-s3\"]').getBoundingClientRect().height")
     fr.evaluate("()=>document.querySelector('[data-chg=open]').click()");pg.wait_for_timeout(500);op=fr.evaluate("()=>[document.querySelectorAll('details.about[open]').length,document.querySelectorAll('details.about').length]")
@@ -115,8 +115,8 @@ with sync_playwright() as p:
     s3=pg.evaluate("()=>({cards:document.querySelectorAll('#tp-changes .card.guide').length,frames:document.querySelectorAll('#tp-changes iframe').length})")
     pg.click('#tp-changes #gfMode');pg.wait_for_timeout(1000)
     s4=pg.evaluate("()=>({tab:[...document.querySelectorAll('.tpanel')].find(p=>!p.hidden).id,rows:document.querySelectorAll('#tp-changes details.gframe').length})")
-    report('"Everything on one page" on the Updates tab gives the flat tab with all 57 entries and no frames, keeps you on the Updates tab, covers the Guide too (one switch), is remembered across a reload, and switching back restores the rows',
-      s1['tab']=='tp-changes' and s1['cards']==13 and s1['frames']==0 and s1['entries']==57 and 'one block' in s1['btn'].lower() and s2['guideFlat']==14 and s2['guideFrames']==0 and s3['cards']==13 and s3['frames']==0 and s4['tab']=='tp-changes' and s4['rows']==13,f'{s1} {s2} {s3} {s4}')
+    report('"Everything on one page" on the Updates tab gives the flat tab with all 58 entries and no frames, keeps you on the Updates tab, covers the Guide too (one switch), is remembered across a reload, and switching back restores the rows',
+      s1['tab']=='tp-changes' and s1['cards']==13 and s1['frames']==0 and s1['entries']==58 and 'one block' in s1['btn'].lower() and s2['guideFlat']==14 and s2['guideFrames']==0 and s3['cards']==13 and s3['frames']==0 and s4['tab']=='tp-changes' and s4['rows']==13,f'{s1} {s2} {s3} {s4}')
     c2.close()
     # ---- 8. a dark page, frames that cannot read storage
     HAND="window.GF_FRAMES=true;if(window!==window.top){Object.defineProperty(window,'localStorage',{get(){throw new DOMException('denied','SecurityError')}});}else{try{localStorage.setItem('vc_a11y',JSON.stringify({theme:'dark',size:'125'}))}catch(e){}}"

@@ -19,7 +19,7 @@ const PRODUCTS=[
 /** The bikes. KEYS drives every per-bike loop; NAME gives the display names; BASE the starting economics per bike. */
 /** The products in play in the current game, in registry order: the two bikes always, and a product with an optIn setting only when that setting is on. It is changed IN PLACE by setActiveProducts, so every loop over KEYS sees the game's own list. */
 const KEYS=PRODUCTS.filter(p=>!p.optIn).map(p=>p.key), PROD=Object.fromEntries(PRODUCTS.map(p=>[p.key,p]));
-function setActiveProducts(cfg){KEYS.length=0;PRODUCTS.forEach(p=>{if(!p.optIn||(cfg&&cfg[p.optIn]))KEYS.push(p.key);});}
+function setActiveProducts(cfg){KEYS.length=0;PRODUCTS.forEach(p=>{if(!p.optIn||(cfg&&cfg[p.optIn]))KEYS.push(p.key);});if(typeof dirUIInit==="function")dirUIInit();}   // the Director screens keep per-product state of their own
 const NAME=Object.fromEntries(PRODUCTS.map(p=>[p.key,p.name]));
 const BASE=Object.fromEntries(PRODUCTS.map(p=>[p.key,p.base])), SHORT_RANK=Object.fromEntries(PRODUCTS.map(p=>[p.key,p.short])), MODEL=Object.fromEntries(PRODUCTS.map(p=>[p.key,p.model])), COLOR=Object.fromEntries(PRODUCTS.map(p=>[p.key,p.color]));   // COLOR: the line colour of a bike in charts that draw both   // MODEL: the model name shown under a bike's name (Parkway, Canton)
 /** An object with one entry per bike, in KEYS order, each made by f(key): perKey(()=>0) is {C:0,T:0} today. Use it wherever a per-bike object used to be written out by hand. */

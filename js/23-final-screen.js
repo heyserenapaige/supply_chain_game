@@ -44,8 +44,10 @@ function titleCardHTML(TT){
  * total hindsight potential). A dismissed player gets "Dismissed". Returns the pieces so the screen can explain the title.
  * @returns {{avg,cap,st,pt,tier,fired,title}}
  */
+/** The profit and the hindsight potential the board judges a year by: with the Crossover in the game, those of the other products alone (see boardView); otherwise the year's own. */
+const bP=r=>r.profitB!=null?r.profitB:r.profit,bF=r=>r.perfectB!=null?r.perfectB:r.perfect;
 function computeTitle(rs,track){
-  const avg=avgOf(rs.map(r=>r.stars.reduce((x,y)=>x+y,0)/5)),perfect=rs.reduce((a,r)=>a+r.perfect,0),prof=rs.reduce((a,r)=>a+r.profit,0),cap=perfect>0?prof/perfect:0;
+  const avg=avgOf(rs.map(r=>r.stars.reduce((x,y)=>x+y,0)/5)),perfect=rs.reduce((a,r)=>a+bF(r),0),prof=rs.reduce((a,r)=>a+bP(r),0),cap=perfect>0?prof/perfect:0;
   // st = tier from average stars, pt = tier from profit capture (0 = Intern ... 4 = Chief Supply Chain Officer). The title uses the LOWER of the two.
   const TS=titleStarsFor(track),st=avg>=TS[3]?4:avg>=TS[2]?3:avg>=TS[1]?2:avg>=TS[0]?1:0,pt=cap>=TITLE_CAP[3]?4:cap>=TITLE_CAP[2]?3:cap>=TITLE_CAP[1]?2:cap>=TITLE_CAP[0]?1:0,fired=rs.some(r=>r.fired),tier=Math.min(st,pt);
   return {avg,cap,st,pt,tier,fired,title:fired?"Dismissed":TITLES[tier]};
@@ -115,11 +117,11 @@ function takeaways(rs){
  * HTML bar rows per year comparing your profit, the best fixed plan and perfect hindsight, scaled to the largest value.
  */
 function gbarsHTML(rs){
-  const mx=Math.max(...rs.flatMap(r=>[r.perfect,r.bestFixed,Math.abs(r.profit)]),1);
-  return `<div class="gb">${rs.map(r=>`<div><div class="gl">Year ${r.y+1}</div>${[["You",r.profit,"var(--blue)"],["Best fixed plan",r.bestFixed,"var(--teal)"],["Perfect hindsight",r.perfect,"var(--muted)"]].map(x=>`<div class="gr"><span>${x[0]}</span><div class="tr"><div class="f" style="width:${Math.max(0,x[1])/mx*100}%;background:${x[2]}"></div></div><b>${M$(x[1])}</b></div>`).join("")}</div>`).join("")}</div>`;
+  const mx=Math.max(...rs.flatMap(r=>[bF(r),r.bestFixed,Math.abs(bP(r))]),1);
+  return `<div class="gb">${rs.map(r=>`<div><div class="gl">Year ${r.y+1}</div>${[["You",bP(r),"var(--blue)"],["Best fixed plan",r.bestFixed,"var(--teal)"],["Perfect hindsight",bF(r),"var(--muted)"]].map(x=>`<div class="gr"><span>${x[0]}</span><div class="tr"><div class="f" style="width:${Math.max(0,x[1])/mx*100}%;background:${x[2]}"></div></div><b>${M$(x[1])}</b></div>`).join("")}</div>`).join("")}</div>`;
 }
 /**
- * Renders the final results: profit and title hero, dismissal explanation, takeaways, the HBS-style financial summary (cumulative and by year),
+ * Renders the final results: profit and title hero, dismissal explanation, takeaways, the standard financial summary (cumulative and by year),
  * profit-against-potential and leak charts, forecast accuracy, service and leftovers, sourcing, lost sales by month, board ratings by year, market-study review,
  * the year-by-year table, and the new-game / replay / back buttons. Adapts to games shorter than four years.
  */
@@ -176,6 +178,7 @@ function rFinal(){
       <div class="tks">${tk.map(x=>`<div class="tk t-${x.tone}"><b>${x.title}</b><p>${x.what}</p><p class="try"><b>${x.lab||"Try next time"}:</b> ${x.tip}</p></div>`).join("")}</div></div>
     ${lensOn()?lensFinalHTML():""}
     ${objOn()?objFinalHTML():""}
+    ${rs.some(r=>r.cross)?polFinalHTML(rs):""}
     <div class="card"><h3>Financial summary</h3><p class="cap">Costs are production and holding. Administrative costs are sign-up fees, change fees and market research. Gross margin is revenue minus costs and administrative costs.${S(r=>r.retCost||0)>0?` Revenue is net of ${M$(S(r=>r.retCost||0))} of returns and warranty costs.`:""}</p>
       <h4 class="sub4">Cumulative totals</h4>
       <div class="scroll"><table class="tbl"><tr><th class="l"></th>${KEYS.map(k=>`<th>${NAME[k]}<span class="model">${MODEL[k]}</span></th>`).join("")}<th>Total</th></tr>

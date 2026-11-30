@@ -28,8 +28,8 @@ function closeYear(){
   if(tbOn()){const mdx={};KEYS.forEach(k=>{mdx[k]=R.md[k]-((G.act.ret&&G.act.ret[k])?G.act.ret[k].rev:0);});const rd=rsDue(G.act,a.recS||{},a.rev,mdx);if(rd.total>0){prof-=rd.total;R.rs=rd;}}   // (not the money buyback suppliers paid for returned bikes)   // a revenue-share contract: the supplier's cut of the year's sales and leftover revenue, a contract cost
   // A freight shock is nobody's fault, so the benchmark prices it in: a perfect manager would pay the cheapest post-shock cost for bikes arriving from the shock month on.
   R.shockAdj=0;R.shockInfo=(G.act&&G.act.shock)?{t0:G.act.shock.t0,S:G.act.shock.S}:null;
-  if(R.shockInfo){const sh=G.act.shock;KEYS.forEach(k=>{let pre=Infinity,post=Infinity;SUPS.forEach((s,i)=>{if(s.blocked)return;const c0=costOf(k,i);pre=Math.min(pre,c0);post=Math.min(post,c0+(s.L>=2?sh.S:0));});
-    let dem=0;if(a.d0m)for(let t=sh.t0;t<12;t++)dem+=(a.d0m[k][t]||0);R.shockAdj+=Math.max(0,post-pre)*dem;});R.perfect-=R.shockAdj;}
+  if(R.shockInfo){const shK={};const sh=G.act.shock;KEYS.forEach(k=>{let pre=Infinity,post=Infinity;SUPS.forEach((s,i)=>{if(s.blocked||(PROD[k].onlyAt!=null&&i!==PROD[k].onlyAt))return;const c0=costOf(k,i);pre=Math.min(pre,c0);post=Math.min(post,c0+(s.L>=2?sh.S:0));});
+    let dem=0;if(a.d0m)for(let t=sh.t0;t<12;t++)dem+=(a.d0m[k][t]||0);shK[k]=Math.max(0,post-pre)*dem;R.shockAdj+=shK[k];});R.perfect-=R.shockAdj;if(polOn())R.shockK=shK;}   // each product's share of the allowance, kept only when a product the policy runs is in the game
   // Headline results: fill rate (demand served), leftover share of bikes received, gross margin, and ratio = profit as a share of perfect hindsight.
   Object.assign(R,{profit:prof,prem,hold,setup:G.led.setup+(G.led.run||0),fees:G.led.fees,rev,cogs,sold,dem,leftTot:left,recTot:rec,
     fill:dem>0?sold/dem:1,leftPct:rec>0?left/rec:0,gm:rev-cogs,ratio:R.perfect>0?prof/R.perfect:0});
@@ -46,11 +46,12 @@ function closeYear(){
   R.consBias=avgMiss(G.cons,true);
   R.promo=G.led.promo||0;R.hedge=G.led.hedge||0;R.contr=(G.led.resv||0)+cc.forfeit+cc.short+(R.rs?R.rs.total:0);R.rebate=cc.rebate;R.decisions=boardDecisions(R);{const seen={};R.late={n:0,q:0};G.hist.forEach(x=>(x.late||[]).forEach(l=>{R.late.q+=l.q;if(!seen[x.m+"|"+l.i]){seen[x.m+"|"+l.i]=1;R.late.n++;}}));}R.conc=a.conc?KEYS.reduce((t,k)=>t+a.conc[k],0):0;R.actLog=(G.act?G.act.log.slice():[]).concat(Object.keys(R.closeout||{}).map(k=>({m:11,txt:`Closeout of the ${NAME[k]}: ${num(R.closeout[k].sold,1)}k of ${num(R.closeout[k].q,1)}k sold over October to December at ${Math.round(R.closeout[k].disc*100)}% off${R.closeout[k].rest>0.05?`, ${num(R.closeout[k].rest,1)}k dumped at year end`:""}.`})));
   R.costPct=rev>0?(Math.max(0,prem-(R.shockAdj||0))+G.led.setup+(G.led.run||0)+G.led.fees+G.led.research+R.promo+R.hedge+R.contr)/rev:0;   // the board does not count the part of a freight shock that no manager could avoid (the same allowance the hindsight potential makes)
+  if(polOn())boardView(R);   // a product the policy runs is in the game: the board scores the others alone, so its decision is what it would be without it
   // Board scoring: star() turns a higher-is-better metric into 1-5 stars, low() does the same for lower-is-better metrics (thresholds in STAR_T).
   const star=(v,t)=>v>=t[0]?5:v>=t[1]?4:v>=t[2]?3:v>=t[3]?2:1;
   const low=(v,t)=>v<=t[0]?5:v<=t[1]?4:v<=t[2]?3:v<=t[3]?2:1;
   R.starsRaw=[star(R.ratio,STAR_T.ratio),star(R.fill,STAR_T.fill),low(R.leftPct,STAR_T.left),low(R.fcErr,STAR_T.fc),low(R.costPct,STAR_T.cost)];
-  R.starCap=R.profit<=0?1:R.ratio<LOW_RATIO?2:R.ratio<FAIL_RATIO?3:5;   // nobody rates a weak year highly
+  R.starCap=(R.profitB!=null?R.profitB:R.profit)<=0?1:R.ratio<LOW_RATIO?2:R.ratio<FAIL_RATIO?3:5;   // nobody rates a weak year highly
   R.stars=R.starsRaw.map(s=>Math.min(s,R.starCap));
   R.votes=R.stars.filter(s=>s>=3).length;
   // Snapshot of the year's inputs and outputs for the Board, Final and lessons screens.
@@ -74,11 +75,12 @@ function closeYear(){
   const hs=hindsightSearch();R.bestFixed=hs.profit;R.hs=hs;   // keep the whole plan so the Board room can chart and compare it without searching again
   // Yearly review: a year fails if it loses money or captures under FAIL_RATIO of the hindsight potential.
   // Two failures end the game (when firing is on); the first is a formal warning.
-  R.failed=(R.ratio<FAIL_RATIO||R.profit<0);
+  R.failed=(R.ratio<FAIL_RATIO||(R.profitB!=null?R.profitB:R.profit)<0);   // the board's profit: the Crossover is not part of the review
   const prevS=G.results.filter(r=>r.failed).length;R.strikes=prevS+(R.failed?1:0);
   R.fired=G.cfg.fire!==false&&R.strikes>=2;R.warned=G.cfg.fire!==false&&R.failed&&R.strikes===1;
   // No badge is awarded in a year that fails the board review (R.failed), so weak or idle play never collects badges.
   {const rsNow=G.results.concat([R]);R.badges=BADGES.filter(b=>b.scope==="year"&&!R.failed&&b.test(R,rsNow)).map(b=>b.id);R.newBadges=careerAward(G.cfg.track||"analyst",R.badges,{world:G.cfg.seed,help:R.help,year:G.y+1,events:G.cfg.events!==false,fire:G.cfg.fire!==false},id=>BADGE_PROOF[id]&&BADGE_PROOF[id](R,rsNow));}
+  if(polOn())R.cross=polYear(R);   // the Crossover's year for the board: recorded now, while the year's state is still in place
   G.results.push(R);return R;
 }
 /**
@@ -190,7 +192,8 @@ function memberComment(i,R){
     [`Speed premiums, fees and research ate ${f(R.costPct)} of revenue. Too much.`,`${f(R.costPct)} of revenue went to premiums, fees and research. Look for savings.`,`Premiums, fees and research were ${f(R.costPct)} of revenue. Reasonable.`,`Premiums, fees and research held to ${f(R.costPct)} of revenue. Disciplined.`,`Premiums, fees and research only ${f(R.costPct)} of revenue. Very efficient.`]];
   let base=T[i][s-1];
   if(R.recTot<=0){if(i===1)base="No bikes arrived, so none of your customers were served.";if(i===2)base="You never received a single bike, so there was no inventory to manage.";if(i===4)base="There was no revenue to measure cost control against.";}
-  if(R.starsRaw&&R.starsRaw[i]>R.stars[i])base+=R.profit<=0?" But with no profit to show for it, the board cannot give you credit.":` But with profit at only ${f(R.ratio)} of the potential, the board cannot rate this year above ${R.starCap} star${R.starCap>1?"s":""}.`;
+  if(R.cross)base+=" "+polRemark(i,R);   // each board member also weighs in on the Crossover, in their own area
+  if(R.starsRaw&&R.starsRaw[i]>R.stars[i])base+=(R.profitB!=null?R.profitB:R.profit)<=0?" But with no profit to show for it, the board cannot give you credit.":` But with profit at only ${f(R.ratio)} of the potential, the board cannot rate this year above ${R.starCap} star${R.starCap>1?"s":""}.`;
   return base;
 }
 

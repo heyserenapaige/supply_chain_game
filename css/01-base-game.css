@@ -157,6 +157,7 @@
   .tl-step.cur{font-weight:700;border-width:2px}
   .tl-verdict{margin-top:6px;font-size:0.9375rem}
   @media (max-width:700px){ .tl-row{grid-template-columns:minmax(0,1fr)} }
+  @media (max-width:360px){ .tl-steps{grid-template-columns:repeat(3,minmax(0,1fr))} }   /* five pills in one row are too narrow for their words on the narrowest phones: three and two */
   .wfx{display:grid;gap:0}
   .wfx-row{display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(0,2fr) 92px;gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--grid);font-size:0.875rem}
   .wfx-track{position:relative;height:18px;background:var(--sunk);border-radius:4px}

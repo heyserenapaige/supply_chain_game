@@ -47,5 +47,27 @@
 /* the yearly objective, debrief and challenge goals cards (Y1, Y2) */
 .card.obj .obj-goals{list-style:none;margin:var(--g2,8px) 0;padding:0}.card.obj .obj-goals li{padding:6px 0;border-top:1px solid var(--line)}.card.obj .obj-goals li.met b{color:var(--teal)}.card.obj .obj-goals li span{display:inline-block;width:1.4em}
 /* the Crossover's order-up-to panel (Production room) */
-.pol .pol-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--g2,8px);margin:var(--g2,8px) 0}.pol #polS{width:7rem;min-height:44px}.pol .pol-row .btn{min-height:44px}.pol .pol-t{margin-top:var(--g2,8px)}
+.pol .pol-t{margin-top:var(--g2,8px)}
 .pol .pol-adv{margin-top:var(--g4,16px)}.pol .pol-adv .btn{min-height:44px}
+/* the Crossover's board card (Board room) and run summary (final screen) */
+.card.cross .cross-sum td:last-child{text-align:left}.card.cross tr.short td{color:var(--brick)}
+
+/* the Crossover's level control: a slider with steppers and a marker for the recommended level (Production room) */
+.pol .pol-lvl{margin:var(--g3,12px) 0}.pol .pol-lvl-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--g3,12px)}
+.pol .pol-step{display:flex;align-items:center;gap:var(--g3,12px)}.pol .pol-step .btn{min-width:44px;min-height:44px;font-size:1.25rem;line-height:1;padding:0 var(--g3,12px)}
+.pol .pol-step output{min-width:5.5rem;text-align:center;font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.pol .pol-track{position:relative;padding-top:14px}.pol .pol-track input[type=range]{width:100%;margin:0;min-height:32px}
+.pol .pol-mark{position:absolute;top:0;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:10px solid var(--teal);transform:translateX(-7px)}
+.pol .pol-scale{display:flex;justify-content:space-between;color:var(--muted);font-size:.8125rem;margin:2px 0 var(--g3,12px)}.pol #polRecBtn{min-height:44px}
+/* the Crossover's traffic light on the Board room card: every outcome shown, the one that happened lit */
+.tlights{display:flex;flex-wrap:wrap;gap:var(--g2,8px) var(--g5,24px);margin:var(--g2,8px) 0 var(--g3,12px)}
+.lamp{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:.9375rem}.lamp i{width:18px;height:18px;flex:none;border-radius:50%;background:var(--line);border:2px solid var(--line)}
+.lamp.on{color:var(--ink);font-weight:700}.lamp.on.red i{--tlc:var(--brick);background:var(--brick);border-color:var(--brick)}.lamp.on.amber i{--tlc:var(--amber);background:var(--amber);border-color:var(--amber)}.lamp.on.green i{--tlc:var(--teal);background:var(--teal);border-color:var(--teal)}
+.lamp.on i{box-shadow:0 0 0 4px color-mix(in srgb,var(--tlc) 28%,transparent)}
+.card.cross details{margin-top:var(--g4,16px)}
+/* folding the boxes of the Production room: the arrow is drawn here so the button has no text; a folded box shows only its heading */
+.foldh{display:flex;align-items:center;justify-content:space-between;gap:var(--g3,12px);cursor:pointer}
+.fold{flex:none;width:44px;height:44px;margin:-10px -10px -10px 0;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.fold::before{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
+.card.folded .fold::before{transform:rotate(-45deg)}.card.folded{align-self:start}.card.folded>*:not(h3){display:none}   /* a folded box beside another in a row is not stretched to its height */.fold:hover{background:var(--sunk)}
+@media (prefers-reduced-motion:reduce){.fold::before{transition:none}}

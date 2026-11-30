@@ -1,6 +1,9 @@
 /* ===== DIRECTOR TRACK SCREENS ===== */
 /** What the player has typed or selected in the Director cards, kept so a redraw does not lose it. */
-const dirUI={spot:perKey(()=>""),sale:perKey(()=>0.2),ev:null,rec:null};   // spot: what is typed in each bike's spot-buy box; sale: each bike's chosen discount
+const dirUI={spot:{},sale:{},ev:null,rec:null};
+/** The per-product parts of the Director screens' own state (what is typed in each spot-buy box, each bike's chosen discount), made for the products in play when a game starts: the list is not known when the page loads. */
+function dirUIInit(){dirUI.spot=perKey(()=>"");dirUI.sale=perKey(()=>0.2);}
+dirUIInit();   // spot: what is typed in each bike's spot-buy box; sale: each bike's chosen discount
 /** Signed money for expected-profit changes, e.g. +$0.4M. */
 const sgn$=v=>Math.abs(v)<50?"about $0":(v>=0?"+":"−")+"$"+(Math.abs(v)/1000).toFixed(1)+"M";   // one decimal: the estimate itself is only good to about $0.1M
 /**

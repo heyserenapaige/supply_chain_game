@@ -346,20 +346,21 @@ function loadSched(o){
  * without touching game state. Returns the full breakdown: revenue, clearance, goods cost, holding, premiums, setup, units sold/lost/demanded/received and leftovers.
  * Used for the hindsight search, the revision-impact estimate and identity checks. Includes sign-up fees for suppliers used; excludes change fees and research (not part of a fixed plan).
  */
-function replayDetail(prod,act){
+function replayDetail(prod,act,only){
+  const KS=only||KEYS;   // the products simulated: all of them, or the list given (the board's view of a year leaves out the product the policy runs)
   const D=G.D,ev=W().ev,def=[],inv=perKey(k=>(G.open&&G.open[k])||0);act=act||null;   // inv starts from the stock carried into the year
   const o={avail:perKey(()=>[]),rev:0,md:0,cogs:0,hold:0,prem:0,setup:0,conc:0,promo:(act&&act.choice&&act.choice.type==="discount"&&act.choice.opt==="promo")?DR.PROMO_COST:0,hedge:(act&&act.choice&&act.choice.type==="freight"&&act.choice.opt==="lock")?SHOCK.lockFee:0,sold:perKey(()=>0),lost:perKey(()=>0),dem:perKey(()=>0),rec:perKey(()=>0),left:perKey(()=>0)};
-  SUPS.forEach((s,i)=>{if(KEYS.some(k=>prod[i][k].some(x=>x>0)))o.setup+=s.K;});
-  o.cogs+=KEYS.reduce((s,k)=>s+((G.carryVal&&G.carryVal[k])||0),0);   // the cost of the stock carried in is charged in the year it is sold, as in the ledger
+  SUPS.forEach((s,i)=>{if(KS.some(k=>prod[i][k].some(x=>x>0)))o.setup+=s.K;});
+  o.cogs+=KS.reduce((s,k)=>s+((G.openVal&&G.openVal[k])||0),0);   // the cost of the stock carried IN is charged in the year it is sold, as in the ledger (G.carryVal is what carries OUT, and changes when the year closes)
   o.setup+=runCost(prod)+RUN.S*spotRuns(act,prod);   // the spot lots' runs at Local, with the run setting on
   const rcv={};o.revK=perKey(()=>0);o.mdK=perKey(()=>0);   // what each supplier sold you, and the revenue per bike: for a revenue-share contract
   for(let m=0;m<12;m++){
     const lots=monthLots(m,prod,ev,def,def,act);lots.forEach(l=>{rcv[l.i+l.k]=(rcv[l.i+l.k]||0)+l.q;});
-    KEYS.forEach(k=>{const t=lotTotals(lots,k),rq=t.q,rc=t.c,pr=t.pr;
+    KS.forEach(k=>{const t=lotTotals(lots,k),rq=t.q,rc=t.c,pr=t.pr;
       const fx=actFx(k,m,act),d=demandAt(k,m)*fx.dm,sm=sellMonth(inv[k],rq,d),s=sm.sold;inv[k]=sm.inv;o.avail[k][m]=sm.avail;
       o.revK[k]+=D[k].P*fx.pm*s;o.rev+=D[k].P*fx.pm*s;o.conc+=D[k].P*(1-fx.pm)*s;o.cogs+=rc;o.prem+=pr;o.hold+=D[k].h*inv[k];o.sold[k]+=s;o.lost[k]+=d-s;o.dem[k]+=d;o.rec[k]+=rq;});
   }
-  KEYS.forEach(k=>{const rt=act&&act.ret&&act.ret[k],r=rt?Math.min(rt.q,inv[k]):0,rv=rt&&rt.q>1e-9?rt.rev*r/rt.q:0;   // bikes returned to a supplier at the stop: paid at the contract price and not held through the closeout months
+  KS.forEach(k=>{const rt=act&&act.ret&&act.ret[k],r=rt?Math.min(rt.q,inv[k]):0,rv=rt&&rt.q>1e-9?rt.rev*r/rt.q:0;   // bikes returned to a supplier at the stop: paid at the contract price and not held through the closeout months
     o.mdK[k]=(PROD[k].policy&&G.y<3)?(inv[k]-r)*costOf(k,PROD[k].onlyAt):clearRev(k,inv[k]-r,D);o.md+=rv+o.mdK[k];o.hold-=D[k].h*r*OFF.months;o.left[k]=inv[k];});   // mdK leaves out the returns' money: a revenue share takes no cut of it
   {const cc=contractCosts(prod,act);o.contr=cc.fee+cc.fin+cc.forfeit+cc.short;o.rebate=cc.rebate;const rd=rsDue(act,rcv,o.revK,o.mdK);o.contr+=rd.total;o.rs=rd;}   // a revenue share is a contract cost, as in the year close
   o.profit=o.rev+o.md-o.cogs-o.hold-o.setup-o.promo-o.hedge-o.contr+o.rebate;return o;

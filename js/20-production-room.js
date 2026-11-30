@@ -73,6 +73,20 @@ function pNews(){
  * planned deliveries, demand, stock or shortage), each supplier's strip, preview text and fee, the coach text and the Planner plan check.
  * @param {string} [msg] - optional one-off status line (for example after Apply).
  */
+/** The projection the Production room draws for product k: month by month, deliveries, demand and stock. Past months are what happened. Future months run the plan forward: deliveries are what the schedule delivers (plus lots held back
+ *  and any expedite or spot buy), plus, for a product the order-up-to policy runs, the order the policy will place that month (up to its level less the stock, within what Local Assembly has free); demand is the forecast in the months
+ *  the product sells (the season for the two bikes, every month for the Crossover) times any event's effect; stock follows from them and a shortage shows as a negative number. demOf(t), if given, replaces the forecast demand: the tests
+ *  use it to feed in the demand that really happened and check that the projection reproduces the engine. */
+function prodProj(k,demOf){
+  const m=G.m;let inv=G.inv[k];const rec=[],dem=[],stk=[];
+  for(let t=0;t<12;t++){
+    if(t<m){const h=G.hist[t];rec.push(h.rec[k]);dem.push(h.dem[k]);stk.push(h.inv[k]);}
+    else{
+      let r=plannedRec(k,t)+((G.defLots[t]||[]).filter(l=>l.k===k).reduce((s,l)=>s+l.q,0));
+      if(PROD[k].policy&&!SUPS[PROD[k].onlyAt].blocked)r+=Math.floor(Math.min(Math.max(0,polLevel(k)-inv),localFree(t))*10+1e-9)/10;   // the policy's order that month
+      const d=demOf?demOf(t):(sellsIn(k,t)?G.fc[k]:0)*actFx(k,t).dm,av=inv+r,sh=Math.max(0,d-av);inv=Math.max(0,av-d);rec.push(r);dem.push(d);stk.push(sh>0?-sh:inv);}}
+  return {rec,dem,stk};
+}
 function pRefresh(msg){
   polRender();   // the Crossover's order-up-to panel (empty unless the Crossover is in the game)
   saveGame();syncAll();utilRenderP();flowRender("P");endRender();const m=G.m,a=G.acc,D=G.D;
@@ -90,19 +104,14 @@ function pRefresh(msg){
   if(m<12)$("#adv").textContent="Advance: simulate "+FULL[m];
   {const pd=pendingDecision();const ep=endPending();$("#adv").disabled=!!pd||ep;$("#advAll").disabled=!!pd||ep;$("#advHint").textContent=pd?"Choose your response to the event below before you advance.":ep?"Decide what to do with the leftover bikes below, then confirm, before October is played.":"";}
   // planning table + charts
-  const fcAt=(k,t)=>inSeason(t)?G.fc[k]:0;
   const proj={};
-  KEYS.forEach(k=>{let inv=G.inv[k];const rec=[],dem=[],stk=[];
-    for(let t=0;t<12;t++){
-      if(t<m){const h=G.hist[t];rec.push(h.rec[k]);dem.push(h.dem[k]);stk.push(h.inv[k]);}
-      else{const r=plannedRec(k,t)+((G.defLots[t]||[]).filter(l=>l.k===k).reduce((s,l)=>s+l.q,0)),d=fcAt(k,t)*actFx(k,t).dm,av=inv+r,sh=Math.max(0,d-av);inv=Math.max(0,av-d);rec.push(r);dem.push(d);stk.push(sh>0?-sh:inv);}}
-    proj[k]={rec,dem,stk};});
+  KEYS.forEach(k=>{proj[k]=prodProj(k);});
   let t="<table class='plan'><tr><th></th>"+MON.map((x,i)=>`<th>${x}</th>`).join("")+"</tr>";
   KEYS.forEach(k=>{
     t+=`<tr class="mh"><td colspan="13">${NAME[k]} (thousand)</td></tr>`;
     [["Deliveries","rec"],["Demand","dem"],["Stock / shortage","stk"]].forEach(([l,f])=>{
       t+=`<tr><td>${l}</td>`+proj[k][f].map((v,i)=>{const fut=i>=m;let cls=fut?"fut":"";if(f==="stk"&&v<0)cls+=" short";
-        const txt=(f==="dem"&&!inSeason(i))?"·":(Math.abs(v)<0.05?"·":num(v,1));return `<td class="${cls}">${txt}</td>`;}).join("")+"</tr>";});});
+        const txt=(f==="dem"&&!sellsIn(k,i))?"·":(Math.abs(v)<0.05?"·":num(v,1));return `<td class="${cls}">${txt}</td>`;}).join("")+"</tr>";});});
   $("#ptab").innerHTML=t+"</table>";
   KEYS.map((k,i)=>[k,"#gP"+(i+1)]).forEach(([k,id])=>{
     const P=proj[k],pts=a=>a.map((v,i)=>[i,v]),past=m,rec=P.rec,dem=P.dem;

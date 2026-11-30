@@ -21,8 +21,9 @@ function rBoard(){
     ${reviewBanner(R)}
     ${badgeStrip(R)}
     <div class="card hero one"><div><div class="lbl">Profit this year</div><div class="big">${fmt(R.profit)}</div>
-      <div class="delta">${pc(R.ratio)} of the ${fmt(R.perfect)} that perfect hindsight would have earned · gross margin ${pc(R.rev>0?R.profit/R.rev:0,1)} of revenue · <b>${R.votes} of 5</b> board votes of confidence${R.starCap<5?` · every rating capped at ${R.starCap} star${R.starCap>1?"s":""} by weak profit`:""}</div></div></div>
+      <div class="delta">${R.cross?`The board scored the ${KEYS.filter(k=>!PROD[k].policy).map(k=>NAME[k]).join(" and the ")} alone: ${fmt(R.profitB)}, ${pc(R.ratio)} of the ${fmt(R.perfectB)} that perfect hindsight would have earned on them (the ${NAME[R.cross.k]}\u2019s ${fmt(R.cross.profit)} is in the profit above but not in the board\u2019s rating)`:`${pc(R.ratio)} of the ${fmt(R.perfect)} that perfect hindsight would have earned`} · gross margin ${pc(R.rev>0?R.profit/R.rev:0,1)} of revenue · <b>${R.votes} of 5</b> board votes of confidence${R.starCap<5?` · every rating capped at ${R.starCap} star${R.starCap>1?"s":""} by weak profit`:""}</div></div></div>
     <div class="members pf-conv">${BOARD.map((b,i)=>`<div class="mem">${peopleAvatar(peopleId(b.who),peopleMood(R.stars[i]))}<div class="pf-bub"><div class="pf-bh"><div class="who">${b.who}</div><div class="role">${b.role}</div><div class="stars" aria-label="${R.stars[i]} of 5 stars">${stars(R.stars[i])}</div></div><p>${memberComment(i,R)}</p></div></div>`).join("")}</div>
+    ${R.cross?polBoardHTML(R):""}
     ${decisionsHTML(R)}
     <div class="split"><div class="card"><h3>Where the profit went</h3><p class="cap">Starts from what a manager who knew demand perfectly would have made, then subtracts each leak. Each bar starts where the last one ended.</p>
       ${waterfallHTML(wf,fmt,{value:R.bestFixed,label:"Best fixed plan"})}</div>
